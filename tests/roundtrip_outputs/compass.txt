@@ -1,6 +1,6 @@
 visualizer dot
-EDGE COLOR $(r)
 $(r:#ff0000)
+EDGE COLOR $(r)
 
 a $(r)
 a:se .>:s #0000ff b

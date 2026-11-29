@@ -1,7 +1,7 @@
 visualizer dot
 SHAPE rect
-VERTEX COLOR #eeeeee
 $(dark:#aaaaaa)
+VERTEX COLOR #eeeeee
 
 ellipse a $(dark); Activity starts
 b; onCreate()

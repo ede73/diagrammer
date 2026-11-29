@@ -1,8 +1,8 @@
 visualizer ast_record
 PORTRAIT
-EDGE COLOR #ff0000
 $(gen:#ccffcc)
 $(par:#ccccff)
+EDGE COLOR #ff0000
 
 {GraphObject
     name $(par)

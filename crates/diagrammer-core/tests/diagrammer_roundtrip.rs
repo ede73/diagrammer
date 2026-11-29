@@ -53,6 +53,39 @@ Group1 > NodeZ
 }
 
 #[test]
+fn test_roundtrip_variable_based_global_defaults() {
+    let input = r#"
+visualizer layered
+$(r:#ff0000)
+$(b:#0000ff)
+$(g:#00ff00)
+EDGE COLOR $(r)
+VERTEX COLOR $(b)
+GROUP COLOR $(g)
+
+a > b
+"#;
+
+    let ast1 = AstBuilder::new().build(input).expect("Failed parsing input");
+    let generated = DiagrammerGenerator::generate_diagrammer(&ast1);
+    println!("--- GENERATED CODE (VAR DEFAULTS) ---\n{}\n-------------------------------------", generated);
+
+    // Variable definitions must appear before global defaults that reference them
+    let var_pos = generated.find("$(r:#ff0000)").expect("Variable definition $(r:#ff0000) missing");
+    let edge_color_pos = generated.find("EDGE COLOR $(r)").expect("EDGE COLOR $(r) missing");
+    assert!(
+        var_pos < edge_color_pos,
+        "Variable definitions must be emitted before global defaults"
+    );
+
+    let ast2 = AstBuilder::new().build(&generated).expect("Failed parsing generated code");
+    assert_eq!(ast1.defaults, ast2.defaults, "Global defaults must match after roundtrip");
+    assert_eq!(ast2.defaults.edgecolor.as_deref(), Some("#ff0000"));
+    assert_eq!(ast2.defaults.vertexcolor.as_deref(), Some("#0000ff"));
+    assert_eq!(ast2.defaults.groupcolor.as_deref(), Some("#00ff00"));
+}
+
+#[test]
 fn test_roundtrip_across_all_fixtures() {
     let inputs_dir = Path::new("../../tests/test_inputs");
     if !inputs_dir.exists() {
@@ -106,13 +139,17 @@ fn test_roundtrip_across_all_fixtures() {
                     .map(|v| v.get_name())
                     .collect();
 
-                if edges1 == edges2 && unique_verts1 == unique_verts2 && ast1.visualizer == ast2.visualizer {
+                if edges1 == edges2
+                    && unique_verts1 == unique_verts2
+                    && ast1.visualizer == ast2.visualizer
+                    && ast1.defaults == ast2.defaults
+                {
                     success_count += 1;
                 } else {
                     failure_count += 1;
                     failures.push(format!(
-                        "{} mismatch: edges({} vs {}), unique_verts({} vs {}), vis({:?} vs {:?})",
-                        filename, edges1, edges2, unique_verts1.len(), unique_verts2.len(), ast1.visualizer, ast2.visualizer
+                        "{} mismatch: edges({} vs {}), unique_verts({} vs {}), vis({:?} vs {:?}), defaults({:?} vs {:?})",
+                        filename, edges1, edges2, unique_verts1.len(), unique_verts2.len(), ast1.visualizer, ast2.visualizer, ast1.defaults, ast2.defaults
                     ));
                 }
             }

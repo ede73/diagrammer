@@ -1,8 +1,8 @@
 visualizer reingoldtilford
-VERTEX COLOR $(Dead)
 $(Dead:#FF00FF)
 $(Living:#00FF00)
 $(ProtoLanguage:#a16a6a)
+VERTEX COLOR $(Dead)
 
 protoindouralic $(ProtoLanguage); Proto Indo-Uralic::https://en.wikipedia.org/wiki/Indo-Uralic_languages
 (

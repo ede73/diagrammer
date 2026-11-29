@@ -1,8 +1,8 @@
 visualizer state
 START xstart
-VERTEX COLOR #7473b3
 $(green:#00ff00)
 $(red:#ff0000)
+VERTEX COLOR #7473b3
 EQUAL start_backward, moving_forward
 
 dashed idle $(red); idle\nevent

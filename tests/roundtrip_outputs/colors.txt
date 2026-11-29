@@ -1,14 +1,14 @@
 visualizer dot
-EDGE COLOR #ff0000
-EDGE TEXTCOLOR #00ff00
-VERTEX COLOR #ffff00
-VERTEX TEXTCOLOR #ff00ff
-GROUP COLOR #0000ff
 $(amaranth:#9F2B68)
 $(darksalmon:#E9967A)
 $(darkviolet:#9400D3)
 $(peachpuff:#FFDAB9)
 $(seagreen:#2E8B57)
+EDGE COLOR #ff0000
+EDGE TEXTCOLOR #00ff00
+VERTEX COLOR #ffff00
+VERTEX TEXTCOLOR #ff00ff
+GROUP COLOR #0000ff
 
 rect explanation; Default colors are:\nRed edges\nGreen edge texts\nGroups are blue(filled)\nVertices are filled yellow, but having pink texs
 default_yellow1 > default_yellow2; red edge, green text

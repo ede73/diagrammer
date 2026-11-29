@@ -48,7 +48,16 @@ impl DiagrammerGenerator {
             out.push_str(&format!("DEBUG {}\n", dbg));
         }
 
-        // 2. Global defaults
+        // 2. Emit variable definitions BEFORE global defaults so defaults can reference $(var)
+        if !vars_map.is_empty() {
+            let mut sorted_vars: Vec<(&String, &String)> = vars_map.iter().collect();
+            sorted_vars.sort_by_key(|(k, _)| *k);
+            for (k, v) in sorted_vars {
+                out.push_str(&format!("$({}:{})\n", k, v));
+            }
+        }
+
+        // 3. Global defaults
         if let Some(ref ec) = canvas.defaults.edgecolor {
             out.push_str(&format!("EDGE COLOR {}\n", Self::format_color(ec, &color_to_var)));
         }
@@ -63,15 +72,6 @@ impl DiagrammerGenerator {
         }
         if let Some(ref gc) = canvas.defaults.groupcolor {
             out.push_str(&format!("GROUP COLOR {}\n", Self::format_color(gc, &color_to_var)));
-        }
-
-        // 3. Emit variable definitions if any
-        if !vars_map.is_empty() {
-            let mut sorted_vars: Vec<(&String, &String)> = vars_map.iter().collect();
-            sorted_vars.sort_by_key(|(k, _)| *k);
-            for (k, v) in sorted_vars {
-                out.push_str(&format!("$({}:{})\n", k, v));
-            }
         }
 
         // 4. Equal directive if present

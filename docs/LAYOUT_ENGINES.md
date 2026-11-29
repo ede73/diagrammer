@@ -4,6 +4,8 @@
 
 Historically, Diagrammer relied on external CLI tools (`dot`, `mscgen`, `plantuml.jar`, `blockdiag`) or client-side JavaScript libraries (`d3`, `mermaid.js`, `gojs`). The Native Layout Engine project introduces **5 core topological layout archetypes** written in 100% Rust (`crates/diagrammer-core/src/layout/`), capable of rendering publication-grade, theme-adaptive vector SVG and PNG output with zero external dependencies.
 
+> See also: **[Declarative Layout Hints (`layout { ... }`)](DECLARATIVE_LAYOUT_HINTS.md)** for orientation-invariant ordering, alignment, adjacency, grouping, and compass wall anchors.
+
 ---
 
 ## 1. Architecture: The 5 Topological Archetypes

@@ -1,0 +1,47 @@
+visualizer dot
+$(amaranth:#9F2B68)
+$(darksalmon:#E9967A)
+$(darkviolet:#9400D3)
+$(peachpuff:#FFDAB9)
+$(seagreen:#2E8B57)
+EDGE COLOR #ff0000
+EDGE TEXTCOLOR #00ff00
+VERTEX COLOR #ffff00
+VERTEX TEXTCOLOR #ff00ff
+GROUP COLOR #0000ff
+
+rect explanation; Default colors are:\nRed edges\nGreen edge texts\nGroups are blue(filled)\nVertices are filled yellow, but having pink texs
+default_yellow1 > default_yellow2; red edge, green text
+not_default_black #000000
+not_default_green #00ff00
+not_default_black > #ffff00 not_default_green; #ff0000Edge is yellow(#ffff00),\nbut edge color is red(#ff0000)\n(overriding defaults)
+amarant $(amaranth); Amaranth colored node from variable
+not_default_darksalmon $(darksalmon)
+not_default_peachpuff $(peachpuff)
+not_default_darksalmon > $(seagreen) not_default_peachpuff; $(darkviolet)Edge is seagreen(#2E8B57),\nbut edge color is darkviolet(#9400D3)\n(overriding defaults)
+{agroup; Here's a default colored group,ie.blue
+    group_not_default_black #000000
+    group_not_default_green #00ff00
+    group_not_default_darksalmon $(darksalmon)
+    group_not_default_peachpuff $(peachpuff)
+    group_default_yellow1 > group_default_yellow; red edge, green text
+    group_not_default_black > #ffff00 group_not_default_green; #ff0000Edge is yellow(#ffff00),\nbut edge color is red(#ff0000)\n(overriding defaults)
+    group_not_default_darksalmon > $(seagreen) group_not_default_peachpuff; $(darkviolet)Edge is seagreen(#2E8B57),\nbut edge color is darkviolet($(darkvioleta))\n(overriding defaults)
+}
+
+{anondefaultgroup; Here's a group with new context defaults
+    EDGE COLOR $(darksalmon)
+    EDGE TEXTCOLOR $(peachpuff)
+    VERTEX COLOR $(amaranth)
+    VERTEX TEXTCOLOR $(seagreen)
+    GROUP COLOR #ff0000
+    group_not_default_black2 #000000
+    group_not_default_green2 #00ff00
+    {reddefaultgrp; New default red group
+        xxx; Amaranth(#9F2B68) colored node
+    }
+
+    group_default_amaranth > group_default_amaranth; darksalmon(#E9967A) edge, peachpuff(#FFDAB9) text
+    group_not_default_black2 > #ffff00 group_not_default_green2; #ff0000Edge is yellow(#ffff00),\nbut edge color is red(#ff0000)\n(overriding defaults)
+}
+

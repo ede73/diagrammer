@@ -1,0 +1,30 @@
+visualizer dot
+LANDSCAPE
+EDGE COLOR #f59e0b
+VERTEX COLOR #3b82f6
+VERTEX TEXTCOLOR #ffffff
+
+theme {
+    font: "Helvetica";
+    fontsize: 14;
+    color: #ffffff;
+    background: #1e1e2e;
+    vertexcolor: #3b82f6;
+    vertextextcolor: #ffffff;
+    edgecolor: #f59e0b;
+}
+
+layout {
+    engine: dot;
+    direction: lr;
+    nodesep: 20;
+    ranksep: 40;
+}
+
+frontend; Web Client
+backend; API Gateway
+database db; PostgreSQL
+cache; Redis
+frontend > backend
+backend > db
+frontend > cache

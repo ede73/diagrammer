@@ -1,0 +1,26 @@
+visualizer dot
+SHAPE rect
+$(dark:#aaaaaa)
+VERTEX COLOR #eeeeee
+
+ellipse a $(dark); Activity starts
+b; onCreate()
+c; onStart()
+d; onResume()
+ellipse e $(dark); Activity is running
+f; Another activity\ncomes in front of the activity
+g; onPause()
+h; This activity is no longer visible
+i; onStop()
+j; onDestroy()
+ellipse k $(dark); Activity is\nshut down
+a > b
+b > c
+c > d
+d > e
+e > f
+f > g
+g > h
+h > i
+i > j
+j > k

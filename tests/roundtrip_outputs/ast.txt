@@ -1,0 +1,51 @@
+visualizer ast_record
+PORTRAIT
+$(gen:#ccffcc)
+$(par:#ccccff)
+EDGE COLOR #ff0000
+
+{GraphObject
+    name $(par)
+    color $(par)
+    textColor $(par)
+    label $(par); #ff0000label\nspecial syntax with :: for links\n(label::xlabel)
+}
+
+{GraphRoot; GraphRoot:GraphObject
+    database OBJECTS1; OBJECTS
+    xGenerator $(gen); generator
+    xVisualizer $(gen); visualizer
+    direction $(gen)
+    xStart $(gen); start
+    xEqual $(gen); equal
+    currentShape
+    default2; default\nnodecolor\ngroupcolor\nlinkcolor
+}
+
+{xGroup; Group:GraphObject
+    equal2; equal
+    database OBJECTS2; OBJECTS
+}
+
+{GNode; Node:GraphObject
+    xShape; shape
+    image
+    style
+}
+
+{Link; Link:GraphObject
+    linkType
+}
+
+GraphObject .> #0000ff GraphRoot; extends(GraphObject->GraphRoot)
+GraphObject .> #0000ff GNode; extends(GraphObject->GNode)
+GraphObject .> #0000ff xGroup; extends(GraphObject->xGroup)
+GraphObject .> #0000ff Link; extends::extends(GraphObject->Link)
+xleft <-> #00ff00 GNode; links
+xleft <-> #00ff00 xGroup; links
+xright <-> #00ff00 xGroup; links
+xright <-> #00ff00 GNode; links
+OBJECTS1 > GNode; contains
+OBJECTS1 > xGroup; contains
+OBJECTS2 > GNode; contains
+OBJECTS2 > xGroup; contains

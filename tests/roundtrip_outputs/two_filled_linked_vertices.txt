@@ -1,0 +1,8 @@
+visualizer dot
+$(blue:#0000ff)
+$(red:#ff0000)
+
+first $(blue); Configured as blue
+second $(red); Overridden to red
+first > #111111 second
+first > $(red) second

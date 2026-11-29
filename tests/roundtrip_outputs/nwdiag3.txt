@@ -1,0 +1,20 @@
+visualizer network_bus
+VERTEX COLOR #ffff00
+GROUP COLOR #33FF33
+
+{Sample_front; 192.168.10.0/24
+    EQUAL web01, web02
+    web01; .1
+    web02; .2
+}
+
+{Sample_back; 192.168.20.0/24
+    EQUAL db01, db02
+    db01; .101
+    db02; .102
+}
+
+web01 - Sample_front; .1
+web02 - Sample_front; .2
+web01 - Sample_back; .1
+web02 - Sample_back; .2

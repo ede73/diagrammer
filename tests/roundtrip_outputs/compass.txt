@@ -1,0 +1,22 @@
+visualizer dot
+$(r:#ff0000)
+EDGE COLOR $(r)
+
+a $(r)
+a:se .>:s #0000ff b
+a:se .>:se #0000ff c
+a:se .>:w #0000ff d
+a:se .>:ne #0000ff e
+a:se .>:s #0000ff f
+a:se .>:nw #0000ff g
+a:se .>:e #0000ff h
+a:se .>:sw #0000ff i
+q #0000ff
+q:ne >:n b
+q:e >:ne c
+q:se >:e d
+q:s >:se e
+q:sw >:s f
+q:w >:sw g
+q:nw >:w h
+q:n >:nw i

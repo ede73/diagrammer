@@ -1,0 +1,19 @@
+visualizer state
+START xstart
+$(green:#00ff00)
+$(red:#ff0000)
+VERTEX COLOR #7473b3
+EQUAL start_backward, moving_forward
+
+dashed idle $(red); idle\nevent
+xstart > idle
+dotted moving_forward
+idle > $(green) start_forward; on sound
+start_forward > $(green) moving_forward
+moving_forward > stop_motor; on touch
+rounded moving_backward
+moving_forward > start_backward; on sound
+start_backward > moving_backward
+moving_backward > $(green) start_forward; on sound
+moving_backward > stop_motor; on touch
+stop_motor > idle

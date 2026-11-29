@@ -1,0 +1,735 @@
+visualizer reingoldtilford
+$(Dead:#FF00FF)
+$(Living:#00FF00)
+$(ProtoLanguage:#a16a6a)
+VERTEX COLOR $(Dead)
+
+protoindouralic $(ProtoLanguage); Proto Indo-Uralic::https://en.wikipedia.org/wiki/Indo-Uralic_languages
+(
+    uralic $(ProtoLanguage); Uralic::https://en.wikipedia.org/wiki/Uralic_languages
+    (
+        finnovolgaic $(ProtoLanguage); Finno-Volgaic::https://en.wikipedia.org/wiki/Finno-Volgaic_languages
+        (
+            mordvinic $(ProtoLanguage); Mordvinic::https://en.wikipedia.org/wiki/Mordvinic_languages
+            mordvinic > #ff0000 (erzya, moksha)
+            finnovolgaic > #ff0000 mordvinic
+        )
+
+        finnougric $(ProtoLanguage); Finno-Ugric::https://en.wikipedia.org/wiki/Finno-Ugric_languages
+        (
+            finnopermic $(ProtoLanguage)
+            (
+                mari $(Living)
+                permic $(ProtoLanguage); Permic::https://en.wikipedia.org/wiki/Permic_languages
+                permic > #ff0000 (komi, udmurt)
+                samic $(ProtoLanguage); Samic Protolanguage::https://en.wikipedia.org/wiki/Proto-Samic_language
+                samic > #ff0000 (northernsami, inarisami)
+                finnic $(ProtoLanguage); ::https://en.wikipedia.org/wiki/Proto-Finnic_language
+                (
+                    northernfinnic $(Living)
+                    northernfinnic > #ff0000 (meankieli, kven, karelian, ingrian, veps, ludic, finnish)
+                    southernfinnic $(ProtoLanguage)
+                    southernfinnic > #ff0000 (livonian, votic, estonian, voro)
+                    meryan $(Living)
+                    finnic > #ff0000 northernfinnic
+                    finnic > #ff0000 southernfinnic
+                    finnic > #ff0000 meryan
+                )
+
+                finnopermic > #ff0000 mari
+                finnopermic > #ff0000 permic
+                finnopermic > #ff0000 samic
+                finnopermic > #ff0000 finnic
+            )
+
+            ugric $(ProtoLanguage); Ugric::https://en.wikipedia.org/wiki/Ugric_languages
+            (
+                obugric $(ProtoLanguage); Ob-Ugric::https://en.wikipedia.org/wiki/Ob-Ugric_languages
+                obugric > #ff0000 (khanty, mansi)
+                hungarian $(Living); Hungarian::https://en.wikipedia.org/wiki/Hungarian_language
+                ugric > #ff0000 obugric
+                ugric > #ff0000 hungarian
+            )
+
+            finnougric > #ff0000 finnopermic
+            finnougric > #ff0000 ugric
+        )
+
+        samoyedic $(ProtoLanguage)
+        uralic > finnovolgaic
+        uralic > finnougric
+        uralic > samoyedic
+    )
+
+    protoindoeuropean $(ProtoLanguage); Proto Indo-European::https://en.wikipedia.org/wiki/Proto-Indo-European_language
+    (
+        anatolian $(ProtoLanguage); Anatolian::https://en.wikipedia.org/wiki/Anatolian_languages
+        (
+            anatolian > luwian
+            anatolian > hittite
+            anatolian > carian
+            luwian > #ff3388 lycian
+            carian > #ff3388 lydian
+            lydian > #ff3388 palaic
+            palaic > #ff3388 pisidian
+        )
+
+        hellenic $(ProtoLanguage); Hellenic::https://en.wikipedia.org/wiki/Hellenic_languages
+        (
+            dorian $(ProtoLanguage)
+            doric > #22ff99 (tsakonian, northwestgreek)
+            (
+                (
+                    greek $(Living)
+                    attic > #22ff99 ionic
+                    attic > #22ff99 epicgreek
+                    attic > #22ff99 classicalgreek
+                    attic > #22ff99 koinegreek
+                    classicalgreek > #22ff99 greek
+                )
+
+                achaean $(ProtoLanguage)
+                mycenaean > #22ff99 attic
+                mycenaean > #22ff99 achaean
+                achaean > #22ff99 arcado
+                arcado > #22ff99 cypriot
+            )
+
+            aeolic $(ProtoLanguage)
+            hellenic > dorian
+            hellenic > mycenaean
+            hellenic > aeolic
+            dorian > #22ff99 doric
+            aeolic > #22ff99 aegean
+            aegean > #22ff99 beotian
+            beotian > #22ff99 thessalian
+        )
+
+        indoiranian $(ProtoLanguage); Indo-Iranian::https://en.wikipedia.org/wiki/Indo-Iranian_languages
+        (
+            indoaryan $(ProtoLanguage); Indo-Aryan::https://en.wikipedia.org/wiki/Indo-Aryan_languages
+            (
+                sanskrit $(Living)
+                pali $(Living)
+                (
+                    nwnindic $(ProtoLanguage)
+                    lahnda $(Living)
+                    potwari $(Living)
+                    punjabi $(Living)
+                    sindhi $(Living)
+                    westernindic $(ProtoLanguage)
+                    bhil $(Living)
+                    domari $(Living)
+                    gujarati $(Living)
+                    rajasthani $(Living)
+                    romani $(Living)
+                    centralindic $(ProtoLanguage)
+                    shauraseni > #ffff00 nwnindic
+                    shauraseni > #ffff00 westernindic
+                    shauraseni > #ffff00 centralindic
+                    nwnindic > #ffff00 lahnda
+                    lahnda > #ffff00 potwari
+                    potwari > #ffff00 punjabi
+                    punjabi > #ffff00 sindhi
+                    westernindic > #ffff00 bhil
+                    bhil > #ffff00 domari
+                    domari > #ffff00 gujarati
+                    gujarati > #ffff00 rajasthani
+                    rajasthani > #ffff00 romani
+                )
+
+                dardic $(ProtoLanguage)
+                kashmiri $(Living)
+                pashayi $(Living)
+                shina $(Living)
+                easnindic $(ProtoLanguage)
+                (
+                    assamese $(Living)
+                    bengali $(Living)
+                    chittagonian $(Living)
+                    oriya $(Living)
+                    halbi $(Living)
+                    bihari $(ProtoLanguage)
+                    bhojpuri $(Living)
+                    magahi $(Living)
+                    maithili $(Living)
+                    easnindic > #ffff00 assamese
+                    easnindic > #ffff00 bihari
+                    assamese > #ffff00 bengali
+                    bengali > #ffff00 chittagonian
+                    chittagonian > #ffff00 oriya
+                    oriya > #ffff00 halbi
+                    bihari > #ffff00 bhojpuri
+                    bhojpuri > #ffff00 magahi
+                    magahi > #ffff00 maithili
+                )
+
+                southnindic $(ProtoLanguage)
+                insularindic $(ProtoLanguage)
+                pahari $(ProtoLanguage)
+                (
+                    dogri $(Living)
+                    westernpahari $(ProtoLanguage)
+                    garhwali $(Living)
+                    kumaoni $(Living)
+                    easternpahari $(ProtoLanguage)
+                    nepali $(Living)
+                    palpa $(Living)
+                    pahari > #ffff00 dogri
+                    pahari > #ffff00 westernpahari
+                    pahari > #ffff00 easternpahari
+                    westernpahari > #ffff00 garhwali
+                    garhwali > #ffff00 kumaoni
+                    easternpahari > #ffff00 nepali
+                    nepali > #ffff00 palpa
+                )
+
+                indoaryan > #ffff00 vedicsanskrit
+                indoaryan > #ffff00 gandhari
+                indoaryan > #ffff00 shauraseni
+                indoaryan > #ffff00 dardic
+                indoaryan > #ffff00 magadhi
+                indoaryan > #ffff00 maharahstri
+                indoaryan > #ffff00 eluprakrit
+                indoaryan > #ffff00 pahari
+                vedicsanskrit > #ffff00 sanskrit
+                gandhari > #ffff00 niya
+                niya > #ffff00 paisaci
+                paisaci > #ffff00 pali
+                dardic > #ffff00 kashmiri
+                kashmiri > #ffff00 pashayi
+                pashayi > #ffff00 shina
+                magadhi > #ffff00 easnindic
+                maharahstri > #ffff00 southnindic
+                southnindic > #ffff00 konkani
+                konkani > #ffff00 marathi
+                eluprakrit > #ffff00 insularindic
+                insularindic > #ffff00 dhivehi
+                dhivehi > #ffff00 sinhalese
+                sinhalese > #ffff00 vedda
+            )
+
+            nuristani $(ProtoLanguage)
+            kamkatavari $(Living)
+            askunu $(Living)
+            waigali $(Living)
+            iraninan $(ProtoLanguage); Iranian::https://en.wikipedia.org/wiki/Iranian_languages
+            (
+                (
+                    (
+                        (
+                            sarikoli > #ffff00 vanji
+                            sarikoli > #ffff00 shugni
+                            vanji > #ffff00 yighda
+                            shugni > #ffff00 yazgulami
+                        )
+
+                        easterniraniansouth > #ffff00 pamiri
+                        easterniraniansouth > #ffff00 pashto
+                        pamiri > #ffff00 sarikoli
+                        pashto > #ffff00 waziri
+                    )
+
+                    (
+                        ossetian $(Living)
+                        yaghnobi $(Living)
+                        easterniraniannorth > #ffff00 scythian
+                        easterniraniannorth > #ffff00 bactrian
+                        easterniraniannorth > #ffff00 sogdian
+                        scythian > #ffff00 ossetian
+                        ossetian > #ffff00 saka
+                        saka > #ffff00 sarmatian
+                        bactrian > #ffff00 khotanese
+                        khotanese > #ffff00 khwarezmian
+                        sogdian > #ffff00 yaghnobi
+                    )
+
+                    easterniranian > #ffff00 easterniraniansouth
+                    easterniranian > #ffff00 easterniraniannorth
+                )
+
+                westerniranian $(ProtoLanguage)
+                (
+                    westerniraniansouth $(ProtoLanguage)
+                    (
+                        (
+                            bukhori $(Living)
+                            dari $(Living)
+                            (
+                                persian $(Living)
+                                hazaragi $(Living)
+                                tajik $(Living)
+                                tat $(Living)
+                                juhuru $(Living)
+                                dari > #ffff00 persian
+                                dari > #ffff00 tat
+                                persian > #ffff00 hazaragi
+                                hazaragi > #ffff00 tajik
+                                tat > #ffff00 juhuru
+                            )
+
+                            oldpersian > #ffff00 middepersian
+                            oldpersian > #ffff00 lurish
+                            middepersian > #ffff00 bukhori
+                            bukhori > #ffff00 dari
+                            lurish > #ffff00 bakhtiari
+                            bakhtiari > #ffff00 kumzari
+                        )
+
+                        westerniraniansouth > #ffff00 oldpersian
+                    )
+
+                    westerniraniannorth $(ProtoLanguage)
+                    (
+                        caspian $(ProtoLanguage)
+                        deilami $(Living)
+                        gilaki $(Living)
+                        mazanderani $(Living)
+                        talysh $(Living)
+                        (
+                            balochi $(Living)
+                            kurdish $(Living)
+                            gorani $(Living)
+                            zazaki $(Living)
+                            median > #ffff00 parthian
+                            median > #ffff00 zazagorani
+                            parthian > #ffff00 balochi
+                            balochi > #ffff00 kurdish
+                            zazagorani > #ffff00 gorani
+                            gorani > #ffff00 zazaki
+                        )
+
+                        westerniraniannorth > #ffff00 caspian
+                        westerniraniannorth > #ffff00 median
+                        caspian > #ffff00 deilami
+                        deilami > #ffff00 gilaki
+                        gilaki > #ffff00 mazanderani
+                        mazanderani > #ffff00 shahmirzadi
+                        shahmirzadi > #ffff00 talysh
+                    )
+
+                    westerniranian > #ffff00 westerniraniansouth
+                    westerniranian > #ffff00 westerniraniannorth
+                )
+
+                iraninan > #ffff00 easterniranian
+                iraninan > #ffff00 avestan
+                iraninan > #ffff00 westerniranian
+            )
+
+            indoiranian > indoaryan
+            indoiranian > nuristani
+            indoiranian > iraninan
+            nuristani > #ffff00 kamkatavari
+            kamkatavari > #ffff00 askunu
+            askunu > #ffff00 waigali
+        )
+
+        italic $(ProtoLanguage); Italic::https://en.wikipedia.org/wiki/Italic_languages
+        (
+            latinofaliscan $(ProtoLanguage)
+            (
+                ecclesiasticallatin $(Living)
+                romance $(ProtoLanguage); Romance::https://en.wikipedia.org/wiki/Romance_languages
+                (
+                    sardinian $(Living)
+                    logudorse $(Living)
+                    campidanase $(Living)
+                    easternromance $(ProtoLanguage)
+                    aromanian $(Living)
+                    istroromanian $(Living)
+                    meglenoromanian $(Living)
+                    romanian $(Living)
+                    italowestern $(ProtoLanguage)
+                    (
+                        italodalmatian $(ProtoLanguage)
+                        corsican $(Living)
+                        istriot $(Living)
+                        italian $(Living)
+                        neapolitan $(Living)
+                        saccarese $(Living)
+                        sicilian $(Living)
+                        galloiberian $(ProtoLanguage)
+                        (
+                            iberian $(ProtoLanguage)
+                            (
+                                aragonese $(Living)
+                                (
+                                    asturian $(Living)
+                                    extremaduran $(Living)
+                                    leonese $(Living)
+                                    mirandese $(Living)
+                                    (
+                                        eonavian $(Living)
+                                        fala $(Living)
+                                        galician $(Living)
+                                        portuguese $(Living)
+                                        ladino $(Living)
+                                        spanish $(Living)
+                                        galicianportuguese > #0000ff eonavian
+                                        galicianportuguese > #0000ff mozarabic
+                                        eonavian > #0000ff fala
+                                        fala > #0000ff galician
+                                        galician > #0000ff portuguese
+                                        mozarabic > #0000ff oldspanish
+                                        oldspanish > #0000ff ladino
+                                        ladino > #0000ff spanish
+                                    )
+
+                                    aragonese > #0000ff asturleonese
+                                    aragonese > #0000ff galicianportuguese
+                                    asturleonese > #0000ff asturian
+                                    asturian > #0000ff extremaduran
+                                    extremaduran > #0000ff leonese
+                                    leonese > #0000ff mirandese
+                                )
+
+                                iberian > #0000ff aragonese
+                            )
+
+                            gallic $(ProtoLanguage)
+                            (
+                                cisalpine $(ProtoLanguage)
+                                emilian $(Living)
+                                ligurian $(Living)
+                                lombard $(Living)
+                                piedmontese $(Living)
+                                venetian $(Living)
+                                languedoil $(ProtoLanguage)
+                                french $(Living)
+                                gallo $(Living)
+                                norman $(Living)
+                                walloon $(Living)
+                                protooccitan $(ProtoLanguage)
+                                catalan $(Living)
+                                occitan $(Living)
+                                friulian $(Living)
+                                ladin $(Living)
+                                romansh $(Living)
+                                gallic > #0000ff cisalpine
+                                gallic > #0000ff languedoil
+                                gallic > #0000ff protooccitan
+                                gallic > #0000ff rhaetian
+                                cisalpine > #0000ff emilian
+                                emilian > #0000ff ligurian
+                                ligurian > #0000ff lombard
+                                lombard > #0000ff piedmontese
+                                piedmontese > #0000ff venetian
+                                languedoil > #0000ff french
+                                french > #0000ff gallo
+                                gallo > #0000ff norman
+                                norman > #0000ff walloon
+                                protooccitan > #0000ff catalan
+                                catalan > #0000ff occitan
+                                rhaetian > #0000ff friulian
+                                friulian > #0000ff ladin
+                                ladin > #0000ff romansh
+                            )
+
+                            galloiberian > #0000ff iberian
+                            galloiberian > #0000ff gallic
+                        )
+
+                        italowestern > #0000ff italodalmatian
+                        italowestern > #0000ff galloiberian
+                        italodalmatian > #0000ff corsican
+                        corsican > #0000ff dalmatian
+                        dalmatian > #0000ff istriot
+                        istriot > #0000ff italian
+                        italian > #0000ff neapolitan
+                        neapolitan > #0000ff saccarese
+                        saccarese > #0000ff sicilian
+                    )
+
+                    romance > #0000ff sardinian
+                    romance > #0000ff easternromance
+                    romance > #0000ff italowestern
+                    sardinian > #0000ff logudorse
+                    logudorse > #0000ff campidanase
+                    easternromance > #0000ff aromanian
+                    aromanian > #0000ff istroromanian
+                    istroromanian > #0000ff meglenoromanian
+                    meglenoromanian > #0000ff romanian
+                )
+
+                latin > #0000ff classiclatin
+                latin > #0000ff vulgarlatin
+                classiclatin > #0000ff ecclesiasticallatin
+                vulgarlatin > #0000ff romance
+            )
+
+            sabellic $(ProtoLanguage)
+            italic > latinofaliscan
+            italic > sabellic
+            latinofaliscan > #0000ff faliscan
+            faliscan > #0000ff latin
+            sabellic > #0000ff oscan
+            oscan > #0000ff umbrian
+            umbrian > #0000ff aequian
+            aequian > #0000ff marsian
+            marsian > #0000ff volscian
+        )
+
+        celtic $(ProtoLanguage); Celtic::https://en.wikipedia.org/wiki/Celtic_languages
+        (
+            continental $(ProtoLanguage)
+            insular $(ProtoLanguage)
+            (
+                goidelic $(ProtoLanguage)
+                irish $(Living)
+                manx $(Living)
+                scottishgaelic $(Living)
+                brythonic $(ProtoLanguage)
+                (
+                    breton $(Living)
+                    cornish $(Living)
+                    welsh $(Living)
+                    brythonic > $(Dead) commonbritonic
+                    brythonic > $(Dead) ivernic
+                    brythonic > $(Dead) pictish
+                    commonbritonic > $(Dead) breton
+                    breton > $(Dead) cornish
+                    cornish > $(Dead) cumbric
+                    cumbric > $(Dead) welsh
+                )
+
+                insular > $(Dead) goidelic
+                insular > $(Dead) brythonic
+                goidelic > $(Dead) irish
+                irish > $(Dead) manx
+                manx > $(Dead) scottishgaelic
+            )
+
+            celtic > continental
+            celtic > insular
+            continental > $(Dead) celtiberian
+            celtiberian > $(Dead) galatian
+            galatian > $(Dead) gaulish
+            gaulish > $(Dead) lepontic
+            lepontic > $(Dead) noric
+        )
+
+        germanic $(ProtoLanguage); Germanic::https://en.wikipedia.org/wiki/Germanic_languages
+        (
+            (
+                faroese $(Living)
+                icelandic $(Living)
+                norwegian $(Living)
+                danish $(Living)
+                swedish $(Living)
+                elfdalian $(Living)
+                oldnorse > #00ffff oldwestnorse
+                oldnorse > #00ffff oldeastnorse
+                oldnorse > #00ffff elfdalian
+                oldwestnorse > #00ffff faroese
+                faroese > #00ffff greenlandicnorse
+                greenlandicnorse > #00ffff icelandic
+                icelandic > #00ffff norn
+                norn > #00ffff norwegian
+                oldeastnorse > #00ffff danish
+                danish > #00ffff swedish
+                elfdalian > #00ffff oldgutnish
+            )
+
+            westgermanic $(ProtoLanguage)
+            (
+                lowfranconian $(ProtoLanguage)
+                (
+                    eastfranconian $(ProtoLanguage)
+                    limburgish $(Living)
+                    westfranconian $(ProtoLanguage)
+                    dutch $(Living)
+                    dutch > #00ffff (afrikaans, flemish)
+                    lowfranconian > #00ffff eastfranconian
+                    lowfranconian > #00ffff westfranconian
+                    eastfranconian > #00ffff oldloweastfranconian
+                    oldloweastfranconian > #00ffff limburgish
+                    westfranconian > #00ffff olddutch
+                    olddutch > #00ffff dutch
+                )
+
+                (
+                    yiddish $(Living)
+                    (
+                        luxembourgish $(Living)
+                        ripuarian $(Living)
+                        thuringian $(Living)
+                        standardgerman $(Living)
+                        centralgerman > #00ffff luxembourgish
+                        centralgerman > #00ffff standardgerman
+                        luxembourgish > #00ffff ripuarian
+                        ripuarian > #00ffff thuringian
+                    )
+
+                    uppergerman $(ProtoLanguage)
+                    alemannic $(Living)
+                    (
+                        swissgerman $(Living)
+                        austrobavarian $(Living)
+                        cimbrian $(Living)
+                        alemannic > #00ffff swissgerman
+                        alemannic > #00ffff austrobavarian
+                        austrobavarian > #00ffff cimbrian
+                    )
+
+                    oldhighgerman > #00ffff yiddish
+                    oldhighgerman > #00ffff centralgerman
+                    oldhighgerman > #00ffff uppergerman
+                    uppergerman > #00ffff alemannic
+                )
+
+                (
+                    northfrisian $(Living)
+                    saterlandfrisian $(Living)
+                    westfrisian $(Living)
+                    english $(Living)
+                    scots $(Living)
+                    yola $(Living)
+                    anglofrisian > #00ffff oldfrisian
+                    anglofrisian > #00ffff oldenglish
+                    oldfrisian > #00ffff northfrisian
+                    northfrisian > #00ffff saterlandfrisian
+                    saterlandfrisian > #00ffff westfrisian
+                    oldenglish > #00ffff english
+                    english > #00ffff scots
+                    scots > #00ffff yola
+                )
+
+                lowgerman $(Living)
+                westgermanic > #00ffff lowfranconian
+                westgermanic > #00ffff oldhighgerman
+                westgermanic > #00ffff anglofrisian
+                westgermanic > #00ffff oldsaxon
+                oldsaxon > #00ffff lowgerman
+            )
+
+            eastgermanic $(ProtoLanguage)
+            germanic > oldnorse
+            germanic > westgermanic
+            germanic > eastgermanic
+            eastgermanic > #00ffff burgundian
+            burgundian > #00ffff crimeangothic
+            crimeangothic > #00ffff gothic
+            gothic > #00ffff vandalic
+        )
+
+        tocharian $(ProtoLanguage)
+        baltoslavic $(ProtoLanguage); Balto-Slavic::https://en.wikipedia.org/wiki/Balto-Slavic_languages
+        (
+            baltic $(ProtoLanguage)
+            (
+                westbaltic $(ProtoLanguage)
+                eastbaltic $(ProtoLanguage)
+                latvian $(Living)
+                lithuanian $(Living)
+                baltic > #777777 westbaltic
+                baltic > #777777 eastbaltic
+                westbaltic > #777777 galindan
+                galindan > #777777 prussian
+                prussian > #777777 sudovian
+                eastbaltic > #777777 latvian
+                latvian > #777777 lithuanian
+                lithuanian > #777777 selonian
+                selonian > #777777 semigallian
+            )
+
+            slavic $(ProtoLanguage)
+            (
+                eastslavic $(ProtoLanguage)
+                (
+                    russian $(Living)
+                    belorussian $(Living)
+                    ukraininan $(Living)
+                    eastslavic > #777777 oldnovgorod
+                    eastslavic > #777777 oldeastslavic
+                    eastslavic > #777777 ruthenian
+                    oldeastslavic > #777777 russian
+                    ruthenian > #777777 belorussian
+                    belorussian > #777777 rusyn
+                    rusyn > #777777 ukraininan
+                )
+
+                westslavic $(ProtoLanguage)
+                (
+                    (
+                        lechitic $(ProtoLanguage)
+                        (
+                            (
+                                polish $(Living)
+                                silesian $(Living)
+                                oldpolish > #777777 polabian
+                                oldpolish > #777777 polish
+                                polabian > #777777 pomeraninan
+                                polish > #777777 silesian
+                            )
+
+                            lechitic > #777777 oldpolish
+                        )
+
+                        sorbian $(Living)
+                        oldwestslavic > #777777 lechitic
+                        oldwestslavic > #777777 czechslovak
+                        czechslovak > #777777 knaanic
+                        knaanic > #777777 sorbian
+                    )
+
+                    westslavic > #777777 oldwestslavic
+                )
+
+                southslavic $(ProtoLanguage)
+                (
+                    westernsouthslavic $(ProtoLanguage)
+                    (
+                        slovene $(Living)
+                        serbocroatian $(Living)
+                        bosnian $(Living)
+                        croatian $(Living)
+                        serbian $(Living)
+                        westernsouthslavic > #777777 slovene
+                        westernsouthslavic > #777777 serbocroatian
+                        serbocroatian > #777777 bosnian
+                        bosnian > #777777 croatian
+                        croatian > #777777 serbian
+                    )
+
+                    eastsouthslavic $(ProtoLanguage)
+                    bulgarian $(Living)
+                    churchslavonic $(Living)
+                    macedonian $(Living)
+                    southslavic > #777777 westernsouthslavic
+                    southslavic > #777777 eastsouthslavic
+                    eastsouthslavic > #777777 oldchurchslavonic
+                    oldchurchslavonic > #777777 bulgarian
+                    bulgarian > #777777 churchslavonic
+                    churchslavonic > #777777 macedonian
+                )
+
+                slavic > #777777 eastslavic
+                slavic > #777777 westslavic
+                slavic > #777777 southslavic
+            )
+
+            baltoslavic > baltic
+            baltoslavic > slavic
+        )
+
+        protoalbanian $(ProtoLanguage)
+        albanian $(Living)
+        protoindoeuropean > anatolian
+        protoindoeuropean > hellenic
+        protoindoeuropean > indoiranian
+        protoindoeuropean > italic
+        protoindoeuropean > celtic
+        protoindoeuropean > germanic
+        protoindoeuropean > tocharian
+        protoindoeuropean > baltoslavic
+        protoindoeuropean > protoalbanian
+        tocharian > kuchean
+        kuchean > turfanian
+        protoalbanian > albanian
+    )
+
+    protoindouralic > uralic
+    protoindouralic > protoindoeuropean
+)
+

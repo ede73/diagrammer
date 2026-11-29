@@ -1,0 +1,10 @@
+visualizer state
+
+while happy
+    clap
+end while
+
+do
+    clapmore
+until exhausted
+

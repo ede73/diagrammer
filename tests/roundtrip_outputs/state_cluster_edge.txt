@@ -1,0 +1,11 @@
+visualizer dot
+
+{ClusterA #ff0000; Cluster A
+}
+
+{ClusterB #00ff00; Cluster B
+    ClusterB2
+}
+
+ClusterA1 > ClusterB1; node to node
+ClusterA2 > ClusterB; node to group

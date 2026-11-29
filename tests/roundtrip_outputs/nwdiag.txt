@@ -1,0 +1,9 @@
+visualizer network_bus
+
+cloud inet
+inet - router
+{
+    web01
+    web02
+}
+

@@ -1,0 +1,16 @@
+visualizer dot
+
+q; tamakin
+w; on
+q > w
+if something would happend then
+    a1 > b1
+elseif something probably would not happen then
+    a2 > b2
+elseif or if i see a flying bird then
+    a3 > b3
+else
+    a4 > b4
+endif
+
+outside > end

@@ -1,0 +1,15 @@
+visualizer native_sequence
+
+Client > AuthServer; LoginRequest
+if valid_credentials then
+    while poll_job_status do
+        Client > Worker; CheckProgress
+        Worker > Client; ProgressReport
+    end while
+
+    AuthServer > Client; IssueToken
+    Client > APIGateway; FetchData(token)
+else
+    AuthServer > Client; Error401(Unauthorized)
+endif
+

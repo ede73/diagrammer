@@ -1,0 +1,7 @@
+visualizer state
+SHAPE actor
+
+{dummy
+    a > s
+}
+

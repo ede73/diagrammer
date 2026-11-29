@@ -1,0 +1,14 @@
+visualizer network_bus
+EQUAL web01, web02, db01
+
+{dmz; y
+}
+
+{internal; x
+    db01
+}
+
+web01 - dmz
+web02 - dmz
+web01 - internal
+web02 - internal

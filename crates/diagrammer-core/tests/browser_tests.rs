@@ -1965,6 +1965,11 @@ fn test_pure_rust_browser_node_hover_zoom_in() {
     tab.wait_until_navigated().expect("Failed waiting for navigation");
     std::thread::sleep(std::time::Duration::from_millis(600));
 
+    // Expand top shapes toolbar accordion (collapsed by default) before hovering
+    tab.evaluate("if (window.toggleTopToolbars) window.toggleTopToolbars(false);", false)
+        .expect("Failed expanding top toolbars");
+    std::thread::sleep(std::time::Duration::from_millis(150));
+
     // 1. Find roundedbox node button in toolbar and hover over it
     let roundedbox_li = tab.find_element(".htoolbar li[onclick*='roundedbox']")
         .expect("Failed to find roundedbox li in htoolbar");
@@ -2694,6 +2699,23 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
             const isTab1StillCheckedAfterAst2Code = tab1.checked;
             const hasAst2CodePreview = !!document.querySelector('.ast2code-preview-container');
 
+            // 6. Verify runtime badge distinguishes Rust WASM vs Browser JS visualizers
+            const familySel = document.getElementById('diagrammer-generator-group');
+            const vizSel = document.getElementById('diagrammer-visualizer');
+            const badge = document.getElementById('diagrammer-runtime-badge');
+
+            familySel.value = 'AST';
+            window.generatorGroupChanged();
+            vizSel.value = 'ast2code';
+            window.visualizerChanged();
+            const astBadgeText = badge ? badge.textContent : '';
+
+            familySel.value = 'Mermaid';
+            window.generatorGroupChanged();
+            vizSel.value = 'mermaid';
+            window.visualizerChanged();
+            const mermaidBadgeText = badge ? badge.textContent : '';
+
             return JSON.stringify({
                 initSidebarCollapsed,
                 initToolbarsCollapsed,
@@ -2711,7 +2733,9 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
                 afterCollapseToolbarsStorage,
                 isTab1Checked,
                 isTab1StillCheckedAfterAst2Code,
-                hasAst2CodePreview
+                hasAst2CodePreview,
+                astBadgeText,
+                mermaidBadgeText
             });
         })()
     "##;
@@ -2743,6 +2767,8 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
     assert_eq!(val.get("isTab1Checked").and_then(|v| v.as_bool()), Some(true), "Code tab must be selectable");
     assert_eq!(val.get("isTab1StillCheckedAfterAst2Code").and_then(|v| v.as_bool()), Some(true), "Code tab must stay selected during AST2CODE visualization");
     assert_eq!(val.get("hasAst2CodePreview").and_then(|v| v.as_bool()), Some(true), "AST2CODE preview container must render in right pane");
+    assert_eq!(val.get("astBadgeText").and_then(|v| v.as_str()), Some("⚡ WASM: AST"), "AST2CODE must show WASM badge");
+    assert_eq!(val.get("mermaidBadgeText").and_then(|v| v.as_str()), Some("⚡ Browser: Mermaid"), "Mermaid JS visualizer must show Browser badge, not WASM");
 
     // Reload page to test localStorage persistence
     tab.navigate_to(&test_url).expect("Failed reloading page");

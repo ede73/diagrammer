@@ -18,10 +18,10 @@ export class Visualization {
         this.generator = generator;
         this.visualization = visualization;
         this.cli = cli;
-        this.webVisualizer = visualization !== undefined;
+        this.webVisualizer = visualization !== undefined || metadata.runtime === 'web';
         this.family = metadata.family || generator;
         this.engine = metadata.engine || name;
-        this.runtime = visualization !== undefined ? 'web' : 'cli';
+        this.runtime = metadata.runtime || (visualization !== undefined ? 'web' : 'cli');
         this.description = metadata.description || '';
         this.visualizerLabel = metadata.visualizerLabel || (menuName.includes(':') ? menuName.split(':')[1].trim() : menuName);
     }
@@ -160,8 +160,9 @@ const _visualizations = [
     new Visualization('ast_record', 'AST: Record Visualizer', 'ast_record', async (g) => {
         await visualizeGraphviz(g, 'dot');
     }, undefined, { family: 'AST', engine: 'Graphviz Dot', description: 'Abstract Syntax Tree structure rendered as Graphviz records' }),
-    new Visualization('ast', 'AST: JSON Only', 'ast', undefined, undefined, { family: 'AST', engine: 'Raw JSON', description: 'Abstract Syntax Tree JSON' }),
-    new Visualization('diagrammer', 'Diagrammer: DSL Code [WASM]', 'diagrammer', undefined, undefined, { family: 'Diagrammer Native', engine: 'Canonical DSL Formatter', description: 'Canonical Diagrammer DSL code generated from AST' })
+    new Visualization('ast', 'AST: JSON Only', 'ast', undefined, undefined, { family: 'AST', engine: 'Raw JSON', runtime: 'web', description: 'Abstract Syntax Tree JSON' }),
+    new Visualization('ast2code', 'AST: AST2CODE (Code -> AST -> Diagrammer)', 'ast2code', undefined, undefined, { family: 'AST', visualizerLabel: 'AST2CODE (Code -> AST -> Diagrammer)', engine: 'Diagrammer DSL Generator', runtime: 'web', description: 'Canonical Diagrammer DSL code generated from AST (Code -> AST -> Code)' }),
+    new Visualization('diagrammer', 'Diagrammer: AST2CODE [WASM]', 'diagrammer', undefined, undefined, { family: 'Diagrammer Native', visualizerLabel: 'AST2CODE (Canonical DSL)', engine: 'Canonical DSL Formatter', runtime: 'web', description: 'Canonical Diagrammer DSL code generated from AST' })
 ];
 export let visualizations = _visualizations;
 export function setVisualizationsForTests(testVisualizations) {

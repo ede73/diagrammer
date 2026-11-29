@@ -17,12 +17,12 @@ export function updateRuntimeBadge() {
 
         if (viz.runtime === 'web') {
             badge.className = 'runtime-badge runtime-badge-web';
-            badge.textContent = `⚡ Browser: ${viz.family}`;
-            badge.title = `Engine: ${viz.engine}\nGenerator: ${viz.generator}\nRuns locally in your browser (WASM/JS).`;
+            badge.textContent = `⚡ WASM: ${viz.family}`;
+            badge.title = `Engine: ${viz.engine}\nGenerator: ${viz.generator}\nRuns 100% locally in your browser via Rust WebAssembly (zero CLI / backend needed).`;
         } else {
             badge.className = 'runtime-badge runtime-badge-cli';
             badge.textContent = `🖥️ CLI: ${viz.family}`;
-            badge.title = `Engine: ${viz.engine}\nGenerator: ${viz.generator}\nRequires native backend CLI execution.`;
+            badge.title = `Engine: ${viz.engine}\nGenerator: ${viz.generator}\nLegacy backend CLI execution.`;
         }
     } catch (_) {}
 }

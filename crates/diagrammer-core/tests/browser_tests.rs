@@ -2625,6 +2625,166 @@ fn test_pure_rust_browser_visual_editor_parallel_edges_and_xss_safety() {
     println!("Pure Rust browser test passed: Parallel edge deletion targets single edge and inspector prevents HTML/XSS injection!");
 }
 
+#[test]
+fn test_pure_rust_browser_workspace_collapse_toggles() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed creating browser tab");
+    let test_url = get_test_url();
+    tab.navigate_to(&test_url).expect("Failed navigating to diagrammer page");
+    tab.wait_for_element("body").expect("Body did not load");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let toggle_script = r##"
+        (function() {
+            localStorage.removeItem('diagrammer_sidebar_collapsed');
+            localStorage.removeItem('diagrammer_toolbars_collapsed');
+
+            const sidebarAccordion = document.getElementById('sidebar-accordion');
+            const sidebarHeader = document.getElementById('sidebar-accordion-header');
+            const sidebarChevron = document.getElementById('sidebar-accordion-chevron');
+            const sidebarBtn = document.getElementById('diagrammer-toggle-sidebar');
+
+            const shapesAccordion = document.getElementById('shapes-accordion');
+            const shapesHeader = document.getElementById('shapes-accordion-header');
+            const shapesChevron = document.getElementById('shapes-accordion-chevron');
+            const shapesBtn = document.getElementById('diagrammer-toggle-toolbars');
+
+            const initSidebarCollapsed = sidebarAccordion.classList.contains('is-collapsed');
+            const initToolbarsCollapsed = shapesAccordion.classList.contains('is-collapsed');
+
+            // 1. Initially collapsed by default -> Expand sidebar using Accordion Header
+            sidebarHeader.click();
+            const afterExpandSidebarCollapsed = sidebarAccordion.classList.contains('is-collapsed');
+            const afterExpandSidebarChevron = sidebarChevron.textContent;
+            const afterExpandSidebarStorage = localStorage.getItem('diagrammer_sidebar_collapsed');
+
+            // 2. Collapse sidebar using Accordion Header
+            sidebarHeader.click();
+            const afterCollapseSidebarCollapsed = sidebarAccordion.classList.contains('is-collapsed');
+            const afterCollapseSidebarChevron = sidebarChevron.textContent;
+            const afterCollapseSidebarStorage = localStorage.getItem('diagrammer_sidebar_collapsed');
+
+            // 3. Initially collapsed by default -> Expand top toolbars using Accordion Header
+            shapesHeader.click();
+            const afterExpandToolbarsCollapsed = shapesAccordion.classList.contains('is-collapsed');
+            const afterExpandToolbarsChevron = shapesChevron.textContent;
+            const afterExpandToolbarsStorage = localStorage.getItem('diagrammer_toolbars_collapsed');
+
+            // 4. Collapse top toolbars using Accordion Header
+            shapesHeader.click();
+            const afterCollapseToolbarsCollapsed = shapesAccordion.classList.contains('is-collapsed');
+            const afterCollapseToolbarsChevron = shapesChevron.textContent;
+            const afterCollapseToolbarsStorage = localStorage.getItem('diagrammer_toolbars_collapsed');
+
+            // 5. Test Code tab selection with AST2CODE visualizer
+            const tab1 = document.getElementById('tab1');
+            const tab2 = document.getElementById('tab2');
+            tab1.click();
+            const isTab1Checked = tab1.checked;
+
+            // Trigger visualizer ast2code
+            window.visualize('ast2code');
+            const isTab1StillCheckedAfterAst2Code = tab1.checked;
+            const hasAst2CodePreview = !!document.querySelector('.ast2code-preview-container');
+
+            return JSON.stringify({
+                initSidebarCollapsed,
+                initToolbarsCollapsed,
+                afterExpandSidebarCollapsed,
+                afterExpandSidebarChevron,
+                afterExpandSidebarStorage,
+                afterCollapseSidebarCollapsed,
+                afterCollapseSidebarChevron,
+                afterCollapseSidebarStorage,
+                afterExpandToolbarsCollapsed,
+                afterExpandToolbarsChevron,
+                afterExpandToolbarsStorage,
+                afterCollapseToolbarsCollapsed,
+                afterCollapseToolbarsChevron,
+                afterCollapseToolbarsStorage,
+                isTab1Checked,
+                isTab1StillCheckedAfterAst2Code,
+                hasAst2CodePreview
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(toggle_script, true).expect("Failed evaluating toggle script");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("ACCORDION TOGGLE TEST RESULT JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("initSidebarCollapsed").and_then(|v| v.as_bool()), Some(true), "Sidebar should be collapsed by default");
+    assert_eq!(val.get("initToolbarsCollapsed").and_then(|v| v.as_bool()), Some(true), "Toolbars should be collapsed by default");
+
+    assert_eq!(val.get("afterExpandSidebarCollapsed").and_then(|v| v.as_bool()), Some(false));
+    assert_eq!(val.get("afterExpandSidebarChevron").and_then(|v| v.as_str()), Some("◀"));
+    assert_eq!(val.get("afterExpandSidebarStorage").and_then(|v| v.as_str()), Some("false"));
+
+    assert_eq!(val.get("afterCollapseSidebarCollapsed").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("afterCollapseSidebarChevron").and_then(|v| v.as_str()), Some("▶"));
+    assert_eq!(val.get("afterCollapseSidebarStorage").and_then(|v| v.as_str()), Some("true"));
+
+    assert_eq!(val.get("afterExpandToolbarsCollapsed").and_then(|v| v.as_bool()), Some(false));
+    assert_eq!(val.get("afterExpandToolbarsChevron").and_then(|v| v.as_str()), Some("▲"));
+    assert_eq!(val.get("afterExpandToolbarsStorage").and_then(|v| v.as_str()), Some("false"));
+
+    assert_eq!(val.get("afterCollapseToolbarsCollapsed").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("afterCollapseToolbarsChevron").and_then(|v| v.as_str()), Some("▼"));
+    assert_eq!(val.get("afterCollapseToolbarsStorage").and_then(|v| v.as_str()), Some("true"));
+
+    assert_eq!(val.get("isTab1Checked").and_then(|v| v.as_bool()), Some(true), "Code tab must be selectable");
+    assert_eq!(val.get("isTab1StillCheckedAfterAst2Code").and_then(|v| v.as_bool()), Some(true), "Code tab must stay selected during AST2CODE visualization");
+    assert_eq!(val.get("hasAst2CodePreview").and_then(|v| v.as_bool()), Some(true), "AST2CODE preview container must render in right pane");
+
+    // Reload page to test localStorage persistence
+    tab.navigate_to(&test_url).expect("Failed reloading page");
+    tab.wait_for_element("body").expect("Body did not load after refresh");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let reload_verify_script = r##"
+        (function() {
+            const sidebarAccordion = document.getElementById('sidebar-accordion');
+            const shapesAccordion = document.getElementById('shapes-accordion');
+
+            return JSON.stringify({
+                sidebarPersistedCollapsed: sidebarAccordion.classList.contains('is-collapsed'),
+                toolbarsPersistedCollapsed: shapesAccordion.classList.contains('is-collapsed')
+            });
+        })()
+    "##;
+
+    let res_reload = tab.evaluate(reload_verify_script, true).expect("Failed evaluating reload verify script");
+    let json_reload_str = res_reload.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("PERSISTENCE VERIFY RESULT JSON: {}", json_reload_str);
+    let reload_val: serde_json::Value = serde_json::from_str(&json_reload_str).expect("Failed parsing JSON");
+
+    assert_eq!(reload_val.get("sidebarPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(reload_val.get("toolbarsPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("accordion_collapse_toggles_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("accordion_collapse_toggles_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Industry standard Accordion components for sidebars & toolbars verified!");
+}
 
 
 

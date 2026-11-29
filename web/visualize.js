@@ -3,6 +3,7 @@ import { getHTMLElement, getInputElement, openImage } from './uiComponentAccess.
 import { visualizations } from './config.js';
 import { makeHTTPPost } from './ajax.js';
 import { applyPerceptualColorTheme } from './perceptualTheme.js';
+import { initVisualEditor } from './visualEditor.js';
 function _makeNewImageHolder(pngBase64) {
     var _a;
     const img = document.createElement('img');
@@ -75,9 +76,26 @@ export function visualize(visualizer) {
         throw new Error('Visualizer not defined');
     }
     removeOldVisualizations();
-    if (visualizer === 'ast' || visualizer === 'diagrammer') {
-        // 'ast' and 'diagrammer' produce text into the result textarea and beautified view.
-        // There is no graphic image to render or CLI backend call needed.
+    if (visualizer === 'ast' || visualizer === 'diagrammer' || visualizer === 'ast2code') {
+        const graphContainer = getHTMLElement('diagrammer-graph');
+        if (graphContainer) {
+            const container = document.createElement('div');
+            container.className = 'ast2code-preview-container';
+
+            const header = document.createElement('div');
+            header.className = 'ast2code-preview-header';
+            const badgeText = visualizer === 'ast' ? 'AST' : 'AST2CODE';
+            const titleText = visualizer === 'ast' ? 'Parsed Abstract Syntax Tree (JSON)' : 'Canonical Diagrammer DSL (Code -> AST -> Code)';
+            header.innerHTML = `<span class="ast2code-badge">${badgeText}</span><span class="ast2code-title">${titleText}</span>`;
+            container.appendChild(header);
+
+            const pre = document.createElement('pre');
+            pre.className = 'ast2code-preview-code';
+            pre.textContent = generatedResult;
+            container.appendChild(pre);
+
+            graphContainer.appendChild(container);
+        }
         return;
     }
     let target = visualizer;
@@ -101,6 +119,7 @@ export function visualize(visualizer) {
                         window.fitGraph();
                     });
                 }
+                initVisualEditor();
             })
             .catch(rej => { });
     }

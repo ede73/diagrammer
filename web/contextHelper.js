@@ -180,6 +180,22 @@ export const CONTEXT_HELP_DATA = {
     },
     network_bus: {
         alias: 'grid'
+    },
+    ast2code: {
+        title: 'AST2CODE Generator',
+        badge: 'AST → Code',
+        syntax: '<code>Code &rarr; AST &rarr; Diagrammer DSL</code>',
+        tip: 'Parses input code into AST, then regenerates canonical Diagrammer DSL code.',
+        actions: [
+            {
+                label: '⚡ Roundtrip Now',
+                tooltip: 'Parse to AST and regenerate canonical Diagrammer DSL code',
+                snippet: ''
+            }
+        ]
+    },
+    diagrammer: {
+        alias: 'ast2code'
     }
 };
 

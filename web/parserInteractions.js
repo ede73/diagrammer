@@ -27,6 +27,20 @@ if (typeof window !== 'undefined') {
     loadWasm().catch(() => { });
 }
 
+export async function generateForVisualizer(input, visualizer) {
+    const wasm = await loadWasm();
+    if (wasm) {
+        return wasm.wasm_parse_and_generate(input, visualizer);
+    }
+    return new Promise((resolve, reject) => {
+        makeHTTPPost(`/parse?visualizer=${encodeURIComponent(visualizer)}`, input, (res) => {
+            resolve(res);
+        }, (status, statusText, text) => {
+            reject(new Error(text || statusText));
+        });
+    });
+}
+
 function extractScriptVisualizer(diagrammerCode) {
     const match = diagrammerCode.match(/(?:^|\n)\s*(?:generator|visualizer)\s+([A-Za-z0-9_]+)/i);
     return match ? match[1].toLowerCase() : null;

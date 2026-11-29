@@ -1,5 +1,6 @@
-use crate::ast::{ArrowType, GraphCanvas, GraphObject};
-use std::collections::HashMap;
+use crate::ast::{ArrowType, GraphCanvas, GraphObject, LayoutConfig};
+use crate::layout::constraints::ResolvedLayoutConstraints;
+use std::collections::{HashMap, HashSet};
 
 pub mod default;
 pub mod style;
@@ -729,6 +730,186 @@ impl LayeredGraph {
             layers_map.entry(id.clone()).or_insert(0);
         }
 
+        // 3b. Resolve & apply declarative layout constraints (root + non-recursive group-scoped)
+        let is_lr = direction == "LR";
+
+        // Map cluster group names -> their concrete member IDs in `nodes`
+        let cluster_member_map: HashMap<String, Vec<String>> = groups
+            .iter()
+            .map(|g| {
+                let present: Vec<String> = g
+                    .member_ids
+                    .iter()
+                    .filter(|id| nodes.contains_key(*id))
+                    .cloned()
+                    .collect();
+                (g.name.clone(), present)
+            })
+            .collect();
+
+        let all_cluster_member_ids: HashSet<String> = cluster_member_map
+            .values()
+            .flat_map(|v| v.iter().cloned())
+            .collect();
+
+        // Direct root members = root-level nodes (not inside a cluster) + top-level group names
+        let mut root_local_members: HashSet<String> = nodes
+            .keys()
+            .filter(|id| !all_cluster_member_ids.contains(*id))
+            .cloned()
+            .collect();
+        for obj in &canvas.objects {
+            if let GraphObject::Group(grp) = obj {
+                if !grp.name.is_empty()
+                    && (nodes.contains_key(&grp.name) || cluster_member_map.contains_key(&grp.name))
+                {
+                    root_local_members.insert(grp.name.clone());
+                }
+            }
+        }
+
+        let expand_one = |id: &str| -> Vec<String> {
+            if nodes.contains_key(id) {
+                vec![id.to_string()]
+            } else if let Some(members) = cluster_member_map.get(id) {
+                members.clone()
+            } else {
+                Vec::new()
+            }
+        };
+
+        let expand_list = |ids: &[String]| -> Vec<String> {
+            let mut out = Vec::new();
+            for id in ids {
+                for expanded in expand_one(id) {
+                    if !out.contains(&expanded) {
+                        out.push(expanded);
+                    }
+                }
+            }
+            out
+        };
+
+        let raw_root_constraints =
+            ResolvedLayoutConstraints::resolve(canvas.layout.as_ref(), &root_local_members, is_lr);
+        let root_constraints = if raw_root_constraints.is_empty() {
+            raw_root_constraints
+        } else {
+            let mut expanded = ResolvedLayoutConstraints::default();
+            for (u, v) in &raw_root_constraints.flow_edges {
+                let expanded_u = expand_one(u);
+                let expanded_v = expand_one(v);
+                for eu in &expanded_u {
+                    for ev in &expanded_v {
+                        if eu != ev {
+                            expanded.flow_edges.push((eu.clone(), ev.clone()));
+                        }
+                    }
+                }
+            }
+            expanded.first_nodes = expand_list(&raw_root_constraints.first_nodes);
+            expanded.last_nodes = expand_list(&raw_root_constraints.last_nodes);
+            expanded.lateral_start_nodes = expand_list(&raw_root_constraints.lateral_start_nodes);
+            expanded.lateral_end_nodes = expand_list(&raw_root_constraints.lateral_end_nodes);
+            for grp in &raw_root_constraints.aligned_groups {
+                let ex = expand_list(grp);
+                if ex.len() >= 2 {
+                    expanded.aligned_groups.push(ex);
+                }
+            }
+            for chain in &raw_root_constraints.adjacent_chains {
+                let ex = expand_list(chain);
+                if ex.len() >= 2 {
+                    expanded.adjacent_chains.push(ex);
+                }
+            }
+            for grp in &raw_root_constraints.together_groups {
+                let ex = expand_list(grp);
+                if ex.len() >= 2 {
+                    expanded.together_groups.push(ex);
+                }
+            }
+            expanded
+        };
+
+        // Collect non-recursive group-scoped layouts for non-composite groups
+        fn collect_group_layouts<'a>(
+            objects: &'a [GraphObject],
+            nodes: &HashMap<String, LayeredNode>,
+            composite_group_names: &HashSet<String>,
+            out: &mut Vec<(HashSet<String>, &'a LayoutConfig)>,
+        ) {
+            for obj in objects {
+                if let GraphObject::Group(grp) = obj {
+                    if composite_group_names.contains(&grp.name) {
+                        continue;
+                    }
+                    if let Some(ref grp_layout) = grp.layout {
+                        let mut direct_members = HashSet::new();
+                        for child in &grp.objects {
+                            match child {
+                                GraphObject::Vertex(v) if nodes.contains_key(&v.name) => {
+                                    direct_members.insert(v.name.clone());
+                                }
+                                GraphObject::VertexRef { vertex } if nodes.contains_key(&vertex.name) => {
+                                    direct_members.insert(vertex.name.clone());
+                                }
+                                GraphObject::Group(sub_g) if nodes.contains_key(&sub_g.name) => {
+                                    direct_members.insert(sub_g.name.clone());
+                                }
+                                _ => {}
+                            }
+                        }
+                        if !direct_members.is_empty() {
+                            out.push((direct_members, grp_layout));
+                        }
+                    }
+                    collect_group_layouts(&grp.objects, nodes, composite_group_names, out);
+                }
+            }
+        }
+
+        let mut group_layout_entries: Vec<(HashSet<String>, &LayoutConfig)> = Vec::new();
+        collect_group_layouts(&canvas.objects, &nodes, &composite_group_names, &mut group_layout_entries);
+
+        let group_resolved_constraints: Vec<(HashSet<String>, ResolvedLayoutConstraints)> = group_layout_entries
+            .into_iter()
+            .map(|(local_set, cfg)| {
+                let resolved = ResolvedLayoutConstraints::resolve(Some(cfg), &local_set, is_lr);
+                (local_set, resolved)
+            })
+            .filter(|(_, r)| !r.is_empty())
+            .collect();
+
+        // Apply root rank constraints
+        if !root_constraints.is_empty() {
+            let mut all_ids: Vec<String> = nodes.keys().cloned().collect();
+            all_ids.sort();
+            root_constraints.apply_to_ranks(&all_ids, &mut layers_map);
+        }
+
+        // Apply group-scoped rank constraints (preserving group's base rank in outer canvas)
+        for (local_set, grp_resolved) in &group_resolved_constraints {
+            let mut member_ids: Vec<String> = local_set.iter().cloned().collect();
+            member_ids.sort();
+            let base_rank = member_ids
+                .iter()
+                .filter_map(|id| layers_map.get(id).copied())
+                .min()
+                .unwrap_or(0);
+            let mut sub_ranks: HashMap<String, usize> = member_ids
+                .iter()
+                .map(|id| {
+                    let r = layers_map.get(id).copied().unwrap_or(base_rank);
+                    (id.clone(), r.saturating_sub(base_rank))
+                })
+                .collect();
+            grp_resolved.apply_to_ranks(&member_ids, &mut sub_ranks);
+            for (id, r) in sub_ranks {
+                layers_map.insert(id, base_rank + r);
+            }
+        }
+
         for (id, layer) in &layers_map {
             if let Some(node) = nodes.get_mut(id) {
                 node.layer = *layer;
@@ -780,13 +961,48 @@ impl LayeredGraph {
             });
         }
 
-        // 5. Phase 3: Coordinate Assignment (X, Y)
-        let node_sep = 36.0;
-        let rank_sep = 60.0;
-        let margin_x = 40.0;
-        let margin_y = 40.0;
+        // Apply lateral ordering constraints (root + group-scoped in-place subsets)
+        for layer in &mut layers {
+            if !root_constraints.is_empty() {
+                root_constraints.apply_to_layer_order(layer);
+            }
+            for (local_set, grp_resolved) in &group_resolved_constraints {
+                let slots: Vec<usize> = layer
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(idx, id)| if local_set.contains(id) { Some(idx) } else { None })
+                    .collect();
+                if slots.len() >= 2 {
+                    let mut sub_layer: Vec<String> = slots.iter().map(|&idx| layer[idx].clone()).collect();
+                    grp_resolved.apply_to_layer_order(&mut sub_layer);
+                    for (slot_idx, node_id) in slots.into_iter().zip(sub_layer.into_iter()) {
+                        layer[slot_idx] = node_id;
+                    }
+                }
+            }
+        }
 
-        let is_lr = direction == "LR";
+        // 5. Phase 3: Coordinate Assignment (X, Y)
+        let node_sep = canvas
+            .layout
+            .as_ref()
+            .and_then(|l| l.nodesep.as_deref())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(36.0);
+        let rank_sep = canvas
+            .layout
+            .as_ref()
+            .and_then(|l| l.ranksep.as_deref())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(60.0);
+        let margin_val = canvas
+            .layout
+            .as_ref()
+            .and_then(|l| l.margin.as_deref())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(40.0);
+        let margin_x = margin_val;
+        let margin_y = margin_val;
 
         if !is_lr {
             // TD (Top-Down) Placement
@@ -2198,5 +2414,97 @@ inet - cablemodem
         assert!(svg.contains("group-comcast"));
         assert!(svg.contains("node-inet"));
         assert!(svg.contains("node-cablemodem"));
+    }
+
+    #[test]
+    fn test_layered_dag_declarative_layout_hints_td() {
+        let input = r#"
+visualizer layered
+layout {
+    first ingress
+    last archive
+    align mid_x, mid_y, mid_z
+    adjacent mid_z, mid_x
+    west mid_y
+    east mid_x
+    ingress before mid_x
+    mid_z before archive
+}
+ingress > mid_x
+mid_y > archive
+mid_z
+"#;
+        let canvas = AstBuilder::new().build(input).unwrap();
+        let graph = LayeredGraph::build(&canvas);
+
+        let ingress = &graph.nodes["ingress"];
+        let mid_x = &graph.nodes["mid_x"];
+        let mid_y = &graph.nodes["mid_y"];
+        let mid_z = &graph.nodes["mid_z"];
+        let archive = &graph.nodes["archive"];
+
+        assert!(ingress.y < mid_x.y, "first ingress must sit above mid tier");
+        assert_eq!(mid_x.y, mid_y.y, "aligned mid nodes must share y coordinate in TD");
+        assert_eq!(mid_y.y, mid_z.y, "aligned mid nodes must share y coordinate in TD");
+        assert!(mid_x.y < archive.y, "last archive must sit below mid tier");
+
+        // Lateral ordering in TD: west mid_y (leftmost) < mid_z < east mid_x (rightmost)
+        assert!(mid_y.x < mid_z.x, "west mid_y must sit left of mid_z");
+        assert!(mid_z.x < mid_x.x, "east mid_x must sit right of mid_z");
+    }
+
+    #[test]
+    fn test_layered_dag_declarative_layout_hints_lr_compass() {
+        let input = r#"
+visualizer layered
+layout {
+    direction: lr
+    west ingress
+    east archive
+    align top_svc, bot_svc
+    north top_svc
+    south bot_svc
+}
+ingress > top_svc > archive
+ingress > bot_svc > archive
+"#;
+        let canvas = AstBuilder::new().build(input).unwrap();
+        let graph = LayeredGraph::build(&canvas);
+
+        let ingress = &graph.nodes["ingress"];
+        let top_svc = &graph.nodes["top_svc"];
+        let bot_svc = &graph.nodes["bot_svc"];
+        let archive = &graph.nodes["archive"];
+
+        assert!(ingress.x < top_svc.x, "west ingress must be leftmost in LR");
+        assert!(top_svc.x < archive.x, "east archive must be rightmost in LR");
+        assert_eq!(top_svc.x, bot_svc.x, "aligned nodes must share x in LR");
+        assert!(top_svc.y < bot_svc.y, "north top_svc must sit above south bot_svc in LR");
+    }
+
+    #[test]
+    fn test_layered_dag_group_scoped_layout_ignores_external_root_node() {
+        let input = r#"
+visualizer layered
+a
+{Services
+    a > b, c
+    layout {
+        adjacent a, c, b
+        west c
+    }
+}
+"#;
+        let canvas = AstBuilder::new().build(input).unwrap();
+        let graph = LayeredGraph::build(&canvas);
+
+        let a = &graph.nodes["a"];
+        let b = &graph.nodes["b"];
+        let c = &graph.nodes["c"];
+
+        // 'a' is outside Services, so Services's `adjacent a, c, b` filters to `adjacent c, b`
+        assert!(a.y < b.y && a.y < c.y, "root node 'a' must remain above group Services");
+        assert_eq!(b.y, c.y, "b and c inside Services should share rank");
+        assert!(c.x < b.x, "west c / adjacent c, b must place c left of b inside Services");
     }
 }

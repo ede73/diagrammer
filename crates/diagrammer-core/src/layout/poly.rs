@@ -219,6 +219,11 @@ pub fn render_subgraph(
 
     let mut sub_canvas = parent_canvas.clone();
     sub_canvas.visualizer = Some(sub_viz.clone());
+    // Layout blocks are strictly non-recursive: embedded subgraphs use only their own group layout
+    sub_canvas.layout = group.layout.clone();
+    if let Some(ref grp_dir) = group.layout.as_ref().and_then(|l| l.direction.clone()) {
+        sub_canvas.direction = Some(grp_dir.clone());
+    }
 
     let member_names = collect_group_member_names(group, parent_canvas);
     let mut sub_objects = group.objects.clone();

@@ -2812,6 +2812,93 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
     println!("Pure Rust browser test passed: Industry standard Accordion components for sidebars & toolbars verified!");
 }
 
+#[test]
+fn test_pure_rust_browser_declarative_layout_hints_layered() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed creating browser tab");
+    let test_url = get_test_url();
+    tab.navigate_to(&test_url).expect("Failed navigating to diagrammer page");
+    tab.wait_for_element("body").expect("Body did not load");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let fixture = std::fs::read_to_string(get_fixture_path("layout_hints.txt"))
+        .expect("Failed reading layout_hints.txt fixture");
+    let code_json = serde_json::to_string(&fixture).expect("serialize fixture");
+
+    let script = format!(
+        r##"
+        (async function() {{
+            window.setGraphText({code});
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 800));
+
+            function centerOf(id) {{
+                const el = document.querySelector(`[data-node-name="${{id}}"], [id="node-${{id}}"]`);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }};
+            }}
+
+            return JSON.stringify({{
+                gateway: centerOf('gateway'),
+                auth: centerOf('auth'),
+                monitor: centerOf('monitor'),
+                logger: centerOf('logger'),
+                api: centerOf('api'),
+                cache: centerOf('cache'),
+                queue: centerOf('queue'),
+                billing: centerOf('billing'),
+                archive: centerOf('archive')
+            }});
+        }})()
+        "##,
+        code = code_json
+    );
+
+    let res = tab.evaluate(&script, true).expect("Failed evaluating layout hints browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("DECLARATIVE LAYOUT HINTS BROWSER TEST JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    let x = |k: &str| val.get(k).and_then(|n| n.get("x")).and_then(|v| v.as_f64()).expect("missing x");
+    let y = |k: &str| val.get(k).and_then(|n| n.get("y")).and_then(|v| v.as_f64()).expect("missing y");
+
+    // In LR: first gateway (leftmost), auth before Services, Services before last archive
+    assert!(x("gateway") < x("auth"), "first gateway must sit left of auth");
+    assert!(x("auth") < x("api"), "auth must sit left of Services (api)");
+    assert!(x("api") < x("billing"), "api must sit left of billing inside Services");
+    assert!(x("billing") < x("archive"), "billing must sit left of last archive");
+
+    // Compass walls in LR: north monitor sits above south logger
+    assert!(y("monitor") < y("logger"), "north monitor must sit above south logger");
+
+    // Ordered adjacency inside Services: api, cache, queue top-to-bottom in LR
+    assert!(y("api") < y("cache") && y("cache") < y("queue"), "adjacent api, cache, queue must stay ordered");
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("declarative_layout_hints_layered_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("declarative_layout_hints_layered_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Declarative layout hints verified in live WASM Layered DAG rendering!");
+}
+
 
 
 

@@ -153,130 +153,151 @@
 
     <button id="diagrammer-visualize" onclick="visualize(getSelectedVisualizer());return false;">Visualize</button>
     <button id="diagrammer-theme-toggle" type="button" onclick="toggleTheme();return false;" title="Toggle Dark/Light mode">☀️</button>
+    <button id="diagrammer-toggle-sidebar" type="button" class="collapse-toggle-btn is-active" onclick="toggleLeftSidebar();return false;" title="Expand Left Sidebar (Snippets & Icons) [Alt+S]">
+      <span id="diagrammer-toggle-sidebar-icon">▶</span> <span id="diagrammer-toggle-sidebar-text">Sidebar</span>
+    </button>
+    <button id="diagrammer-toggle-toolbars" type="button" class="collapse-toggle-btn is-active" onclick="toggleTopToolbars();return false;" title="Expand Shape & Connector Toolbars [Alt+T]">
+      <span id="diagrammer-toggle-toolbars-icon">▼</span> <span id="diagrammer-toggle-toolbars-text">Toolbars</span>
+    </button>
 
     <div id="diagrammer-error"></div>
 
-    <!-- First horizontal toolbar: Node Types -->
-    <div class="htoolbar">
-      <ul>
-        <li tooltip="actor: Human user / persona stick figure" onclick="addLine('actor nodeName1');"><img class="nodeicon" src="types/xactor.svg" alt="actor" /></li>
-        <li tooltip="beginpoint: Filled solid circle (start of lifecycle)" onclick="addLine('beginpoint nodeName2');"><img class="nodeicon" src="types/xbeginpoint.svg" alt="beginpoint" /></li>
-        <li tooltip="circle: Standard circular node" onclick="addLine('circle nodeName4');"><img class="nodeicon" src="types/xcircle.svg" alt="circle" /></li>
-        <li tooltip="cloud: Network cloud / external system boundary" onclick="addLine('cloud nodeName5');"><img class="nodeicon" src="types/xcloud.svg" alt="cloud" /></li>
-        <li tooltip="condition: Decision diamond for conditional branches" onclick="addLine('condition nodeName6');"><img class="nodeicon" src="types/xcondition.svg" alt="condition" /></li>
-        <li tooltip="database: 3D Cylinder for databases and tables" onclick="addLine('database nodeName7');"><img class="nodeicon" src="types/xdatabase.svg" alt="database" /></li>
-        <li tooltip="default: Standard rectangle box" onclick="addLine('default nodeName8');"><img class="nodeicon" src="types/xdefault.svg" alt="default" /></li>
-        <li tooltip="diamond: Symmetric diamond node" onclick="addLine('diamond nodeName9');"><img class="nodeicon" src="types/xdiamond.svg" alt="diamond" /></li>
-        <li tooltip="display: CRT monitor display terminal" onclick="addLine('display nodeName21');"><img class="nodeicon" src="types/xdisplay.svg" alt="display" /></li>
-        <li tooltip="document: Printed document report with wavy bottom" onclick="addLine('document nodeName20');"><img class="nodeicon" src="types/xdocument.svg" alt="document" /></li>
-        <li tooltip="dots: Dotted junction point for hubs or invisible nodes" onclick="addLine('dots nodeName10');"><img class="nodeicon" src="types/xdots.svg" alt="dots" /></li>
-        <li tooltip="doublecircle: Concentric circles (final accepting state)" onclick="addLine('doublecircle nodeName11');"><img class="nodeicon" src="types/xdoublecircle.svg" alt="doublecircle" /></li>
-        <li tooltip="ellipse: Smooth oval ellipse node" onclick="addLine('ellipse nodeName12');"><img class="nodeicon" src="types/xellipse.svg" alt="ellipse" /></li>
-        <li tooltip="endpoint: Bullseye circle (process termination point)" onclick="addLine('endpoint nodeName13');"><img class="nodeicon" src="types/xendpoint.svg" alt="endpoint" /></li>
-        <li tooltip="folder: Tabbed file system directory folder" onclick="addLine('folder nodeName14');"><img class="nodeicon" src="types/xfolder.svg" alt="folder" /></li>
-      </ul>
-    </div>
+    <!-- Industry Standard Accordion: Shapes & Connectors Toolbars -->
+    <div id="shapes-accordion" class="accordion-panel shapes-accordion is-collapsed">
+      <button type="button" class="accordion-header" id="shapes-accordion-header" onclick="toggleTopToolbars();return false;" title="Toggle Shapes & Connectors Toolbar [Alt+T]" aria-expanded="false">
+        <span class="accordion-title">Shapes & Connectors</span>
+        <span class="accordion-chevron" id="shapes-accordion-chevron">▼</span>
+      </button>
+      <div id="shapes-toolbars-container" class="accordion-content">
+        <!-- First horizontal toolbar: Node Types -->
+        <div class="htoolbar">
+          <ul>
+            <li tooltip="actor: Human user / persona stick figure" onclick="addLine('actor nodeName1');"><img class="nodeicon" src="types/xactor.svg" alt="actor" /></li>
+            <li tooltip="beginpoint: Filled solid circle (start of lifecycle)" onclick="addLine('beginpoint nodeName2');"><img class="nodeicon" src="types/xbeginpoint.svg" alt="beginpoint" /></li>
+            <li tooltip="circle: Standard circular node" onclick="addLine('circle nodeName4');"><img class="nodeicon" src="types/xcircle.svg" alt="circle" /></li>
+            <li tooltip="cloud: Network cloud / external system boundary" onclick="addLine('cloud nodeName5');"><img class="nodeicon" src="types/xcloud.svg" alt="cloud" /></li>
+            <li tooltip="condition: Decision diamond for conditional branches" onclick="addLine('condition nodeName6');"><img class="nodeicon" src="types/xcondition.svg" alt="condition" /></li>
+            <li tooltip="database: 3D Cylinder for databases and tables" onclick="addLine('database nodeName7');"><img class="nodeicon" src="types/xdatabase.svg" alt="database" /></li>
+            <li tooltip="default: Standard rectangle box" onclick="addLine('default nodeName8');"><img class="nodeicon" src="types/xdefault.svg" alt="default" /></li>
+            <li tooltip="diamond: Symmetric diamond node" onclick="addLine('diamond nodeName9');"><img class="nodeicon" src="types/xdiamond.svg" alt="diamond" /></li>
+            <li tooltip="display: CRT monitor display terminal" onclick="addLine('display nodeName21');"><img class="nodeicon" src="types/xdisplay.svg" alt="display" /></li>
+            <li tooltip="document: Printed document report with wavy bottom" onclick="addLine('document nodeName20');"><img class="nodeicon" src="types/xdocument.svg" alt="document" /></li>
+            <li tooltip="dots: Dotted junction point for hubs or invisible nodes" onclick="addLine('dots nodeName10');"><img class="nodeicon" src="types/xdots.svg" alt="dots" /></li>
+            <li tooltip="doublecircle: Concentric circles (final accepting state)" onclick="addLine('doublecircle nodeName11');"><img class="nodeicon" src="types/xdoublecircle.svg" alt="doublecircle" /></li>
+            <li tooltip="ellipse: Smooth oval ellipse node" onclick="addLine('ellipse nodeName12');"><img class="nodeicon" src="types/xellipse.svg" alt="ellipse" /></li>
+            <li tooltip="endpoint: Bullseye circle (process termination point)" onclick="addLine('endpoint nodeName13');"><img class="nodeicon" src="types/xendpoint.svg" alt="endpoint" /></li>
+            <li tooltip="folder: Tabbed file system directory folder" onclick="addLine('folder nodeName14');"><img class="nodeicon" src="types/xfolder.svg" alt="folder" /></li>
+          </ul>
+        </div>
 
-    <!-- Second horizontal toolbar: More Node Types -->
-    <div class="htoolbar">
-      <ul>
-        <li tooltip="input: Slanted parallelogram for user input / data I/O" onclick="addLine('input nodeName15');"><img class="nodeicon" src="types/xinput.svg" alt="input" /></li>
-        <li tooltip="left: Leftward-pointing house pentagon" onclick="addLine('left nodeName29');"><img class="nodeicon" src="types/xleft.svg" alt="left" /></li>
-        <li tooltip="loop: Inverted trapezium loop control block" onclick="addLine('loop nodeName16');"><img class="nodeicon" src="types/xloop.svg" alt="loop" /></li>
-        <li tooltip="loopin: House-shaped loop entry terminal" onclick="addLine('loopin nodeName17');"><img class="nodeicon" src="types/xloopin.svg" alt="loopin" /></li>
-        <li tooltip="loopout: Inverted house-shaped loop exit terminal" onclick="addLine('loopout nodeName18');"><img class="nodeicon" src="types/xloopout.svg" alt="loopout" /></li>
-        <li tooltip="mail: Folded postal envelope message packet" onclick="addLine('mail nodeName19');"><img class="nodeicon" src="types/xmail.svg" alt="mail" /></li>
-        <li tooltip="note: Sticky note with folded dog-ear corner" onclick="addLine('note nodeName22');"><img class="nodeicon" src="types/xnote.svg" alt="note" /></li>
-        <li tooltip="preparation: Hexagonal process preparation / setup step" onclick="addLine('preparation nodeName23');"><img class="nodeicon" src="types/xpreparation.svg" alt="preparation" /></li>
-        <li tooltip="record: Partitioned multi-field table with port anchors (<f0>|<f1>)" onclick="addLine('record nodeName24;<f0> left | { <f1> top | <f2> bottom } | <f3> right');"><img class="nodeicon" src="types/xrecord.svg" alt="record" /></li>
-        <li tooltip="rect: Clean sharp-cornered rectangle" onclick="addLine('rect nodeName25');"><img class="nodeicon" src="types/xrect.svg" alt="rect" /></li>
-        <li tooltip="right: Rightward-pointing house pentagon" onclick="addLine('right nodeName3');"><img class="nodeicon" src="types/xright.svg" alt="right" /></li>
-        <li tooltip="roundedbox: Smooth rounded-corner rectangle" onclick="addLine('roundedbox nodeName26');"><img class="nodeicon" src="types/xroundedbox.svg" alt="roundedbox" /></li>
-        <li tooltip="square: Equal-sided square container" onclick="addLine('square nodeName27');"><img class="nodeicon" src="types/xsquare.svg" alt="square" /></li>
-        <li tooltip="subroutine: Double-vertical-border predefined procedure" onclick="addLine('subroutine nodeName28');"><img class="nodeicon" src="types/xsubroutine.svg" alt="subroutine" /></li>
-      </ul>
-    </div>
+        <!-- Second horizontal toolbar: More Node Types -->
+        <div class="htoolbar">
+          <ul>
+            <li tooltip="input: Slanted parallelogram for user input / data I/O" onclick="addLine('input nodeName15');"><img class="nodeicon" src="types/xinput.svg" alt="input" /></li>
+            <li tooltip="left: Leftward-pointing house pentagon" onclick="addLine('left nodeName29');"><img class="nodeicon" src="types/xleft.svg" alt="left" /></li>
+            <li tooltip="loop: Inverted trapezium loop control block" onclick="addLine('loop nodeName16');"><img class="nodeicon" src="types/xloop.svg" alt="loop" /></li>
+            <li tooltip="loopin: House-shaped loop entry terminal" onclick="addLine('loopin nodeName17');"><img class="nodeicon" src="types/xloopin.svg" alt="loopin" /></li>
+            <li tooltip="loopout: Inverted house-shaped loop exit terminal" onclick="addLine('loopout nodeName18');"><img class="nodeicon" src="types/xloopout.svg" alt="loopout" /></li>
+            <li tooltip="mail: Folded postal envelope message packet" onclick="addLine('mail nodeName19');"><img class="nodeicon" src="types/xmail.svg" alt="mail" /></li>
+            <li tooltip="note: Sticky note with folded dog-ear corner" onclick="addLine('note nodeName22');"><img class="nodeicon" src="types/xnote.svg" alt="note" /></li>
+            <li tooltip="preparation: Hexagonal process preparation / setup step" onclick="addLine('preparation nodeName23');"><img class="nodeicon" src="types/xpreparation.svg" alt="preparation" /></li>
+            <li tooltip="record: Partitioned multi-field table with port anchors (<f0>|<f1>)" onclick="addLine('record nodeName24;<f0> left | { <f1> top | <f2> bottom } | <f3> right');"><img class="nodeicon" src="types/xrecord.svg" alt="record" /></li>
+            <li tooltip="rect: Clean sharp-cornered rectangle" onclick="addLine('rect nodeName25');"><img class="nodeicon" src="types/xrect.svg" alt="rect" /></li>
+            <li tooltip="right: Rightward-pointing house pentagon" onclick="addLine('right nodeName3');"><img class="nodeicon" src="types/xright.svg" alt="right" /></li>
+            <li tooltip="roundedbox: Smooth rounded-corner rectangle" onclick="addLine('roundedbox nodeName26');"><img class="nodeicon" src="types/xroundedbox.svg" alt="roundedbox" /></li>
+            <li tooltip="square: Equal-sided square container" onclick="addLine('square nodeName27');"><img class="nodeicon" src="types/xsquare.svg" alt="square" /></li>
+            <li tooltip="subroutine: Double-vertical-border predefined procedure" onclick="addLine('subroutine nodeName28');"><img class="nodeicon" src="types/xsubroutine.svg" alt="subroutine" /></li>
+          </ul>
+        </div>
 
-    <!-- Third horizontal toolbar: Arrows -->
-    <div class="htoolbar">
-      <ul>
-        <li tooltip="Solid Forward Arrow (a&gt;b)&#10;• DAG / State: Directed edge or transition&#10;• Sequence / MSC: Synchronous call (a&gt;b: msg)&#10;• Sankey: Weighted flow (&quot;val&quot;a &gt; &quot;val&quot;b)&#10;• UML: Dependency or Association" onclick="addLine('a1>b1');"><img class="edgeicon" src="arrows/a1.svg" alt="a1>b1" /></li>
-        <li tooltip="Dashed Arrow (a-&gt;b)&#10;• Sequence / MSC: Asynchronous message or reply&#10;• UML: Realization or Interface implementation&#10;• DAG: Weak / deferred dependency" onclick="addLine('a2->b2');"><img class="edgeicon" src="arrows/a2.svg" alt="a2->b2" /></li>
-        <li tooltip="Dotted Arrow (a.&gt;b)&#10;• DAG / State: Event notification / trigger&#10;• Sequence / MSC: Signal broadcast&#10;• UML: Usage dependency" onclick="addLine('a3.>b3');"><img class="edgeicon" src="arrows/a3.svg" alt="a3.>b3" /></li>
-        <li tooltip="Solid Bidirectional (a&lt;&gt;b)&#10;• DAG: Mutual synchronous link&#10;• Sequence / MSC: Synchronous two-way handshake&#10;• UML: Bidirectional association" onclick="addLine('a4<>b4');"><img class="edgeicon" src="arrows/a4.svg" alt="a4<>b4" /></li>
-        <li tooltip="Dashed Bidirectional (a&lt;-&gt;b)&#10;• Sequence / MSC: Asynchronous duplex dialogue&#10;• DAG: Peer-to-peer data sync" onclick="addLine('a5<->b5');"><img class="edgeicon" src="arrows/a5.svg" alt="a5<->b5" /></li>
-        <li tooltip="Dotted Bidirectional (a&lt;.&gt;b)&#10;• DAG: Soft mutual association&#10;• Sequence / MSC: Loose broadcast link" onclick="addLine('a6<.>b6');"><img class="edgeicon" src="arrows/a6.svg" alt="a6<.>b6" /></li>
-        <li tooltip="Dashed Line / Separator (a-b)&#10;• Sequence / MSC: Phase divider (--- &quot;Phase&quot; ---)&#10;• DAG: Undirected association / constraint&#10;• Bus / Network: Shared backbone line" onclick="addLine('a7-b7');"><img class="edgeicon" src="arrows/a7.svg" alt="a7-b7" /></li>
-        <li tooltip="Dotted Line (a.b)&#10;• Sequence / MSC: Section boundary&#10;• DAG: Undirected dotted relation" onclick="addLine('a8.b8');"><img class="edgeicon" src="arrows/a8.svg" alt="a8.b8" /></li>
-        <li tooltip="Lost Message / Broken Left (a&lt;/b)&#10;• Sequence / MSC: Lost / unreceived message&#10;• DAG: Inhibited reverse path" onclick="addLine('a9</b9');"><img class="edgeicon" src="arrows/b9.svg" alt="a9</b9" /></li>
-        <li tooltip="Lost Message / Broken Right (a/&gt;b)&#10;• Sequence / MSC: Dropped message / timeout&#10;• DAG: Inhibited forward path" onclick="addLine('a10/>b10');"><img class="edgeicon" src="arrows/a10.svg" alt="a10/>b10" /></li>
-        <li tooltip="Double Arrow (a&gt;&gt;b)&#10;• DAG: High-priority streaming data pipeline&#10;• Sequence / MSC: Multi-cast broadcast" onclick="addLine('a11>>b11');"><img class="edgeicon" src="arrows/a11.svg" alt="a11>>b11" /></li>
-        <li tooltip="T-Stop Inhibitor (a-|b)&#10;• Sequence / MSC: Execution termination / stop&#10;• DAG: Blocking constraint / barrier edge" onclick="addLine('a12-|b12');"><img class="edgeicon" src="arrows/a12.svg" alt="a12-|b12" /></li>
-        <li tooltip="Double Bidirectional (a&lt;&lt;&gt;&gt;b)&#10;• DAG: Full-duplex hardware bus channel" onclick="addLine('a13<<>>b13');"><img class="edgeicon" src="arrows/a13.svg" alt="a13<<>>b13" /></li>
-        <li tooltip="Parallel Bar Stop (a||b)&#10;• DAG: Fork-join synchronization barrier&#10;• Sequence / MSC: Parallel execution barrier" onclick="addLine('a14||b14');"><img class="edgeicon" src="arrows/a14.svg" alt="a14||b14" /></li>
-        <li><input type="button" class="zoom-btn" value="Open Window" onclick="openPicWindow();" /></li>
-      </ul>
-    </div>
+        <!-- Third horizontal toolbar: Arrows -->
+        <div class="htoolbar">
+          <ul>
+            <li tooltip="Solid Forward Arrow (a&gt;b)&#10;• DAG / State: Directed edge or transition&#10;• Sequence / MSC: Synchronous call (a&gt;b: msg)&#10;• Sankey: Weighted flow (&quot;val&quot;a &gt; &quot;val&quot;b)&#10;• UML: Dependency or Association" onclick="addLine('a1>b1');"><img class="edgeicon" src="arrows/a1.svg" alt="a1>b1" /></li>
+            <li tooltip="Dashed Arrow (a-&gt;b)&#10;• Sequence / MSC: Asynchronous message or reply&#10;• UML: Realization or Interface implementation&#10;• DAG: Weak / deferred dependency" onclick="addLine('a2->b2');"><img class="edgeicon" src="arrows/a2.svg" alt="a2->b2" /></li>
+            <li tooltip="Dotted Arrow (a.&gt;b)&#10;• DAG / State: Event notification / trigger&#10;• Sequence / MSC: Signal broadcast&#10;• UML: Usage dependency" onclick="addLine('a3.>b3');"><img class="edgeicon" src="arrows/a3.svg" alt="a3.>b3" /></li>
+            <li tooltip="Solid Bidirectional (a&lt;&gt;b)&#10;• DAG: Mutual synchronous link&#10;• Sequence / MSC: Synchronous two-way handshake&#10;• UML: Bidirectional association" onclick="addLine('a4<>b4');"><img class="edgeicon" src="arrows/a4.svg" alt="a4<>b4" /></li>
+            <li tooltip="Dashed Bidirectional (a&lt;-&gt;b)&#10;• Sequence / MSC: Asynchronous duplex dialogue&#10;• DAG: Peer-to-peer data sync" onclick="addLine('a5<->b5');"><img class="edgeicon" src="arrows/a5.svg" alt="a5<->b5" /></li>
+            <li tooltip="Dotted Bidirectional (a&lt;.&gt;b)&#10;• DAG: Soft mutual association&#10;• Sequence / MSC: Loose broadcast link" onclick="addLine('a6<.>b6');"><img class="edgeicon" src="arrows/a6.svg" alt="a6<.>b6" /></li>
+            <li tooltip="Dashed Line / Separator (a-b)&#10;• Sequence / MSC: Phase divider (--- &quot;Phase&quot; ---)&#10;• DAG: Undirected association / constraint&#10;• Bus / Network: Shared backbone line" onclick="addLine('a7-b7');"><img class="edgeicon" src="arrows/a7.svg" alt="a7-b7" /></li>
+            <li tooltip="Dotted Line (a.b)&#10;• Sequence / MSC: Section boundary&#10;• DAG: Undirected dotted relation" onclick="addLine('a8.b8');"><img class="edgeicon" src="arrows/a8.svg" alt="a8.b8" /></li>
+            <li tooltip="Lost Message / Broken Left (a&lt;/b)&#10;• Sequence / MSC: Lost / unreceived message&#10;• DAG: Inhibited reverse path" onclick="addLine('a9</b9');"><img class="edgeicon" src="arrows/b9.svg" alt="a9</b9" /></li>
+            <li tooltip="Lost Message / Broken Right (a/&gt;b)&#10;• Sequence / MSC: Dropped message / timeout&#10;• DAG: Inhibited forward path" onclick="addLine('a10/>b10');"><img class="edgeicon" src="arrows/a10.svg" alt="a10/>b10" /></li>
+            <li tooltip="Double Arrow (a&gt;&gt;b)&#10;• DAG: High-priority streaming data pipeline&#10;• Sequence / MSC: Multi-cast broadcast" onclick="addLine('a11>>b11');"><img class="edgeicon" src="arrows/a11.svg" alt="a11>>b11" /></li>
+            <li tooltip="T-Stop Inhibitor (a-|b)&#10;• Sequence / MSC: Execution termination / stop&#10;• DAG: Blocking constraint / barrier edge" onclick="addLine('a12-|b12');"><img class="edgeicon" src="arrows/a12.svg" alt="a12-|b12" /></li>
+            <li tooltip="Double Bidirectional (a&lt;&lt;&gt;&gt;b)&#10;• DAG: Full-duplex hardware bus channel" onclick="addLine('a13<<>>b13');"><img class="edgeicon" src="arrows/a13.svg" alt="a13<<>>b13" /></li>
+            <li tooltip="Parallel Bar Stop (a||b)&#10;• DAG: Fork-join synchronization barrier&#10;• Sequence / MSC: Parallel execution barrier" onclick="addLine('a14||b14');"><img class="edgeicon" src="arrows/a14.svg" alt="a14||b14" /></li>
+            <li><input type="button" class="zoom-btn" value="Open Window" onclick="openPicWindow();" /></li>
+          </ul>
+        </div>
+      </div>
+    </div> <!-- /shapes-accordion -->
 
     <!-- Main Workspace Container -->
     <div class="workspace-container">
-      <!-- Left Sidebars Column -->
-      <div class="sidebars-column">
-        <!-- Snippets Menu -->
-        <div class="toolbarw">
-          <ul>
-            <li tooltip="Insert colored node with label (e.g. node#ff0000;Label)" onclick="addLine(1);">Colored Vertex</li>
-            <li tooltip="Insert nested group container (group NAME;Label ... group end)" onclick="addLine(2);">Group Block</li>
-            <li tooltip="Insert connected node pair with colors (a#ff0000 > b#00ff00)" onclick="addLine(3);">Connected Pair</li>
-            <li tooltip="Insert full icon network with device SVG symbols" onclick="addLine(4);">Icon Matrix</li>
-            <li tooltip="Declare diagram starting entrypoint (start NODENAME)" onclick="addLine(5);">Start Vertex</li>
-            <li tooltip="Insert comment reference of all supported node shapes" onclick="addLine(6);">Shape Reminder</li>
-            <li tooltip="Insert partitioned record shape with port fields (shape record)" onclick="addLine(13);">Shape Record</li>
-            <li tooltip="Declare node aliases / equality (equal node1,node2)" onclick="addLine(7);">Add Equals</li>
-            <li tooltip="Define and reuse color variable ($(color1:#12ede0))" onclick="addLine(8);">Variable Color</li>
-            <li tooltip="Insert conditional branching logic (if ... elseif ... else ... endif)" onclick="addLine(9);">Conditional</li>
-            <li tooltip="Insert theme styling block (background, vertex & edge colors)" onclick="addLine(10);">Theme Block</li>
-            <li tooltip="Insert layout engine config (direction, node-sep, rank-sep)" onclick="addLine(11);">Layout Block</li>
-            <li tooltip="Import external theme file (include &quot;theme.diag&quot;)" onclick="addLine(12);">Include Theme</li>
-          </ul>
-        </div>
+      <!-- Left Sidebars Column Accordion -->
+      <div class="sidebar-accordion is-collapsed" id="sidebar-accordion">
+        <button type="button" class="sidebar-accordion-header" id="sidebar-accordion-header" onclick="toggleLeftSidebar();return false;" title="Toggle Left Sidebar [Alt+S]" aria-expanded="false">
+          <span class="accordion-title">Snippets & Icons</span>
+          <span class="accordion-chevron" id="sidebar-accordion-chevron">▶</span>
+        </button>
+        <div class="sidebar-accordion-content" id="sidebars-column">
+          <!-- Snippets Menu -->
+          <div class="toolbarw">
+            <ul>
+              <li tooltip="Insert colored node with label (e.g. node#ff0000;Label)" onclick="addLine(1);">Colored Vertex</li>
+              <li tooltip="Insert nested group container (group NAME;Label ... group end)" onclick="addLine(2);">Group Block</li>
+              <li tooltip="Insert connected node pair with colors (a#ff0000 > b#00ff00)" onclick="addLine(3);">Connected Pair</li>
+              <li tooltip="Insert full icon network with device SVG symbols" onclick="addLine(4);">Icon Matrix</li>
+              <li tooltip="Declare diagram starting entrypoint (start NODENAME)" onclick="addLine(5);">Start Vertex</li>
+              <li tooltip="Insert comment reference of all supported node shapes" onclick="addLine(6);">Shape Reminder</li>
+              <li tooltip="Insert partitioned record shape with port fields (shape record)" onclick="addLine(13);">Shape Record</li>
+              <li tooltip="Declare node aliases / equality (equal node1,node2)" onclick="addLine(7);">Add Equals</li>
+              <li tooltip="Define and reuse color variable ($(color1:#12ede0))" onclick="addLine(8);">Variable Color</li>
+              <li tooltip="Insert conditional branching logic (if ... elseif ... else ... endif)" onclick="addLine(9);">Conditional</li>
+              <li tooltip="Insert theme styling block (background, vertex & edge colors)" onclick="addLine(10);">Theme Block</li>
+              <li tooltip="Insert layout engine config (direction, node-sep, rank-sep)" onclick="addLine(11);">Layout Block</li>
+              <li tooltip="Import external theme file (include &quot;theme.diag&quot;)" onclick="addLine(12);">Include Theme</li>
+            </ul>
+          </div>
 
-        <!-- Icons Strip Column 1 -->
-        <div class="toolbar">
-          <ul>
-            <li tooltip="actor1: Person / user silhouette icon" onclick="addLine('NodeName/actor1.png');"><img class="iconicon" src="icons/actor1.svg" alt="actor1" /></li>
-            <li tooltip="actor2: Standing person / operator icon" onclick="addLine('NodeName/actor2.png');"><img class="iconicon" src="icons/actor2.svg" alt="actor2" /></li>
-            <li tooltip="actor3: User group / team icon" onclick="addLine('NodeName/actor3.png');"><img class="iconicon" src="icons/actor3.svg" alt="actor3" /></li>
-            <li tooltip="barcode: Barcode scanner / inventory icon" onclick="addLine('NodeName/barcode.png');"><img class="iconicon" src="icons/barcode.svg" alt="barcode" /></li>
-            <li tooltip="camera: CCTV camera / surveillance icon" onclick="addLine('NodeName/camera.png');"><img class="iconicon" src="icons/camera.svg" alt="camera" /></li>
-            <li tooltip="harddisk: Hard disk drive / storage volume icon" onclick="addLine('NodeName/harddisk.png');"><img class="iconicon" src="icons/harddisk.svg" alt="harddisk" /></li>
-            <li tooltip="laser: Laser emitter / optical sensor icon" onclick="addLine('NodeName/laser.png');"><img class="iconicon" src="icons/laser.svg" alt="laser" /></li>
-            <li tooltip="phone: Mobile smartphone / handset icon" onclick="addLine('NodeName/phone.png');"><img class="iconicon" src="icons/phone.svg" alt="phone" /></li>
-            <li tooltip="satellite: Satellite dish / telecommunications icon" onclick="addLine('NodeName/satellite.png');"><img class="iconicon" src="icons/satellite.svg" alt="satellite" /></li>
-            <li tooltip="usbmemory: USB flash drive / peripheral icon" onclick="addLine('NodeName/usbmemory.png');"><img class="iconicon" src="icons/usbmemory.svg" alt="usbmemory" /></li>
-            <li tooltip="basestation: Cellular cell tower / base station icon" onclick="addLine('NodeName/basestation.png');"><img class="iconicon" src="icons/basestation.svg" alt="basestation" /></li>
-            <li tooltip="cpu: Central processor unit / compute core icon" onclick="addLine('NodeName/cpu.png');"><img class="iconicon" src="icons/cpu.svg" alt="cpu" /></li>
-            <li tooltip="modem: Network router / modem gateway icon" onclick="addLine('NodeName/modem.png');"><img class="iconicon" src="icons/modem.svg" alt="modem" /></li>
-          </ul>
-        </div>
+          <!-- Icons Strip Column 1 -->
+          <div class="toolbar">
+            <ul>
+              <li tooltip="actor1: Person / user silhouette icon" onclick="addLine('NodeName/actor1.png');"><img class="iconicon" src="icons/actor1.svg" alt="actor1" /></li>
+              <li tooltip="actor2: Standing person / operator icon" onclick="addLine('NodeName/actor2.png');"><img class="iconicon" src="icons/actor2.svg" alt="actor2" /></li>
+              <li tooltip="actor3: User group / team icon" onclick="addLine('NodeName/actor3.png');"><img class="iconicon" src="icons/actor3.svg" alt="actor3" /></li>
+              <li tooltip="barcode: Barcode scanner / inventory icon" onclick="addLine('NodeName/barcode.png');"><img class="iconicon" src="icons/barcode.svg" alt="barcode" /></li>
+              <li tooltip="camera: CCTV camera / surveillance icon" onclick="addLine('NodeName/camera.png');"><img class="iconicon" src="icons/camera.svg" alt="camera" /></li>
+              <li tooltip="harddisk: Hard disk drive / storage volume icon" onclick="addLine('NodeName/harddisk.png');"><img class="iconicon" src="icons/harddisk.svg" alt="harddisk" /></li>
+              <li tooltip="laser: Laser emitter / optical sensor icon" onclick="addLine('NodeName/laser.png');"><img class="iconicon" src="icons/laser.svg" alt="laser" /></li>
+              <li tooltip="phone: Mobile smartphone / handset icon" onclick="addLine('NodeName/phone.png');"><img class="iconicon" src="icons/phone.svg" alt="phone" /></li>
+              <li tooltip="satellite: Satellite dish / telecommunications icon" onclick="addLine('NodeName/satellite.png');"><img class="iconicon" src="icons/satellite.svg" alt="satellite" /></li>
+              <li tooltip="usbmemory: USB flash drive / peripheral icon" onclick="addLine('NodeName/usbmemory.png');"><img class="iconicon" src="icons/usbmemory.svg" alt="usbmemory" /></li>
+              <li tooltip="basestation: Cellular cell tower / base station icon" onclick="addLine('NodeName/basestation.png');"><img class="iconicon" src="icons/basestation.svg" alt="basestation" /></li>
+              <li tooltip="cpu: Central processor unit / compute core icon" onclick="addLine('NodeName/cpu.png');"><img class="iconicon" src="icons/cpu.svg" alt="cpu" /></li>
+              <li tooltip="modem: Network router / modem gateway icon" onclick="addLine('NodeName/modem.png');"><img class="iconicon" src="icons/modem.svg" alt="modem" /></li>
+            </ul>
+          </div>
 
-        <!-- Icons Strip Column 2 -->
-        <div class="toolbar">
-          <ul>
-            <li tooltip="keyboard: Computer keyboard / input device icon" onclick="addLine('NodeName/keyboard.png');"><img class="iconicon" src="icons/keyboard.svg" alt="keyboard" /></li>
-            <li tooltip="monitor: Desktop display monitor / screen icon" onclick="addLine('NodeName/monitor.png');"><img class="iconicon" src="icons/monitor.svg" alt="monitor" /></li>
-            <li tooltip="printer: Office document printer icon" onclick="addLine('NodeName/printer.png');"><img class="iconicon" src="icons/printer.svg" alt="printer" /></li>
-            <li tooltip="scanner: Flatbed document scanner icon" onclick="addLine('NodeName/scanner.png');"><img class="iconicon" src="icons/scanner.svg" alt="scanner" /></li>
-            <li tooltip="wifi: Wireless Wi-Fi access point icon" onclick="addLine('NodeName/wifi.png');"><img class="iconicon" src="icons/wifi.svg" alt="wifi" /></li>
-            <li tooltip="battery: Power cell / battery energy icon" onclick="addLine('NodeName/battery.png');"><img class="iconicon" src="icons/battery.svg" alt="battery" /></li>
-            <li tooltip="documents: File folder / documentation archive icon" onclick="addLine('NodeName/documents.png');"><img class="iconicon" src="icons/documents.svg" alt="documents" /></li>
-            <li tooltip="laptop: Portable laptop computer icon" onclick="addLine('NodeName/laptop.png');"><img class="iconicon" src="icons/laptop.svg" alt="laptop" /></li>
-            <li tooltip="mouse: Optical mouse pointing device icon" onclick="addLine('NodeName/mouse.png');"><img class="iconicon" src="icons/mouse.svg" alt="mouse" /></li>
-            <li tooltip="ram: RAM memory module / system memory icon" onclick="addLine('NodeName/ram.png');"><img class="iconicon" src="icons/ram.svg" alt="ram" /></li>
-            <li tooltip="sim: Subscriber identity module / SIM card icon" onclick="addLine('NodeName/sim.png');"><img class="iconicon" src="icons/sim.svg" alt="sim" /></li>
-            <li tooltip="timer: Stopwatch timer / clock frequency icon" onclick="addLine('NodeName/timer.png');"><img class="iconicon" src="icons/timer.svg" alt="timer" /></li>
-            <li tooltip="rack: Server rack chassis / data center cabinet icon" onclick="addLine('NodeName/rack.png');"><img class="iconicon" src="icons/rack.svg" alt="rack" /></li>
-          </ul>
+          <!-- Icons Strip Column 2 -->
+          <div class="toolbar">
+            <ul>
+              <li tooltip="keyboard: Computer keyboard / input device icon" onclick="addLine('NodeName/keyboard.png');"><img class="iconicon" src="icons/keyboard.svg" alt="keyboard" /></li>
+              <li tooltip="monitor: Desktop display monitor / screen icon" onclick="addLine('NodeName/monitor.png');"><img class="iconicon" src="icons/monitor.svg" alt="monitor" /></li>
+              <li tooltip="printer: Office document printer icon" onclick="addLine('NodeName/printer.png');"><img class="iconicon" src="icons/printer.svg" alt="printer" /></li>
+              <li tooltip="scanner: Flatbed document scanner icon" onclick="addLine('NodeName/scanner.png');"><img class="iconicon" src="icons/scanner.svg" alt="scanner" /></li>
+              <li tooltip="wifi: Wireless Wi-Fi access point icon" onclick="addLine('NodeName/wifi.png');"><img class="iconicon" src="icons/wifi.svg" alt="wifi" /></li>
+              <li tooltip="battery: Power cell / battery energy icon" onclick="addLine('NodeName/battery.png');"><img class="iconicon" src="icons/battery.svg" alt="battery" /></li>
+              <li tooltip="documents: File folder / documentation archive icon" onclick="addLine('NodeName/documents.png');"><img class="iconicon" src="icons/documents.svg" alt="documents" /></li>
+              <li tooltip="laptop: Portable laptop computer icon" onclick="addLine('NodeName/laptop.png');"><img class="iconicon" src="icons/laptop.svg" alt="laptop" /></li>
+              <li tooltip="mouse: Optical mouse pointing device icon" onclick="addLine('NodeName/mouse.png');"><img class="iconicon" src="icons/mouse.svg" alt="mouse" /></li>
+              <li tooltip="ram: RAM memory module / system memory icon" onclick="addLine('NodeName/ram.png');"><img class="iconicon" src="icons/ram.svg" alt="ram" /></li>
+              <li tooltip="sim: Subscriber identity module / SIM card icon" onclick="addLine('NodeName/sim.png');"><img class="iconicon" src="icons/sim.svg" alt="sim" /></li>
+              <li tooltip="timer: Stopwatch timer / clock frequency icon" onclick="addLine('NodeName/timer.png');"><img class="iconicon" src="icons/timer.svg" alt="timer" /></li>
+              <li tooltip="rack: Server rack chassis / data center cabinet icon" onclick="addLine('NodeName/rack.png');"><img class="iconicon" src="icons/rack.svg" alt="rack" /></li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -285,7 +306,7 @@
         <!-- Left: Tabbed Editor -->
         <div class="editor-pane">
           <div class="tabbed">
-            <input type="radio" id="tab1" name="css-tabs" checked onchange="if(window.parseAndRegenerate) window.parseAndRegenerate();">
+            <input type="radio" id="tab1" name="css-tabs" checked onchange="if(window.editor && window.editor.resize) window.editor.resize();">
             <input type="radio" id="tab4" name="css-tabs" onchange="if(window.themeEditor) window.themeEditor.resize();">
             <input type="radio" id="tab2" name="css-tabs">
             <input type="radio" id="tab3" name="css-tabs">
@@ -330,7 +351,14 @@
         <!-- Right: Visualization Preview Pane -->
         <div class="preview-pane">
           <div class="preview-toolbar">
-            <span class="preview-title">Visualized Graph</span>
+            <div class="preview-toolbar-left" style="display: flex; align-items: center; gap: 8px;">
+              <span class="preview-title">Visualized Graph</span>
+              <div class="visual-edit-controls">
+                <button type="button" class="visual-edit-btn" onclick="promptAddNode();return false;" title="Add a new node to the diagram">+ Node</button>
+                <button type="button" class="visual-edit-btn" onclick="promptAddEdge();return false;" title="Add a new directed edge between nodes">+ Edge</button>
+                <button type="button" class="visual-edit-btn" onclick="promptAddGroup();return false;" title="Add a new group container">+ Group</button>
+              </div>
+            </div>
             <div class="zoom-controls">
               <button type="button" class="zoom-btn" onclick="zoomGraph(1.25);return false;" title="Zoom in">+</button>
               <button type="button" class="zoom-btn" onclick="zoomGraph(0.8);return false;" title="Zoom out">−</button>
@@ -603,6 +631,109 @@
     } catch (e) {}
     applyTheme(initialTheme);
 
+    // Workspace Accordion Collapse & Expand Toggles (Sidebar & Top Toolbars)
+    function toggleLeftSidebar(force) {
+      const accordion = document.getElementById('sidebar-accordion');
+      const header = document.getElementById('sidebar-accordion-header');
+      const chevron = document.getElementById('sidebar-accordion-chevron');
+      const toggleBtn = document.getElementById('diagrammer-toggle-sidebar');
+      const toggleIcon = document.getElementById('diagrammer-toggle-sidebar-icon');
+      if (!accordion) return;
+
+      const isCollapsed = force !== undefined ? force : !accordion.classList.contains('is-collapsed');
+      if (isCollapsed) {
+        accordion.classList.add('is-collapsed');
+        if (header) header.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.textContent = '▶';
+        if (toggleIcon) toggleIcon.textContent = '▶';
+        if (toggleBtn) {
+          toggleBtn.classList.add('is-active');
+          toggleBtn.setAttribute('title', 'Expand Left Sidebar [Alt+S]');
+        }
+        try { localStorage.setItem('diagrammer_sidebar_collapsed', 'true'); } catch (e) {}
+      } else {
+        accordion.classList.remove('is-collapsed');
+        if (header) header.setAttribute('aria-expanded', 'true');
+        if (chevron) chevron.textContent = '◀';
+        if (toggleIcon) toggleIcon.textContent = '◀';
+        if (toggleBtn) {
+          toggleBtn.classList.remove('is-active');
+          toggleBtn.setAttribute('title', 'Collapse Left Sidebar [Alt+S]');
+        }
+        try { localStorage.setItem('diagrammer_sidebar_collapsed', 'false'); } catch (e) {}
+      }
+      if (window.fitGraph) window.fitGraph();
+      if (window.editor && window.editor.resize) window.editor.resize();
+    }
+    window.toggleLeftSidebar = toggleLeftSidebar;
+
+    function toggleTopToolbars(force) {
+      const accordion = document.getElementById('shapes-accordion');
+      const header = document.getElementById('shapes-accordion-header');
+      const chevron = document.getElementById('shapes-accordion-chevron');
+      const toggleBtn = document.getElementById('diagrammer-toggle-toolbars');
+      const toggleIcon = document.getElementById('diagrammer-toggle-toolbars-icon');
+      if (!accordion) return;
+
+      const isCollapsed = force !== undefined ? force : !accordion.classList.contains('is-collapsed');
+      if (isCollapsed) {
+        accordion.classList.add('is-collapsed');
+        if (header) header.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.textContent = '▼';
+        if (toggleIcon) toggleIcon.textContent = '▼';
+        if (toggleBtn) {
+          toggleBtn.classList.add('is-active');
+          toggleBtn.setAttribute('title', 'Expand Shapes & Connectors Toolbar [Alt+T]');
+        }
+        try { localStorage.setItem('diagrammer_toolbars_collapsed', 'true'); } catch (e) {}
+      } else {
+        accordion.classList.remove('is-collapsed');
+        if (header) header.setAttribute('aria-expanded', 'true');
+        if (chevron) chevron.textContent = '▲';
+        if (toggleIcon) toggleIcon.textContent = '▲';
+        if (toggleBtn) {
+          toggleBtn.classList.remove('is-active');
+          toggleBtn.setAttribute('title', 'Collapse Shapes & Connectors Toolbar [Alt+T]');
+        }
+        try { localStorage.setItem('diagrammer_toolbars_collapsed', 'false'); } catch (e) {}
+      }
+      if (window.fitGraph) window.fitGraph();
+      if (window.editor && window.editor.resize) window.editor.resize();
+    }
+    window.toggleTopToolbars = toggleTopToolbars;
+
+    function initWorkspaceToggles() {
+      try {
+        const sidebarPref = localStorage.getItem('diagrammer_sidebar_collapsed');
+        // Default to collapsed unless explicitly set to 'false' by user
+        if (sidebarPref === 'false') {
+          toggleLeftSidebar(false);
+        } else {
+          toggleLeftSidebar(true);
+        }
+
+        const toolbarsPref = localStorage.getItem('diagrammer_toolbars_collapsed');
+        // Default to collapsed unless explicitly set to 'false' by user
+        if (toolbarsPref === 'false') {
+          toggleTopToolbars(false);
+        } else {
+          toggleTopToolbars(true);
+        }
+      } catch (e) {}
+    }
+    initWorkspaceToggles();
+
+    window.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        toggleLeftSidebar();
+      }
+      if (e.altKey && (e.key === 't' || e.key === 'T')) {
+        e.preventDefault();
+        toggleTopToolbars();
+      }
+    });
+
     // Auto-resize Ace editor
     if (window.ResizeObserver) {
       const codeContainer = document.getElementById('diagrammer-code');
@@ -615,24 +746,43 @@
     }
     window.addEventListener('resize', () => editor.resize());
 
-    // Zoom & Pan for Graph Visualization
+    // Zoom, Pan & Touch Gestures (Pinch-to-Zoom & Touch Panning)
     let currentZoom = 1;
-    function applyZoom() {
+    let panX = 0;
+    let panY = 0;
+    window.__isGraphPanning = false;
+
+    function applyTransform(smooth = false) {
       const graph = document.getElementById('diagrammer-graph');
       if (graph) {
         graph.style.transformOrigin = '0 0';
-        graph.style.transform = `scale(${currentZoom})`;
+        graph.style.transition = smooth ? 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1)' : 'none';
+        graph.style.transform = `translate(${panX}px, ${panY}px) scale(${currentZoom})`;
       }
     }
 
+    function zoomAroundPoint(factor, focusX, focusY, smooth = true) {
+      const newZoom = Math.max(0.05, Math.min(10, currentZoom * factor));
+      const graphX = (focusX - panX) / currentZoom;
+      const graphY = (focusY - panY) / currentZoom;
+      panX = focusX - graphX * newZoom;
+      panY = focusY - graphY * newZoom;
+      currentZoom = newZoom;
+      applyTransform(smooth);
+    }
+
     function zoomGraph(factor) {
-      currentZoom = Math.max(0.1, Math.min(10, currentZoom * factor));
-      applyZoom();
+      const viewport = document.getElementById('diagrammer-graph-viewport');
+      const centerX = viewport ? viewport.clientWidth / 2 : 0;
+      const centerY = viewport ? viewport.clientHeight / 2 : 0;
+      zoomAroundPoint(factor, centerX, centerY, true);
     }
 
     function resetZoomGraph() {
       currentZoom = 1;
-      applyZoom();
+      panX = 0;
+      panY = 0;
+      applyTransform(true);
     }
 
     function fitGraph() {
@@ -678,7 +828,9 @@
       const scaleY = (viewport.clientHeight - 40) / childH;
       currentZoom = Math.min(1.0, Math.min(scaleX, scaleY));
       if (currentZoom < 0.05) currentZoom = 0.05;
-      applyZoom();
+      panX = Math.max(0, (viewport.clientWidth - childW * currentZoom) / 2);
+      panY = Math.max(0, (viewport.clientHeight - childH * currentZoom) / 2);
+      applyTransform(true);
     }
 
     if (window.ResizeObserver) {
@@ -698,6 +850,167 @@
     window.zoomGraph = zoomGraph;
     window.resetZoomGraph = resetZoomGraph;
     window.fitGraph = fitGraph;
+
+    // Setup Touch & Mouse Gestures for Graph Viewport
+    const viewport = document.getElementById('diagrammer-graph-viewport');
+    if (viewport) {
+      // Touch Gesture Variables
+      let isTouchPanning = false;
+      let isTouchPinching = false;
+      let touchStartDist = 0;
+      let touchStartZoom = 1;
+      let touchStartPanX = 0;
+      let touchStartPanY = 0;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchHasMoved = false;
+
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isTouchPanning = true;
+          isTouchPinching = false;
+          touchHasMoved = false;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchStartPanX = panX;
+          touchStartPanY = panY;
+        } else if (e.touches.length >= 2) {
+          isTouchPinching = true;
+          isTouchPanning = false;
+          touchHasMoved = true;
+          window.__isGraphPanning = true;
+          touchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          touchStartZoom = currentZoom;
+          touchStartPanX = panX;
+          touchStartPanY = panY;
+        }
+      }, { passive: false });
+
+      viewport.addEventListener('touchmove', (e) => {
+        if (isTouchPinching && e.touches.length >= 2) {
+          e.preventDefault();
+          touchHasMoved = true;
+          window.__isGraphPanning = true;
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (touchStartDist > 0) {
+            const ratio = dist / touchStartDist;
+            const newZoom = Math.max(0.05, Math.min(10, touchStartZoom * ratio));
+            const vpRect = viewport.getBoundingClientRect();
+            const focusX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - vpRect.left;
+            const focusY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - vpRect.top;
+            const graphX = (focusX - touchStartPanX) / touchStartZoom;
+            const graphY = (focusY - touchStartPanY) / touchStartZoom;
+            panX = focusX - graphX * newZoom;
+            panY = focusY - graphY * newZoom;
+            currentZoom = newZoom;
+            applyTransform(false);
+          }
+        } else if (isTouchPanning && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - touchStartX;
+          const dy = e.touches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            touchHasMoved = true;
+            window.__isGraphPanning = true;
+          }
+          if (touchHasMoved) {
+            e.preventDefault();
+            panX = touchStartPanX + dx;
+            panY = touchStartPanY + dy;
+            applyTransform(false);
+          }
+        }
+      }, { passive: false });
+
+      const onTouchEnd = (e) => {
+        if (e.touches.length === 0) {
+          isTouchPanning = false;
+          isTouchPinching = false;
+          setTimeout(() => {
+            window.__isGraphPanning = false;
+            touchHasMoved = false;
+          }, 80);
+        } else if (e.touches.length === 1) {
+          isTouchPinching = false;
+          isTouchPanning = true;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          touchStartPanX = panX;
+          touchStartPanY = panY;
+        }
+      };
+
+      viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+      viewport.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+      // Mouse drag-to-pan (middle click or drag on background)
+      let isMousePanning = false;
+      let mouseStartX = 0;
+      let mouseStartY = 0;
+      let mouseStartPanX = 0;
+      let mouseStartPanY = 0;
+      let mouseHasMoved = false;
+
+      viewport.addEventListener('mousedown', (e) => {
+        const isMiddle = e.button === 1;
+        const isBackgroundLeft = e.button === 0 && (
+          e.target === viewport ||
+          e.target.id === 'diagrammer-graph' ||
+          (e.target.tagName && e.target.tagName.toLowerCase() === 'svg')
+        );
+        if (isMiddle || isBackgroundLeft) {
+          isMousePanning = true;
+          mouseHasMoved = false;
+          mouseStartX = e.clientX;
+          mouseStartY = e.clientY;
+          mouseStartPanX = panX;
+          mouseStartPanY = panY;
+          viewport.style.cursor = 'grabbing';
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isMousePanning) return;
+        const dx = e.clientX - mouseStartX;
+        const dy = e.clientY - mouseStartY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          mouseHasMoved = true;
+          window.__isGraphPanning = true;
+        }
+        if (mouseHasMoved) {
+          panX = mouseStartPanX + dx;
+          panY = mouseStartPanY + dy;
+          applyTransform(false);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (isMousePanning) {
+          isMousePanning = false;
+          viewport.style.cursor = '';
+          setTimeout(() => {
+            window.__isGraphPanning = false;
+          }, 60);
+        }
+      });
+
+      // Wheel zoom (trackpad pinch / Ctrl+wheel zooms smoothly around cursor)
+      viewport.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.08 : 0.92;
+          const vpRect = viewport.getBoundingClientRect();
+          const focusX = e.clientX - vpRect.left;
+          const focusY = e.clientY - vpRect.top;
+          zoomAroundPoint(factor, focusX, focusY, false);
+        }
+      }, { passive: false });
+    }
 
     // Toggle Debug Bounding Boxes Overlay
     let userToggledDebugBBoxes = null;
@@ -728,18 +1041,6 @@
     window.toggleDebugBBoxes = toggleDebugBBoxes;
     window.updateBBoxVisibility = updateBBoxVisibility;
 
-    // Wheel zoom inside graph viewport
-    const viewport = document.getElementById('diagrammer-graph-viewport');
-    if (viewport) {
-      viewport.addEventListener('wheel', (e) => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const factor = e.deltaY < 0 ? 1.1 : 0.9;
-          zoomGraph(factor);
-        }
-      }, { passive: false });
-    }
-
     import { addLine, generatorChanged, generatorGroupChanged, visualizerChanged, themeChanged, exampleChanged, savedChanged, getGraphText, setGraphText, parseAndRegenerate } from "./web/editorInteractions.js";
     window.addLine = addLine;
     window.generatorGroupChanged = generatorGroupChanged;
@@ -757,6 +1058,16 @@
     window.openPicWindow = openPicWindow;
     window.getSelectedVisualizer = getSelectedVisualizer;
     window.toggleLockHints = toggleLockHints;
+
+    import { initVisualEditor, promptAddNode, promptAddEdge, promptAddGroup, closeInspector, startConnectMode, cancelConnectMode } from "./web/visualEditor.js";
+    window.initVisualEditor = initVisualEditor;
+    window.promptAddNode = promptAddNode;
+    window.promptAddEdge = promptAddEdge;
+    window.promptAddGroup = promptAddGroup;
+    window.closeVisualInspector = closeInspector;
+    window.startConnectMode = startConnectMode;
+    window.cancelConnectMode = cancelConnectMode;
+    window.visualCancelConnect = cancelConnectMode;
 
     import { saveCurrentGraph, loadGraph, getSavedFilesAsOptionList, saveLogicalFile, loadLogicalFile, deleteLogicalFile, getLogicalFilesAsOptionList, getLogicalFiles } from "./web/localStorage.js";
     window.saveCurrentGraph = saveCurrentGraph;

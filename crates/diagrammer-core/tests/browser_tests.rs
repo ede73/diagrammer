@@ -2166,6 +2166,466 @@ fn test_pure_rust_browser_poly_8_compact_rendering() {
     println!("Pure Rust browser test passed: poly_8 rendered with compact minified subgraphs.");
 }
 
+#[test]
+fn test_pure_rust_browser_visual_editor_node_label_edit() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+
+    let tab = browser.new_tab().expect("Failed opening new tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to index.html");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+
+    let nwdiag_input = "visualizer network_bus\ninet\n{comcast; 73.0.0.0/8\n    cablemodem /wifi.png\n    router /wifi.png; 192.168.1.1\n}\ninet - cablemodem\n";
+    let code_json = serde_json::to_string(&nwdiag_input).unwrap();
+
+    let setup_script = format!(
+        r##"
+        (async () => {{
+            window.setGraphText({});
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+            return true;
+        }})()
+        "##,
+        code_json
+    );
+
+    let _ = tab.evaluate(&setup_script, true).expect("Failed setup script");
+    std::thread::sleep(std::time::Duration::from_millis(500));
+
+    let edit_script = r##"
+        (async () => {
+            const containerHtml = (document.getElementById('diagrammer-graph') || {}).innerHTML || '';
+            const nodeEl = document.getElementById('node-inet') || document.querySelector('.dl-node[data-node-name="inet"]') || document.querySelector('.dl-node');
+            if (!nodeEl) {
+                return JSON.stringify({ error: 'Node element not found', containerHtml: containerHtml.substring(0, 300) });
+            }
+
+            nodeEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            
+            // Wait for inspector panel
+            let inspector = document.getElementById('visual-inspector-panel');
+            for (let i = 0; i < 20; i++) {
+                if (inspector && !inspector.classList.contains('is-hidden') && document.getElementById('inspector-node-label')) {
+                    break;
+                }
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const labelInput = document.getElementById('inspector-node-label');
+            const saveBtn = document.getElementById('inspector-node-save-btn');
+            if (!labelInput || !saveBtn) {
+                return JSON.stringify({ error: 'Inspector inputs not found' });
+            }
+
+            labelInput.value = '3rfwergewrfewrgwer';
+            saveBtn.click();
+
+            // Wait for commit & re-render
+            for (let i = 0; i < 30; i++) {
+                const editorText = window.getGraphText ? window.getGraphText() : '';
+                const svg = document.querySelector('#diagrammer-graph svg');
+                if (editorText.includes('3rfwergewrfewrgwer') && svg && svg.textContent.includes('3rfwergewrfewrgwer')) {
+                    break;
+                }
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const editorCode = window.getGraphText ? window.getGraphText() : '';
+            const svg = document.querySelector('#diagrammer-graph svg');
+            const svgText = svg ? svg.textContent : '';
+            const hasLabelInSvg = svgText.includes('3rfwergewrfewrgwer');
+            const hasLabelInEditor = editorCode.includes('3rfwergewrfewrgwer');
+
+            return JSON.stringify({
+                hasLabelInSvg,
+                hasLabelInEditor,
+                editorCode
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(edit_script, true).expect("Failed evaluating visual editor test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("TEST RESULT JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("hasLabelInEditor").and_then(|v| v.as_bool()), Some(true), "Ace editor must contain updated text label, got: {:?}", val.get("editorCode"));
+    assert_eq!(val.get("hasLabelInSvg").and_then(|v| v.as_bool()), Some(true), "SVG graph must display updated text label");
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("visual_editor_label_updated_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("visual_editor_label_updated_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Visual editor text label editing updates AST, code, and SVG!");
+}
+
+#[test]
+fn test_pure_rust_browser_visual_editor_node_name_validation() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+
+    let tab = browser.new_tab().expect("Failed opening new tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to index.html");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+
+    let nwdiag_input = "visualizer network_bus\ninet\n{comcast; 73.0.0.0/8\n    cablemodem /wifi.png\n    router /wifi.png; 192.168.1.1\n}\ninet - cablemodem\n";
+    let code_json = serde_json::to_string(&nwdiag_input).unwrap();
+
+    let setup_script = format!(
+        r##"
+        (async () => {{
+            window.setGraphText({});
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+            return true;
+        }})()
+        "##,
+        code_json
+    );
+
+    let _ = tab.evaluate(&setup_script, true).expect("Failed setup script");
+    std::thread::sleep(std::time::Duration::from_millis(500));
+
+    let val_script = r##"
+        (async () => {
+            const nodeEl = document.getElementById('node-inet');
+            if (!nodeEl) return JSON.stringify({ error: 'node-inet not found' });
+            nodeEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+            // Wait for inspector
+            for (let i = 0; i < 20; i++) {
+                if (document.getElementById('inspector-node-name')) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const nameInput = document.getElementById('inspector-node-name');
+            const renameBtn = document.getElementById('inspector-node-rename-btn');
+            const saveBtn = document.getElementById('inspector-node-save-btn');
+            const errorEl = document.getElementById('inspector-name-error');
+
+            if (!nameInput || !errorEl) return JSON.stringify({ error: 'Inspector inputs not found' });
+
+            // 1. Test space rejection
+            nameInput.value = 'invalid name';
+            nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 100));
+
+            const spaceErrorText = errorEl.textContent;
+            const spaceHasInvalidClass = nameInput.classList.contains('is-invalid');
+            const spaceRenameDisabled = renameBtn.disabled;
+
+            // 2. Test duplicate rejection (cablemodem already exists in graph)
+            nameInput.value = 'cablemodem';
+            nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 100));
+
+            const dupErrorText = errorEl.textContent;
+            const dupHasInvalidClass = nameInput.classList.contains('is-invalid');
+            const dupRenameDisabled = renameBtn.disabled;
+
+            // Try clicking save with duplicate
+            saveBtn.click();
+            await new Promise(r => setTimeout(r, 200));
+
+            const toast = document.getElementById('visual-editor-toast');
+            const toastText = toast ? toast.textContent : '';
+            const toastIsError = toast ? toast.classList.contains('is-error') : false;
+
+            // Editor code must NOT have changed inet to cablemodem
+            const editorCode = window.getGraphText ? window.getGraphText() : '';
+            const notRenamed = editorCode.includes('inet') && !editorCode.includes('cablemodem - cablemodem');
+
+            return JSON.stringify({
+                spaceErrorText,
+                spaceHasInvalidClass,
+                spaceRenameDisabled,
+                dupErrorText,
+                dupHasInvalidClass,
+                dupRenameDisabled,
+                toastText,
+                toastIsError,
+                notRenamed
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(val_script, true).expect("Failed evaluating validation test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("VALIDATION TEST RESULT JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("spaceHasInvalidClass").and_then(|v| v.as_bool()), Some(true), "Input with space must be marked invalid");
+    assert!(val.get("spaceErrorText").and_then(|v| v.as_str()).unwrap_or("").contains("Spaces"), "Error message must state spaces are not allowed");
+    assert_eq!(val.get("spaceRenameDisabled").and_then(|v| v.as_bool()), Some(true), "Rename button must be disabled for space");
+
+    assert_eq!(val.get("dupHasInvalidClass").and_then(|v| v.as_bool()), Some(true), "Duplicate name must be marked invalid");
+    assert!(val.get("dupErrorText").and_then(|v| v.as_str()).unwrap_or("").contains("already taken"), "Error message must state name is already taken");
+    assert_eq!(val.get("dupRenameDisabled").and_then(|v| v.as_bool()), Some(true), "Rename button must be disabled for duplicate name");
+
+    assert!(val.get("toastText").and_then(|v| v.as_str()).unwrap_or("").contains("already taken"), "Toast must show already taken error");
+    assert_eq!(val.get("toastIsError").and_then(|v| v.as_bool()), Some(true), "Toast must have is-error styling");
+    assert_eq!(val.get("notRenamed").and_then(|v| v.as_bool()), Some(true), "Code must not be mutated to duplicate name");
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("visual_editor_node_validation_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("visual_editor_node_validation_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Visual editor validates node names (no spaces, unique names) with inline & toast feedback!");
+}
+
+#[test]
+fn test_pure_rust_browser_visual_editor_add_node_and_group() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+
+    let tab = browser.new_tab().expect("Failed opening new tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to index.html");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+
+    let nwdiag_input = "visualizer network_bus\ninet\n{comcast; 73.0.0.0/8\n    cablemodem /wifi.png\n    router /wifi.png; 192.168.1.1\n}\ninet - cablemodem\n";
+    let code_json = serde_json::to_string(&nwdiag_input).unwrap();
+
+    let setup_script = format!(
+        r##"
+        (async () => {{
+            window.setGraphText({});
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+            return true;
+        }})()
+        "##,
+        code_json
+    );
+
+    let _ = tab.evaluate(&setup_script, true).expect("Failed setup script");
+    std::thread::sleep(std::time::Duration::from_millis(500));
+
+    let add_script = r##"
+        (async () => {
+            // 1. Click + Node button
+            const addNodeBtn = Array.from(document.querySelectorAll('.visual-edit-btn')).find(b => b.textContent.includes('+ Node'));
+            if (!addNodeBtn) return JSON.stringify({ error: '+ Node button not found' });
+            addNodeBtn.click();
+
+            // Wait for inspector modal to open
+            for (let i = 0; i < 20; i++) {
+                if (document.getElementById('inspector-new-node-id')) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const idInput = document.getElementById('inspector-new-node-id');
+            const labelInput = document.getElementById('inspector-new-node-label');
+            const createBtn = document.getElementById('inspector-create-node-btn');
+
+            if (!idInput || !createBtn) return JSON.stringify({ error: 'Add Node inspector not opened' });
+
+            const suggestedId = idInput.value;
+            labelInput.value = 'Database Service';
+            createBtn.click();
+
+            // Wait for commit & re-render
+            for (let i = 0; i < 30; i++) {
+                const text = window.getGraphText ? window.getGraphText() : '';
+                if (text.includes('Database Service')) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const editorAfterNode = window.getGraphText ? window.getGraphText() : '';
+            const svgAfterNode = document.querySelector('#diagrammer-graph svg');
+            const hasNodeInEditor = editorAfterNode.includes('Database Service');
+            const hasNodeInSvg = svgAfterNode ? svgAfterNode.textContent.includes('Database Service') : false;
+
+            // 2. Click + Group button
+            const addGroupBtn = Array.from(document.querySelectorAll('.visual-edit-btn')).find(b => b.textContent.includes('+ Group'));
+            if (!addGroupBtn) return JSON.stringify({ error: '+ Group button not found' });
+            addGroupBtn.click();
+
+            // Wait for group modal to open
+            for (let i = 0; i < 20; i++) {
+                if (document.getElementById('inspector-new-group-id')) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const groupIdInput = document.getElementById('inspector-new-group-id');
+            const groupLabelInput = document.getElementById('inspector-new-group-label');
+            const createGroupBtn = document.getElementById('inspector-create-group-btn');
+
+            if (!groupIdInput || !createGroupBtn) return JSON.stringify({ error: 'Add Group inspector not opened' });
+
+            groupLabelInput.value = 'Cloud Cluster';
+            createGroupBtn.click();
+
+            // Wait for commit & re-render
+            for (let i = 0; i < 30; i++) {
+                const text = window.getGraphText ? window.getGraphText() : '';
+                if (text.includes('Cloud Cluster')) break;
+                await new Promise(r => setTimeout(r, 100));
+            }
+
+            const editorAfterGroup = window.getGraphText ? window.getGraphText() : '';
+            const svgAfterGroup = document.querySelector('#diagrammer-graph svg');
+            const hasGroupInEditor = editorAfterGroup.includes('Cloud Cluster');
+            const hasGroupInSvg = svgAfterGroup ? svgAfterGroup.textContent.includes('Cloud Cluster') : false;
+
+            return JSON.stringify({
+                suggestedId,
+                hasNodeInEditor,
+                hasNodeInSvg,
+                hasGroupInEditor,
+                hasGroupInSvg,
+                editorAfterGroup
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(add_script, true).expect("Failed evaluating add node/group test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("ADD NODE & GROUP TEST RESULT JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("hasNodeInEditor").and_then(|v| v.as_bool()), Some(true), "Ace editor must contain new node");
+    assert_eq!(val.get("hasNodeInSvg").and_then(|v| v.as_bool()), Some(true), "SVG must render new node");
+    assert_eq!(val.get("hasGroupInEditor").and_then(|v| v.as_bool()), Some(true), "Ace editor must contain new group");
+    assert_eq!(val.get("hasGroupInSvg").and_then(|v| v.as_bool()), Some(true), "SVG must render new group");
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("visual_editor_add_node_group_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("visual_editor_add_node_group_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: + Node and + Group inspector dialogs work flawlessly end-to-end!");
+}
+
+#[test]
+fn test_pure_rust_browser_visual_editor_parallel_edges_and_xss_safety() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed creating browser tab");
+    let test_url = get_test_url();
+    tab.navigate_to(&test_url).expect("Failed navigating to diagrammer page");
+    tab.wait_for_element("body").expect("Body did not load");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let script = r##"
+        (async function() {
+            window.__xssTriggered = false;
+            const maliciousLabel = '"><img src=x id=xss-probe onerror="window.__xssTriggered=true">';
+            const code = [
+                'visualizer layered',
+                'a; ' + maliciousLabel,
+                'b; Target',
+                'a > b; first_edge',
+                'a -> b; second_edge'
+            ].join('\n');
+
+            window.setGraphText(code);
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 800));
+
+            // Click node 'a' to open Node Inspector
+            const nodeA = document.querySelector('[data-node-name="a"], [id="node-a"]');
+            if (!nodeA) return JSON.stringify({ error: 'Node a not found in SVG' });
+            nodeA.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 400));
+
+            const xssTriggered = Boolean(window.__xssTriggered);
+            const xssProbeEl = document.getElementById('xss-probe');
+            const labelInput = document.getElementById('inspector-node-label');
+            const labelVal = labelInput ? labelInput.value : '';
+
+            // Verify both parallel edges are listed in the inspector
+            const delBtns = document.querySelectorAll('.inspector-edge-del-btn');
+            const initialEdgeBtnCount = delBtns.length;
+            if (initialEdgeBtnCount < 2) {
+                return JSON.stringify({ error: 'Expected 2 parallel edges in inspector, found ' + initialEdgeBtnCount });
+            }
+
+            // Delete ONLY the first parallel edge
+            delBtns[0].click();
+            await new Promise(r => setTimeout(r, 700));
+
+            const codeAfterDelete = window.getGraphText();
+            const hasFirstEdge = codeAfterDelete.includes('first_edge');
+            const hasSecondEdge = codeAfterDelete.includes('second_edge');
+
+            return JSON.stringify({
+                xssTriggered,
+                hasXssProbeElement: Boolean(xssProbeEl),
+                labelPreservesHtmlLiteral: labelVal.includes('<img src=x id=xss-probe'),
+                labelVal,
+                initialEdgeBtnCount,
+                hasFirstEdge,
+                hasSecondEdge,
+                codeAfterDelete
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating parallel edges & XSS test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("PARALLEL EDGES & XSS SAFETY TEST JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert!(val.get("error").is_none(), "Unexpected error: {:?}", val.get("error"));
+    assert_eq!(val.get("xssTriggered").and_then(|v| v.as_bool()), Some(false), "XSS handler must never execute");
+    assert_eq!(val.get("hasXssProbeElement").and_then(|v| v.as_bool()), Some(false), "Crafted HTML label must not inject DOM elements");
+    assert_eq!(val.get("labelPreservesHtmlLiteral").and_then(|v| v.as_bool()), Some(true), "Input value must safely preserve literal HTML characters as text");
+    assert_eq!(val.get("initialEdgeBtnCount").and_then(|v| v.as_u64()), Some(2), "Inspector must display both parallel edges");
+    assert_eq!(val.get("hasFirstEdge").and_then(|v| v.as_bool()), Some(false), "First parallel edge should be deleted");
+    assert_eq!(val.get("hasSecondEdge").and_then(|v| v.as_bool()), Some(true), "Second parallel edge must NOT be deleted");
+
+    println!("Pure Rust browser test passed: Parallel edge deletion targets single edge and inspector prevents HTML/XSS injection!");
+}
+
+
 
 
 

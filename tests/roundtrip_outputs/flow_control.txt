@@ -1,10 +1,10 @@
 visualizer state
 
-{; while happy
+while happy
     clap
-}
+end while
 
-{; until exhausted
+do
     clapmore
-}
+until exhausted
 

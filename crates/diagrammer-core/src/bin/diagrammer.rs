@@ -16,7 +16,12 @@ fn main() {
         } else {
             8000
         };
-        run_server(port);
+        let host: &str = if args.len() > 3 {
+            &args[3]
+        } else {
+            "0.0.0.0"
+        };
+        run_server(port, host);
         return;
     }
 
@@ -312,8 +317,8 @@ fn get_mime_type(filename: &str) -> &'static str {
     }
 }
 
-fn run_server(port: u16) {
-    let addr = format!("0.0.0.0:{}", port);
+fn run_server(port: u16, host: &str) {
+    let addr = format!("{}:{}", host, port);
     let listener = match TcpListener::bind(&addr) {
         Ok(l) => l,
         Err(e) => {
@@ -321,7 +326,7 @@ fn run_server(port: u16) {
             process::exit(1);
         }
     };
-    println!("Diagrammer native server running on http://localhost:{}", port);
+    println!("Diagrammer native server running on http://0.0.0.0:{} (http://localhost:{})", port, port);
 
     for stream in listener.incoming() {
         if let Ok(mut stream) = stream {

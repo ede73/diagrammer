@@ -112,7 +112,7 @@ pub fn multi_attr_fmt(attrs: &[(&str, Option<&str>, &str)], extras: &[String]) -
 /// Factory function to create a generator by visualizer name
 pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
     match name.to_lowercase().as_str() {
-        "diagrammer" => Some(Box::new(diagrammer::DiagrammerGenerator)),
+        "diagrammer" | "ast2code" | "ast_to_code" => Some(Box::new(diagrammer::DiagrammerGenerator)),
         "ast_record" => Some(Box::new(ast_record::ASTRecord)),
         "layered" | "dag" => Some(Box::new(layered::LayeredGenerator)),
         "circlepacked" | "dendrogram" | "radialdendrogram" | "reingoldtilford" => {
@@ -174,6 +174,9 @@ mod tests {
         assert!(make_generator("dag").is_some());
         assert!(make_generator("tree").is_some());
         assert!(make_generator("radial").is_some());
+        assert!(make_generator("diagrammer").is_some());
+        assert!(make_generator("ast2code").is_some());
+        assert!(make_generator("ast_to_code").is_some());
     }
 }
 

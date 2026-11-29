@@ -3,23 +3,14 @@ visualizer dot
 q; tamakin
 w; on
 q > w
-{; something would happend
+if something would happend then
     a1 > b1
-}
-
-{; something probably would not happen
+elseif something probably would not happen then
     a2 > b2
-}
-
-{; or if i see a flying bird
+elseif or if i see a flying bird then
     a3 > b3
-}
-
-{; else
+else
     a4 > b4
-}
-
-{; endif
-}
+endif
 
 outside > end

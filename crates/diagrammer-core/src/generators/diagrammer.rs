@@ -222,6 +222,7 @@ impl DiagrammerGenerator {
         let mut handled_edges = HashSet::new();
         Self::format_objects(
             &canvas.objects,
+            &canvas.root_vertices,
             &all_edges,
             None,
             None,
@@ -249,6 +250,7 @@ impl DiagrammerGenerator {
 
     fn format_objects(
         objects: &[GraphObject],
+        root_vertices: &[GraphObject],
         all_edges: &[&EdgeRef],
         current_group: Option<&str>,
         active_scope: Option<&str>,
@@ -324,6 +326,7 @@ impl DiagrammerGenerator {
                         out.push_str("(\n");
                         Self::format_objects(
                             &grp.objects,
+                            &grp.root_vertices,
                             all_edges,
                             Some(&grp.name),
                             active_scope,
@@ -351,29 +354,58 @@ impl DiagrammerGenerator {
                     }
                 }
                 GraphObject::Vertex(v) => {
-                    let has_custom_color = match (&v.color, &defaults.vertexcolor) {
+                    let (rv_color, rv_textcolor, rv_shape, rv_style, rv_label, rv_image, rv_url) = root_vertices.iter().find_map(|rv| match rv {
+                        GraphObject::Vertex(root_v) if root_v.name == v.name => Some((
+                            root_v.color.as_deref(),
+                            root_v.textcolor.as_deref(),
+                            root_v.shape.as_deref(),
+                            root_v.style.as_deref(),
+                            root_v.label.as_deref(),
+                            root_v.image.as_deref(),
+                            root_v.url.as_deref(),
+                        )),
+                        GraphObject::VertexRef { vertex } if vertex.name == v.name => Some((
+                            vertex.color.as_deref(),
+                            vertex.textcolor.as_deref(),
+                            vertex.shape.as_deref(),
+                            vertex.style.as_deref(),
+                            vertex.label.as_deref(),
+                            vertex.image.as_deref(),
+                            vertex.url.as_deref(),
+                        )),
+                        _ => None,
+                    }).unwrap_or((None, None, None, None, None, None, None));
+                    let eff_color = v.color.as_deref().or(rv_color);
+                    let eff_textcolor = v.textcolor.as_deref().or(rv_textcolor);
+                    let eff_shape = v.shape.as_deref().or(rv_shape);
+                    let eff_style = v.style.as_deref().or(rv_style);
+                    let eff_label = v.label.as_deref().or(rv_label);
+                    let eff_image = v.image.as_deref().or(rv_image);
+                    let eff_url = v.url.as_deref().or(rv_url);
+
+                    let has_custom_color = match (eff_color, &defaults.vertexcolor) {
                         (Some(c), Some(dc)) => !c.eq_ignore_ascii_case(dc),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
-                    let has_custom_textcolor = match (&v.textcolor, &defaults.vertextextcolor) {
+                    let has_custom_textcolor = match (eff_textcolor, &defaults.vertextextcolor) {
                         (Some(tc), Some(dtc)) => !tc.eq_ignore_ascii_case(dtc),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
-                    let has_custom_shape = match (&v.shape, default_shape) {
+                    let has_custom_shape = match (eff_shape, default_shape) {
                         (Some(s), _) if s.eq_ignore_ascii_case(&v.name) => false,
                         (Some(s), Some(ds)) => !s.eq_ignore_ascii_case(ds),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
                     let has_custom_attrs = has_custom_shape
-                        || v.style.is_some()
+                        || eff_style.is_some()
                         || has_custom_color
                         || has_custom_textcolor
-                        || v.label.is_some()
-                        || v.image.is_some()
-                        || v.url.is_some();
+                        || eff_label.is_some()
+                        || eff_image.is_some()
+                        || eff_url.is_some();
 
                     if has_custom_attrs || !edge_connected_nodes.contains(&v.name) {
                         let display_name = if let Some(scope) = active_scope {
@@ -382,7 +414,7 @@ impl DiagrammerGenerator {
                             &v.name
                         };
                         // Avoid redundant label if it equals display_name
-                        let label = match v.label.as_deref() {
+                        let label = match eff_label {
                             Some(lbl) if lbl == display_name => None,
                             other => other,
                         };
@@ -390,13 +422,13 @@ impl DiagrammerGenerator {
                         out.push_str(&pad);
                         Self::format_vertex_decl(
                             display_name,
-                            v.style.as_deref(),
-                            v.shape.as_deref(),
-                            if has_custom_color { v.color.as_deref() } else { None },
-                            if has_custom_textcolor { v.textcolor.as_deref() } else { None },
-                            v.image.as_deref(),
+                            eff_style,
+                            eff_shape,
+                            if has_custom_color { eff_color } else { None },
+                            if has_custom_textcolor { eff_textcolor } else { None },
+                            eff_image,
                             label,
-                            v.url.as_deref(),
+                            eff_url,
                             color_to_var,
                             out,
                         );
@@ -404,29 +436,58 @@ impl DiagrammerGenerator {
                     }
                 }
                 GraphObject::VertexRef { vertex } => {
-                    let has_custom_color = match (&vertex.color, &defaults.vertexcolor) {
+                    let (rv_color, rv_textcolor, rv_shape, rv_style, rv_label, rv_image, rv_url) = root_vertices.iter().find_map(|rv| match rv {
+                        GraphObject::Vertex(root_v) if root_v.name == vertex.name => Some((
+                            root_v.color.as_deref(),
+                            root_v.textcolor.as_deref(),
+                            root_v.shape.as_deref(),
+                            root_v.style.as_deref(),
+                            root_v.label.as_deref(),
+                            root_v.image.as_deref(),
+                            root_v.url.as_deref(),
+                        )),
+                        GraphObject::VertexRef { vertex: root_ref } if root_ref.name == vertex.name => Some((
+                            root_ref.color.as_deref(),
+                            root_ref.textcolor.as_deref(),
+                            root_ref.shape.as_deref(),
+                            root_ref.style.as_deref(),
+                            root_ref.label.as_deref(),
+                            root_ref.image.as_deref(),
+                            root_ref.url.as_deref(),
+                        )),
+                        _ => None,
+                    }).unwrap_or((None, None, None, None, None, None, None));
+                    let eff_color = vertex.color.as_deref().or(rv_color);
+                    let eff_textcolor = vertex.textcolor.as_deref().or(rv_textcolor);
+                    let eff_shape = vertex.shape.as_deref().or(rv_shape);
+                    let eff_style = vertex.style.as_deref().or(rv_style);
+                    let eff_label = vertex.label.as_deref().or(rv_label);
+                    let eff_image = vertex.image.as_deref().or(rv_image);
+                    let eff_url = vertex.url.as_deref().or(rv_url);
+
+                    let has_custom_color = match (eff_color, &defaults.vertexcolor) {
                         (Some(c), Some(dc)) => !c.eq_ignore_ascii_case(dc),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
-                    let has_custom_textcolor = match (&vertex.textcolor, &defaults.vertextextcolor) {
+                    let has_custom_textcolor = match (eff_textcolor, &defaults.vertextextcolor) {
                         (Some(tc), Some(dtc)) => !tc.eq_ignore_ascii_case(dtc),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
-                    let has_custom_shape = match (&vertex.shape, default_shape) {
+                    let has_custom_shape = match (eff_shape, default_shape) {
                         (Some(s), _) if s.eq_ignore_ascii_case(&vertex.name) => false,
                         (Some(s), Some(ds)) => !s.eq_ignore_ascii_case(ds),
                         (Some(_), None) => true,
                         (None, _) => false,
                     };
                     let has_custom_attrs = has_custom_shape
-                        || vertex.style.is_some()
+                        || eff_style.is_some()
                         || has_custom_color
                         || has_custom_textcolor
-                        || vertex.label.is_some()
-                        || vertex.image.is_some()
-                        || vertex.url.is_some();
+                        || eff_label.is_some()
+                        || eff_image.is_some()
+                        || eff_url.is_some();
 
                     if has_custom_attrs || !edge_connected_nodes.contains(&vertex.name) {
                         let display_name = if let Some(scope) = active_scope {
@@ -434,7 +495,7 @@ impl DiagrammerGenerator {
                         } else {
                             &vertex.name
                         };
-                        let label = match vertex.label.as_deref() {
+                        let label = match eff_label {
                             Some(lbl) if lbl == display_name => None,
                             other => other,
                         };
@@ -442,13 +503,13 @@ impl DiagrammerGenerator {
                         out.push_str(&pad);
                         Self::format_vertex_decl(
                             display_name,
-                            vertex.style.as_deref(),
-                            vertex.shape.as_deref(),
-                            if has_custom_color { vertex.color.as_deref() } else { None },
-                            if has_custom_textcolor { vertex.textcolor.as_deref() } else { None },
-                            vertex.image.as_deref(),
+                            eff_style,
+                            eff_shape,
+                            if has_custom_color { eff_color } else { None },
+                            if has_custom_textcolor { eff_textcolor } else { None },
+                            eff_image,
                             label,
-                            vertex.url.as_deref(),
+                            eff_url,
                             color_to_var,
                             out,
                         );
@@ -508,6 +569,91 @@ impl DiagrammerGenerator {
         out: &mut String,
     ) {
         let pad = "    ".repeat(indent_level);
+
+        // Handle GraphLoop pseudo_type (while ... end while, do ... until)
+        if grp.pseudo_type == "GraphLoop" {
+            let label = grp.label.as_deref().unwrap_or("").trim();
+            let is_until = label.to_lowercase().starts_with("until");
+            if is_until {
+                out.push_str(&pad);
+                out.push_str("do\n");
+            } else {
+                out.push_str(&pad);
+                if label.is_empty() {
+                    out.push_str("while\n");
+                } else if label.to_lowercase().starts_with("while") {
+                    out.push_str(label);
+                    out.push('\n');
+                } else {
+                    out.push_str(&format!("while {}\n", label));
+                }
+            }
+
+            // Format inner objects
+            Self::format_objects(
+                &grp.objects,
+                &grp.root_vertices,
+                all_edges,
+                Some(&grp.name),
+                parent_scope,
+                parent_defaults,
+                parent_shape,
+                color_to_var,
+                handled_edges,
+                indent_level + 1,
+                out,
+            );
+
+            out.push_str(&pad);
+            if is_until {
+                out.push_str(label);
+                out.push_str("\n\n");
+            } else {
+                out.push_str("end while\n\n");
+            }
+            return;
+        }
+
+        // Handle GraphConditional pseudo_type (if ... then, elseif ... then, else, endif)
+        if grp.pseudo_type == "GraphConditional" {
+            let cond_kind = grp.conditional.as_deref().unwrap_or("if");
+            let label = grp.label.as_deref().unwrap_or("").trim();
+            out.push_str(&pad);
+            match cond_kind {
+                "if" => {
+                    out.push_str(&format!("if {} then\n", label));
+                }
+                "elseif" => {
+                    out.push_str(&format!("elseif {} then\n", label));
+                }
+                "else" => {
+                    out.push_str("else\n");
+                }
+                "endif" => {
+                    out.push_str("endif\n\n");
+                    return;
+                }
+                _ => {
+                    out.push_str(&format!("if {} then\n", label));
+                }
+            }
+
+            // Format inner objects
+            Self::format_objects(
+                &grp.objects,
+                &grp.root_vertices,
+                all_edges,
+                Some(&grp.name),
+                parent_scope,
+                parent_defaults,
+                parent_shape,
+                color_to_var,
+                handled_edges,
+                indent_level + 1,
+                out,
+            );
+            return;
+        }
 
         // Check if group is referenced by edges
         let is_referenced = all_edges
@@ -609,6 +755,7 @@ impl DiagrammerGenerator {
         // Format inner objects
         Self::format_objects(
             &grp.objects,
+            &grp.root_vertices,
             all_edges,
             Some(&grp.name),
             current_scope.as_deref(),

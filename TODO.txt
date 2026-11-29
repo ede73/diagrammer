@@ -1,12 +1,35 @@
 ================================================================================
 ACTIVE ROADMAP & CHAT TASKS
 ================================================================================
+[ ] AST Multi-Tier Architecture & Syntax Preservation (Lossless Intent vs. Lowered Graph IR):
+    - [ ] Formalize two-layer AST pipeline:
+      * High-Level Syntax Tree (HIR): Preserves original author constructs (Cartesian edge lists `a,b,c > d,e,f`, loop statements with explicit `loop_type` discriminator, conditionals, variables, and comments).
+      * Lowered Graph IR (Adjacency Model): Splayed pair-wise edges `(u, v)` generated on demand via `.iter_splayed_edges()` or `.to_graph_ir()` for layout engines.
+    - [ ] Clean up `DiagrammerGenerator` (AST2CODE) to serialize directly from High-Level Syntax, eliminating heuristic reverse-engineering of chewed graph edges.
+
+[ ] Declarative Abstract Layout Hints (`layout { ... }` Relational Constraints):
+    - [ ] Expand emerging `layout { ... }` block to support abstract spatial relationships between nodes and subgraphs independent of orientation:
+      * Relative ordering: `before(A, B)`, `after(A, B)` (along the active flow axis).
+      * Lateral alignment: `side_by_side(A, B)` (perpendicular to active flow axis).
+      * Proximity & grouping: `adjacent(A, B)`, `together(A, B, C)`.
+      * Orientation invariant: applies consistently whether graph direction is TB, LR, portrait, or landscape without hardcoding physical (x, y) coordinates.
+    - [ ] Integrate declarative layout constraints with modular `theme { ... }` blocks and file-level `include "file.diag"` statements.
+
+[ ] Interactive Web UI Visual-to-Code Bi-directional Editing:
+    - [ ] Leverage Code <-> AST <-> Code roundtrip to allow graphical manipulation in the browser (node dragging, edge connecting, property editing) that immediately re-emits clean, canonical DSL code.
+
 [ ] Native Network Architecture Layout:
     - [ ] Support multi-homed nodes bridging multiple horizontal subnet bus rails with dual drop taps in the Grid engine.
     - [ ] Render subgraph clusters as visual bounding boxes enclosing child nodes in hierarchical layouts.
 
 [ ] Web UI Workspace Ergonomics:
-    - [ ] Draggable horizontal splitter between editor tabs and visualization canvas.
+    - [x] Draggable horizontal splitter between editor tabs and visualization canvas.
+    - [x] Collapsible Left Sidebar (Snippets & Icons strips):
+      * Add a toggle button / collapse handle to collapse/expand the 3 left-hand sidebars (`.toolbarw` DSL snippet palette and dual `.toolbar` icon panels), allowing the editor and visualization canvas to expand across full screen width.
+      * Persist collapsed/expanded preference in `localStorage`.
+    - [x] Collapsible 3-Line Top Toolbar (Shapes & Connectors palette):
+      * Add a toggle button / collapse handle to hide/show the 3-line `#shapes-toolbar` (node shape catalog, flowchart symbols, and edge connectors strip) to maximize vertical canvas space on laptops and mobile devices.
+      * Persist collapsed/expanded preference in `localStorage`.
     - [ ] Scrollable AST inspection view for large syntax trees.
 
 [ ] Core Language Library Isolation & Deliverables Decoupling (Kotlin/FamilyTree Integration):

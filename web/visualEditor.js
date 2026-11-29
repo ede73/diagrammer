@@ -87,22 +87,84 @@ export function findVertex(ast, name) {
     return result;
 }
 
-// Find an edge by left and right endpoints inside the AST
-export function findEdge(ast, left, right) {
+function isHexColor6(val) {
+    return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim());
+}
+
+// Find a specific edge inside the AST by endpoints and optional identity descriptor
+// target may specify { edgeIndex, pairIndex, edgeType, label }
+export function findEdge(ast, left, right, target = null) {
+    const matches = [];
+    let globalEdgeIndex = 0;
+
     function scanContainer(container) {
-        if (!container) return null;
-        if (container._OBJECTS) {
-            for (const obj of container._OBJECTS) {
-                if (obj.GraphEdge && obj.GraphEdge.left === left && obj.GraphEdge.right === right) {
-                    return obj.GraphEdge;
+        if (!container || !container._OBJECTS) return;
+        for (const obj of container._OBJECTS) {
+            if (obj.GraphEdge) {
+                const idx = globalEdgeIndex++;
+                if (obj.GraphEdge.left === left && obj.GraphEdge.right === right) {
+                    matches.push({ edge: obj.GraphEdge, edgeIndex: idx, pairIndex: matches.length });
                 }
-                const found = scanContainer(obj);
-                if (found) return found;
             }
+            scanContainer(obj);
         }
-        return null;
     }
-    return scanContainer(ast);
+    scanContainer(ast);
+
+    if (matches.length === 0) return null;
+    if (target) {
+        if (typeof target.edgeIndex === 'number') {
+            const exact = matches.find(m => m.edgeIndex === target.edgeIndex);
+            if (exact) return exact.edge;
+        }
+        if (target.label !== undefined || target.edgeType !== undefined) {
+            const byMeta = matches.find(m =>
+                (target.label === undefined || (m.edge.label || '') === (target.label || '')) &&
+                (target.edgeType === undefined || (m.edge.edgeType || '>') === (target.edgeType || '>'))
+            );
+            if (byMeta) return byMeta.edge;
+        }
+        if (typeof target.pairIndex === 'number' && matches[target.pairIndex]) {
+            return matches[target.pairIndex].edge;
+        }
+    }
+    return matches[0].edge;
+}
+
+// Find both the edge object and its global AST index
+export function findEdgeWithIndex(ast, left, right, target = null) {
+    const matches = [];
+    let globalEdgeIndex = 0;
+
+    function scanContainer(container) {
+        if (!container || !container._OBJECTS) return;
+        for (const obj of container._OBJECTS) {
+            if (obj.GraphEdge) {
+                const idx = globalEdgeIndex++;
+                if (obj.GraphEdge.left === left && obj.GraphEdge.right === right) {
+                    matches.push({ edge: obj.GraphEdge, edgeIndex: idx, pairIndex: matches.length });
+                }
+            }
+            scanContainer(obj);
+        }
+    }
+    scanContainer(ast);
+
+    if (matches.length === 0) return null;
+    if (target) {
+        if (typeof target.edgeIndex === 'number') {
+            const exact = matches.find(m => m.edgeIndex === target.edgeIndex);
+            if (exact) return exact;
+        }
+        if (target.label !== undefined && target.label !== '') {
+            const byLabel = matches.find(m => (m.edge.label || '').trim() === target.label.trim());
+            if (byLabel) return byLabel;
+        }
+        if (typeof target.pairIndex === 'number' && matches[target.pairIndex]) {
+            return matches[target.pairIndex];
+        }
+    }
+    return matches[0];
 }
 
 // Parse current editor code to AST object
@@ -364,9 +426,9 @@ export async function addEdge(left, right, edgeType = '>', label, color) {
     await commitAst(ast);
 }
 
-export async function updateEdge(left, right, updates) {
+export async function updateEdge(left, right, updates, target = null) {
     const ast = await getCurrentAst();
-    const e = findEdge(ast, left, right);
+    const e = findEdge(ast, left, right, target);
     if (!e) return;
 
     if (updates.label !== undefined) e.label = updates.label || undefined;
@@ -376,15 +438,22 @@ export async function updateEdge(left, right, updates) {
     await commitAst(ast);
 }
 
-export async function deleteEdge(left, right) {
+export async function deleteEdge(left, right, target = null) {
     const ast = await getCurrentAst();
-    
+    const match = findEdgeWithIndex(ast, left, right, target);
+    if (!match) return;
+    const targetEdgeIndex = match.edgeIndex;
+
+    let currentEdgeIndex = 0;
     function filterContainer(container) {
         if (!container || !container._OBJECTS) return;
         const res = [];
         for (const obj of container._OBJECTS) {
-            if (obj.GraphEdge && obj.GraphEdge.left === left && obj.GraphEdge.right === right) {
-                continue; // delete matching edge
+            if (obj.GraphEdge) {
+                const idx = currentEdgeIndex++;
+                if (idx === targetEdgeIndex) {
+                    continue; // delete ONLY the targeted single edge
+                }
             }
             filterContainer(obj);
             res.push(obj);
@@ -397,9 +466,9 @@ export async function deleteEdge(left, right) {
     closeInspector();
 }
 
-export async function reverseEdge(left, right) {
+export async function reverseEdge(left, right, target = null) {
     const ast = await getCurrentAst();
-    const e = findEdge(ast, left, right);
+    const e = findEdge(ast, left, right, target);
     if (!e) return;
     const oldLeft = e.left;
     const oldRight = e.right;
@@ -425,12 +494,14 @@ export async function renameNode(oldName, newName) {
 
 export function getNodeEdges(ast, nodeName) {
     const edges = [];
+    let globalEdgeIndex = 0;
     function scan(container) {
         if (!container || !container._OBJECTS) return;
         for (const obj of container._OBJECTS) {
             if (obj.GraphEdge) {
+                const idx = globalEdgeIndex++;
                 if (obj.GraphEdge.left === nodeName || obj.GraphEdge.right === nodeName) {
-                    edges.push(obj.GraphEdge);
+                    edges.push({ ...obj.GraphEdge, edgeIndex: idx });
                 }
             }
             scan(obj);
@@ -518,7 +589,8 @@ export function startConnectMode(sourceNode = null) {
     clearHighlights();
 
     if (sourceNode) {
-        const el = document.querySelector(`[data-node-name="${sourceNode}"], [id="node-${sourceNode}"]`);
+        const escaped = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(sourceNode) : sourceNode.replace(/["\\]/g, '\\$&');
+        const el = document.querySelector(`[data-node-name="${escaped}"], [id="node-${escaped}"]`);
         if (el) el.classList.add('visual-selected-node');
     }
 
@@ -542,19 +614,40 @@ function showConnectBanner() {
         if (previewPane) previewPane.appendChild(banner);
     }
     banner.classList.remove('is-hidden');
+    banner.innerHTML = '';
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'connect-banner-icon';
+    iconSpan.textContent = '🔗';
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'connect-banner-text';
     if (connectSourceNode) {
-        banner.innerHTML = `
-            <span class="connect-banner-icon">🔗</span>
-            <span class="connect-banner-text">Source: <b>${connectSourceNode}</b> &rarr; Tap/click <b>Target node</b></span>
-            <button type="button" class="connect-banner-cancel-btn" onclick="window.visualCancelConnect()">Cancel</button>
-        `;
+        textSpan.appendChild(document.createTextNode('Source: '));
+        const srcB = document.createElement('b');
+        srcB.textContent = connectSourceNode;
+        textSpan.appendChild(srcB);
+        textSpan.appendChild(document.createTextNode(' \u2192 Tap/click '));
+        const tgtB = document.createElement('b');
+        tgtB.textContent = 'Target node';
+        textSpan.appendChild(tgtB);
     } else {
-        banner.innerHTML = `
-            <span class="connect-banner-icon">🔗</span>
-            <span class="connect-banner-text">Tap or click <b>Source node</b>...</span>
-            <button type="button" class="connect-banner-cancel-btn" onclick="window.visualCancelConnect()">Cancel</button>
-        `;
+        textSpan.appendChild(document.createTextNode('Tap or click '));
+        const srcB = document.createElement('b');
+        srcB.textContent = 'Source node';
+        textSpan.appendChild(srcB);
+        textSpan.appendChild(document.createTextNode('...'));
     }
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'connect-banner-cancel-btn';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => cancelConnectMode());
+
+    banner.appendChild(iconSpan);
+    banner.appendChild(textSpan);
+    banner.appendChild(cancelBtn);
 }
 
 function hideConnectBanner() {
@@ -614,7 +707,11 @@ function handleGraphClick(e) {
         e.stopPropagation();
         const edgeInfo = extractEdgeInfo(edgeEl);
         if (edgeInfo) {
-            selectEdge(edgeInfo.left, edgeInfo.right, edgeEl);
+            selectEdge(edgeInfo.left, edgeInfo.right, edgeEl, {
+                pairIndex: edgeInfo.pairIndex,
+                label: edgeInfo.label,
+                edgeIndex: edgeInfo.edgeIndex
+            });
             return;
         }
     }
@@ -646,12 +743,17 @@ function extractNodeName(el) {
     return null;
 }
 
-function extractEdgeInfo(el) {
+function extractEdgeEndpoints(el) {
     const parentG = el.closest('[data-edge-left]') || el;
     if (parentG.dataset && parentG.dataset.edgeLeft && parentG.dataset.edgeRight) {
-        return { left: parentG.dataset.edgeLeft, right: parentG.dataset.edgeRight };
+        const edgeIndex = parentG.dataset.edgeIndex !== undefined ? parseInt(parentG.dataset.edgeIndex, 10) : undefined;
+        return {
+            left: parentG.dataset.edgeLeft,
+            right: parentG.dataset.edgeRight,
+            edgeIndex: Number.isNaN(edgeIndex) ? undefined : edgeIndex
+        };
     }
-    
+
     // Check Graphviz edge title: e.g. "a->b" or "a>b"
     const title = el.querySelector('title') || (el.parentElement && el.parentElement.querySelector('title'));
     if (title && title.textContent) {
@@ -661,6 +763,35 @@ function extractEdgeInfo(el) {
         }
     }
     return null;
+}
+
+function extractEdgeInfo(el) {
+    const base = extractEdgeEndpoints(el);
+    if (!base) return null;
+
+    const textEl = el.querySelector('text') || (el.parentElement && el.parentElement.querySelector('text'));
+    const label = textEl && textEl.textContent ? textEl.textContent.trim() : undefined;
+
+    // Determine occurrence index among parallel edges sharing the same endpoints
+    let pairIndex = 0;
+    const graphContainer = document.getElementById('diagrammer-graph');
+    if (graphContainer) {
+        const edgeSelector = '.dl-edge, .dl-edge-path, .ds-edge, .sw-edge-path, path.dt-edge, line.dforce-edge, [data-edge-left], g.edge, g.edgePath';
+        const allEdgeEls = Array.from(graphContainer.querySelectorAll(edgeSelector));
+        let seen = 0;
+        for (const candidate of allEdgeEls) {
+            if (candidate === el) {
+                pairIndex = seen;
+                break;
+            }
+            const candBase = extractEdgeEndpoints(candidate);
+            if (candBase && candBase.left === base.left && candBase.right === base.right) {
+                seen++;
+            }
+        }
+    }
+
+    return { ...base, pairIndex, label };
 }
 
 async function selectNode(name, element) {
@@ -677,16 +808,20 @@ async function selectNode(name, element) {
     await showNodeInspector(v, allNodes);
 }
 
-async function selectEdge(left, right, element) {
+async function selectEdge(left, right, element, target = null) {
     clearHighlights();
-    selectedElement = { type: 'edge', id: `${left}->${right}`, element, left, right };
+    selectedElement = { type: 'edge', id: `${left}->${right}`, element, left, right, target };
     if (element) {
         element.classList.add('visual-selected-edge');
     }
 
     const ast = await getCurrentAst();
-    const e = findEdge(ast, left, right) || { left, right, edgeType: '>' };
-    showEdgeInspector(e);
+    const match = findEdgeWithIndex(ast, left, right, target);
+    const e = match ? match.edge : { left, right, edgeType: '>' };
+    const edgeTarget = match
+        ? { edgeIndex: match.edgeIndex, pairIndex: match.pairIndex, edgeType: e.edgeType, label: e.label }
+        : target;
+    showEdgeInspector(e, edgeTarget);
 }
 
 function clearHighlights() {
@@ -727,50 +862,38 @@ async function showNodeInspector(vertex, otherNodes) {
     const connectedEdges = getNodeEdges(ast, vertex.name);
 
     const shapeOptions = ['box', 'roundedbox', 'circle', 'diamond', 'database', 'cloud', 'actor', 'condition', 'dots', 'document'];
-    const shapeHtml = shapeOptions.map(s => `<option value="${s}" ${vertex.shape === s ? 'selected' : ''}>${s}</option>`).join('');
 
-    const targetOptions = otherNodes.map(n => `<option value="${n}">${n}</option>`).join('');
-
-    const edgesHtml = connectedEdges.length === 0
-        ? '<div class="inspector-empty-edges">No edges connected yet</div>'
-        : connectedEdges.map(e => `
-            <div class="inspector-edge-item">
-                <span>${e.left === vertex.name ? `&rarr; to <b>${e.right}</b>` : `&larr; from <b>${e.left}</b>`} <small>(${e.edgeType || '>'}${e.label ? `: ${e.label}` : ''})</small></span>
-                <button type="button" class="inspector-edge-del-btn" onclick="window.visualDeleteEdge('${e.left}', '${e.right}')" title="Delete edge">&times;</button>
-            </div>
-        `).join('');
-
+    // Static skeleton only — NO diagram data interpolated into innerHTML
     bar.innerHTML = `
         <div class="inspector-header">
             <span class="inspector-badge">Node</span>
-            <span class="inspector-title">${vertex.name}</span>
-            <button type="button" class="inspector-close-btn" onclick="window.closeVisualInspector()">&times;</button>
+            <span class="inspector-title" id="inspector-node-title"></span>
+            <button type="button" class="inspector-close-btn" id="inspector-close-btn">&times;</button>
         </div>
         <div class="inspector-body">
             <div class="inspector-field">
                 <label>Node ID (Name):</label>
                 <div style="display: flex; gap: 6px;">
-                    <input type="text" id="inspector-node-name" value="${vertex.name}" autocomplete="off" spellcheck="false" />
+                    <input type="text" id="inspector-node-name" autocomplete="off" spellcheck="false" />
                     <button type="button" class="inspector-btn inspector-btn-rename" id="inspector-node-rename-btn">Rename</button>
                 </div>
                 <div class="inspector-validation-error" id="inspector-name-error"></div>
             </div>
             <div class="inspector-field">
                 <label>Text Label:</label>
-                <input type="text" id="inspector-node-label" value="${vertex.label !== undefined ? vertex.label : ''}" placeholder="${vertex.name}" />
+                <input type="text" id="inspector-node-label" />
             </div>
             <div class="inspector-field">
                 <label>Color:</label>
                 <div class="color-picker-row">
-                    <input type="color" id="inspector-node-color" value="${vertex.color && vertex.color.startsWith('#') ? vertex.color : '#3b82f6'}" />
-                    <input type="text" id="inspector-node-color-text" value="${vertex.color || ''}" placeholder="#hex or $(var)" />
+                    <input type="color" id="inspector-node-color" value="#3b82f6" />
+                    <input type="text" id="inspector-node-color-text" placeholder="#hex or $(var)" />
                 </div>
             </div>
             <div class="inspector-field">
                 <label>Shape:</label>
                 <select id="inspector-node-shape">
                     <option value="">(default)</option>
-                    ${shapeHtml}
                 </select>
             </div>
             <div class="inspector-actions">
@@ -778,18 +901,15 @@ async function showNodeInspector(vertex, otherNodes) {
                 <button type="button" class="inspector-btn inspector-btn-danger" id="inspector-node-del-btn">Delete Node</button>
             </div>
             <div class="inspector-field" style="margin-top: 4px;">
-                <label>Connected Edges (${connectedEdges.length}):</label>
-                <div class="inspector-edge-list">
-                    ${edgesHtml}
-                </div>
+                <label id="inspector-edges-count-label"></label>
+                <div class="inspector-edge-list" id="inspector-edge-list"></div>
             </div>
             <div style="margin-top: 4px;">
                 <button type="button" class="inspector-connect-mode-btn" id="inspector-start-connect-btn">🔗 Tap/Click Target on Graph to Connect &rarr;</button>
             </div>
-            ${otherNodes.length > 0 ? `
-            <div class="inspector-connect-row">
+            <div class="inspector-connect-row" id="inspector-connect-row" style="display: none;">
                 <label>Quick Link:</label>
-                <select id="inspector-connect-target">${targetOptions}</select>
+                <select id="inspector-connect-target"></select>
                 <select id="inspector-connect-type">
                     <option value=">">&gt; (directed)</option>
                     <option value="->">-&gt; (dashed)</option>
@@ -798,11 +918,12 @@ async function showNodeInspector(vertex, otherNodes) {
                 </select>
                 <button type="button" class="inspector-btn inspector-btn-connect" id="inspector-connect-btn">+ Link</button>
             </div>
-            ` : ''}
         </div>
     `;
 
-    // Bind event handlers
+    // Populate all dynamic diagram fields safely via DOM properties
+    const titleEl = document.getElementById('inspector-node-title');
+    const closeBtn = document.getElementById('inspector-close-btn');
     const nameInput = document.getElementById('inspector-node-name');
     const renameBtn = document.getElementById('inspector-node-rename-btn');
     const nameErrorEl = document.getElementById('inspector-name-error');
@@ -812,8 +933,92 @@ async function showNodeInspector(vertex, otherNodes) {
     const shapeSelect = document.getElementById('inspector-node-shape');
     const saveBtn = document.getElementById('inspector-node-save-btn');
     const delBtn = document.getElementById('inspector-node-del-btn');
+    const edgesCountLabel = document.getElementById('inspector-edges-count-label');
+    const edgeListEl = document.getElementById('inspector-edge-list');
+    const connectRow = document.getElementById('inspector-connect-row');
+    const connectTargetSelect = document.getElementById('inspector-connect-target');
     const connectBtn = document.getElementById('inspector-connect-btn');
     const startConnectBtn = document.getElementById('inspector-start-connect-btn');
+
+    if (titleEl) titleEl.textContent = vertex.name;
+    if (closeBtn) closeBtn.addEventListener('click', () => closeInspector());
+
+    nameInput.value = vertex.name;
+    labelInput.value = vertex.label !== undefined ? vertex.label : '';
+    labelInput.placeholder = vertex.name;
+    colorPicker.value = isHexColor6(vertex.color) ? vertex.color.trim() : '#3b82f6';
+    colorText.value = vertex.color || '';
+
+    for (const s of shapeOptions) {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        if (vertex.shape === s) opt.selected = true;
+        shapeSelect.appendChild(opt);
+    }
+    if (vertex.shape && !shapeOptions.includes(vertex.shape)) {
+        const customOpt = document.createElement('option');
+        customOpt.value = vertex.shape;
+        customOpt.textContent = vertex.shape;
+        customOpt.selected = true;
+        shapeSelect.appendChild(customOpt);
+    }
+
+    if (edgesCountLabel) edgesCountLabel.textContent = `Connected Edges (${connectedEdges.length}):`;
+    if (edgeListEl) {
+        if (connectedEdges.length === 0) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'inspector-empty-edges';
+            emptyDiv.textContent = 'No edges connected yet';
+            edgeListEl.appendChild(emptyDiv);
+        } else {
+            for (const e of connectedEdges) {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'inspector-edge-item';
+
+                const infoSpan = document.createElement('span');
+                const isOutgoing = e.left === vertex.name;
+                infoSpan.appendChild(document.createTextNode(isOutgoing ? '\u2192 to ' : '\u2190 from '));
+                const peerB = document.createElement('b');
+                peerB.textContent = isOutgoing ? e.right : e.left;
+                infoSpan.appendChild(peerB);
+                infoSpan.appendChild(document.createTextNode(' '));
+
+                const metaSmall = document.createElement('small');
+                const typeStr = e.edgeType || '>';
+                metaSmall.textContent = e.label ? `(${typeStr}: ${e.label})` : `(${typeStr})`;
+                infoSpan.appendChild(metaSmall);
+
+                const edgeDelBtn = document.createElement('button');
+                edgeDelBtn.type = 'button';
+                edgeDelBtn.className = 'inspector-edge-del-btn';
+                edgeDelBtn.title = 'Delete edge';
+                edgeDelBtn.textContent = '\u00d7';
+                edgeDelBtn.dataset.edgeIndex = String(e.edgeIndex);
+                edgeDelBtn.addEventListener('click', () => {
+                    deleteEdge(e.left, e.right, {
+                        edgeIndex: e.edgeIndex,
+                        edgeType: e.edgeType,
+                        label: e.label
+                    });
+                });
+
+                itemDiv.appendChild(infoSpan);
+                itemDiv.appendChild(edgeDelBtn);
+                edgeListEl.appendChild(itemDiv);
+            }
+        }
+    }
+
+    if (otherNodes.length > 0 && connectRow && connectTargetSelect) {
+        connectRow.style.display = '';
+        for (const n of otherNodes) {
+            const opt = document.createElement('option');
+            opt.value = n;
+            opt.textContent = n;
+            connectTargetSelect.appendChild(opt);
+        }
+    }
 
     function checkNameValidity() {
         const val = nameInput.value;
@@ -932,7 +1137,7 @@ async function showNodeInspector(vertex, otherNodes) {
     }
 }
 
-function showEdgeInspector(edge) {
+function showEdgeInspector(edge, edgeTarget = null) {
     const bar = ensureInspectorBar();
     bar.classList.remove('is-hidden');
 
@@ -944,31 +1149,29 @@ function showEdgeInspector(edge) {
         { val: '-', label: '- (solid line)' },
         { val: '--', label: '-- (dashed line)' }
     ];
-    const typeHtml = edgeTypes.map(t => `<option value="${t.val}" ${edge.edgeType === t.val ? 'selected' : ''}>${t.label}</option>`).join('');
 
+    // Static skeleton only — NO diagram data interpolated into innerHTML
     bar.innerHTML = `
         <div class="inspector-header">
             <span class="inspector-badge">Edge</span>
-            <span class="inspector-title">${edge.left} &rarr; ${edge.right}</span>
-            <button type="button" class="inspector-close-btn" onclick="window.closeVisualInspector()">&times;</button>
+            <span class="inspector-title" id="inspector-edge-title"></span>
+            <button type="button" class="inspector-close-btn" id="inspector-edge-close-btn">&times;</button>
         </div>
         <div class="inspector-body">
             <div class="inspector-field">
                 <label>Edge Label / Message:</label>
-                <input type="text" id="inspector-edge-label" value="${edge.label || ''}" placeholder="Edge label..." />
+                <input type="text" id="inspector-edge-label" placeholder="Edge label..." />
             </div>
             <div class="inspector-field">
                 <label>Color:</label>
                 <div class="color-picker-row">
-                    <input type="color" id="inspector-edge-color" value="${edge.color && edge.color.startsWith('#') ? edge.color : '#64748b'}" />
-                    <input type="text" id="inspector-edge-color-text" value="${edge.color || ''}" placeholder="#hex or $(var)" />
+                    <input type="color" id="inspector-edge-color" value="#64748b" />
+                    <input type="text" id="inspector-edge-color-text" placeholder="#hex or $(var)" />
                 </div>
             </div>
             <div class="inspector-field">
                 <label>Arrowhead Type:</label>
-                <select id="inspector-edge-type">
-                    ${typeHtml}
-                </select>
+                <select id="inspector-edge-type"></select>
             </div>
             <div class="inspector-actions">
                 <button type="button" class="inspector-btn inspector-btn-save" id="inspector-edge-save-btn">Save</button>
@@ -978,6 +1181,8 @@ function showEdgeInspector(edge) {
         </div>
     `;
 
+    const titleEl = document.getElementById('inspector-edge-title');
+    const closeBtn = document.getElementById('inspector-edge-close-btn');
     const labelInput = document.getElementById('inspector-edge-label');
     const colorPicker = document.getElementById('inspector-edge-color');
     const colorText = document.getElementById('inspector-edge-color-text');
@@ -986,10 +1191,37 @@ function showEdgeInspector(edge) {
     const revBtn = document.getElementById('inspector-edge-rev-btn');
     const delBtn = document.getElementById('inspector-edge-del-btn');
 
+    if (titleEl) titleEl.textContent = `${edge.left} \u2192 ${edge.right}`;
+    if (closeBtn) closeBtn.addEventListener('click', () => closeInspector());
+
+    labelInput.value = edge.label || '';
+    colorPicker.value = isHexColor6(edge.color) ? edge.color.trim() : '#64748b';
+    colorText.value = edge.color || '';
+
+    const currentType = edge.edgeType || '>';
+    let matchedType = false;
+    for (const t of edgeTypes) {
+        const opt = document.createElement('option');
+        opt.value = t.val;
+        opt.textContent = t.label;
+        if (currentType === t.val) {
+            opt.selected = true;
+            matchedType = true;
+        }
+        typeSelect.appendChild(opt);
+    }
+    if (!matchedType) {
+        const customOpt = document.createElement('option');
+        customOpt.value = currentType;
+        customOpt.textContent = currentType;
+        customOpt.selected = true;
+        typeSelect.appendChild(customOpt);
+    }
+
     colorPicker.oninput = () => { colorText.value = colorPicker.value; };
     colorText.oninput = () => {
-        if (colorText.value.startsWith('#') && colorText.value.length === 7) {
-            colorPicker.value = colorText.value;
+        if (isHexColor6(colorText.value)) {
+            colorPicker.value = colorText.value.trim();
         }
     };
 
@@ -998,16 +1230,16 @@ function showEdgeInspector(edge) {
             label: labelInput.value.trim(),
             color: colorText.value.trim(),
             edgeType: typeSelect.value
-        });
+        }, edgeTarget);
     };
 
     revBtn.onclick = () => {
-        reverseEdge(edge.left, edge.right);
+        reverseEdge(edge.left, edge.right, edgeTarget);
     };
 
     delBtn.onclick = () => {
         if (confirm(`Delete edge from '${edge.left}' to '${edge.right}'?`)) {
-            deleteEdge(edge.left, edge.right);
+            deleteEdge(edge.left, edge.right, edgeTarget);
         }
     };
 }
@@ -1036,12 +1268,12 @@ export async function showAddNodeDialog() {
         <div class="inspector-header">
             <span class="inspector-badge" style="background:#10b981;color:#fff;">+ NEW NODE</span>
             <span class="inspector-title">Add Node</span>
-            <button type="button" class="inspector-close-btn" onclick="window.closeVisualInspector()">&times;</button>
+            <button type="button" class="inspector-close-btn" id="inspector-add-node-close-btn">&times;</button>
         </div>
         <div class="inspector-body">
             <div class="inspector-field">
                 <label>Node ID (Name):</label>
-                <input type="text" id="inspector-new-node-id" value="${defaultId}" autocomplete="off" spellcheck="false" />
+                <input type="text" id="inspector-new-node-id" autocomplete="off" spellcheck="false" />
                 <div class="inspector-validation-error" id="inspector-new-node-error"></div>
             </div>
             <div class="inspector-field">
@@ -1064,7 +1296,7 @@ export async function showAddNodeDialog() {
             </div>
             <div class="inspector-actions" style="margin-top: 12px;">
                 <button type="button" class="inspector-btn inspector-btn-save" id="inspector-create-node-btn">+ Create Node</button>
-                <button type="button" class="inspector-btn" onclick="window.closeVisualInspector()" style="background:#334155;">Cancel</button>
+                <button type="button" class="inspector-btn" id="inspector-add-node-cancel-btn" style="background:#334155;">Cancel</button>
             </div>
         </div>
     `;
@@ -1076,6 +1308,12 @@ export async function showAddNodeDialog() {
     const colorText = document.getElementById('inspector-new-node-color-text');
     const createBtn = document.getElementById('inspector-create-node-btn');
     const errorEl = document.getElementById('inspector-new-node-error');
+    const addNodeCloseBtn = document.getElementById('inspector-add-node-close-btn');
+    const addNodeCancelBtn = document.getElementById('inspector-add-node-cancel-btn');
+
+    idInput.value = defaultId;
+    if (addNodeCloseBtn) addNodeCloseBtn.addEventListener('click', () => closeInspector());
+    if (addNodeCancelBtn) addNodeCancelBtn.addEventListener('click', () => closeInspector());
 
     function checkValidity() {
         const val = idInput.value;
@@ -1158,12 +1396,12 @@ export async function showAddGroupDialog() {
         <div class="inspector-header">
             <span class="inspector-badge" style="background:#8b5cf6;color:#fff;">+ NEW GROUP</span>
             <span class="inspector-title">Add Group</span>
-            <button type="button" class="inspector-close-btn" onclick="window.closeVisualInspector()">&times;</button>
+            <button type="button" class="inspector-close-btn" id="inspector-add-group-close-btn">&times;</button>
         </div>
         <div class="inspector-body">
             <div class="inspector-field">
                 <label>Group ID (Name):</label>
-                <input type="text" id="inspector-new-group-id" value="${defaultGroupId}" autocomplete="off" spellcheck="false" />
+                <input type="text" id="inspector-new-group-id" autocomplete="off" spellcheck="false" />
                 <div class="inspector-validation-error" id="inspector-new-group-error"></div>
             </div>
             <div class="inspector-field">
@@ -1172,7 +1410,7 @@ export async function showAddGroupDialog() {
             </div>
             <div class="inspector-field">
                 <label>Initial Node ID inside Group:</label>
-                <input type="text" id="inspector-new-group-node" value="${defaultGroupId}_node1" />
+                <input type="text" id="inspector-new-group-node" />
             </div>
             <div class="inspector-field">
                 <label>Group Color (Optional):</label>
@@ -1183,7 +1421,7 @@ export async function showAddGroupDialog() {
             </div>
             <div class="inspector-actions" style="margin-top: 12px;">
                 <button type="button" class="inspector-btn inspector-btn-save" id="inspector-create-group-btn" style="background:#8b5cf6;">+ Create Group</button>
-                <button type="button" class="inspector-btn" onclick="window.closeVisualInspector()" style="background:#334155;">Cancel</button>
+                <button type="button" class="inspector-btn" id="inspector-add-group-cancel-btn" style="background:#334155;">Cancel</button>
             </div>
         </div>
     `;
@@ -1195,6 +1433,13 @@ export async function showAddGroupDialog() {
     const colorText = document.getElementById('inspector-new-group-color-text');
     const createBtn = document.getElementById('inspector-create-group-btn');
     const errorEl = document.getElementById('inspector-new-group-error');
+    const addGroupCloseBtn = document.getElementById('inspector-add-group-close-btn');
+    const addGroupCancelBtn = document.getElementById('inspector-add-group-cancel-btn');
+
+    idInput.value = defaultGroupId;
+    nodeInput.value = `${defaultGroupId}_node1`;
+    if (addGroupCloseBtn) addGroupCloseBtn.addEventListener('click', () => closeInspector());
+    if (addGroupCancelBtn) addGroupCancelBtn.addEventListener('click', () => closeInspector());
 
     function checkValidity() {
         const val = idInput.value;

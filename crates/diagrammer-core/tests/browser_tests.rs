@@ -2538,6 +2538,93 @@ fn test_pure_rust_browser_visual_editor_add_node_and_group() {
     println!("Pure Rust browser test passed: + Node and + Group inspector dialogs work flawlessly end-to-end!");
 }
 
+#[test]
+fn test_pure_rust_browser_visual_editor_parallel_edges_and_xss_safety() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed creating browser tab");
+    let test_url = get_test_url();
+    tab.navigate_to(&test_url).expect("Failed navigating to diagrammer page");
+    tab.wait_for_element("body").expect("Body did not load");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let script = r##"
+        (async function() {
+            window.__xssTriggered = false;
+            const maliciousLabel = '"><img src=x id=xss-probe onerror="window.__xssTriggered=true">';
+            const code = [
+                'visualizer layered',
+                'a; ' + maliciousLabel,
+                'b; Target',
+                'a > b; first_edge',
+                'a -> b; second_edge'
+            ].join('\n');
+
+            window.setGraphText(code);
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 800));
+
+            // Click node 'a' to open Node Inspector
+            const nodeA = document.querySelector('[data-node-name="a"], [id="node-a"]');
+            if (!nodeA) return JSON.stringify({ error: 'Node a not found in SVG' });
+            nodeA.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 400));
+
+            const xssTriggered = Boolean(window.__xssTriggered);
+            const xssProbeEl = document.getElementById('xss-probe');
+            const labelInput = document.getElementById('inspector-node-label');
+            const labelVal = labelInput ? labelInput.value : '';
+
+            // Verify both parallel edges are listed in the inspector
+            const delBtns = document.querySelectorAll('.inspector-edge-del-btn');
+            const initialEdgeBtnCount = delBtns.length;
+            if (initialEdgeBtnCount < 2) {
+                return JSON.stringify({ error: 'Expected 2 parallel edges in inspector, found ' + initialEdgeBtnCount });
+            }
+
+            // Delete ONLY the first parallel edge
+            delBtns[0].click();
+            await new Promise(r => setTimeout(r, 700));
+
+            const codeAfterDelete = window.getGraphText();
+            const hasFirstEdge = codeAfterDelete.includes('first_edge');
+            const hasSecondEdge = codeAfterDelete.includes('second_edge');
+
+            return JSON.stringify({
+                xssTriggered,
+                hasXssProbeElement: Boolean(xssProbeEl),
+                labelPreservesHtmlLiteral: labelVal.includes('<img src=x id=xss-probe'),
+                labelVal,
+                initialEdgeBtnCount,
+                hasFirstEdge,
+                hasSecondEdge,
+                codeAfterDelete
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating parallel edges & XSS test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("PARALLEL EDGES & XSS SAFETY TEST JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert!(val.get("error").is_none(), "Unexpected error: {:?}", val.get("error"));
+    assert_eq!(val.get("xssTriggered").and_then(|v| v.as_bool()), Some(false), "XSS handler must never execute");
+    assert_eq!(val.get("hasXssProbeElement").and_then(|v| v.as_bool()), Some(false), "Crafted HTML label must not inject DOM elements");
+    assert_eq!(val.get("labelPreservesHtmlLiteral").and_then(|v| v.as_bool()), Some(true), "Input value must safely preserve literal HTML characters as text");
+    assert_eq!(val.get("initialEdgeBtnCount").and_then(|v| v.as_u64()), Some(2), "Inspector must display both parallel edges");
+    assert_eq!(val.get("hasFirstEdge").and_then(|v| v.as_bool()), Some(false), "First parallel edge should be deleted");
+    assert_eq!(val.get("hasSecondEdge").and_then(|v| v.as_bool()), Some(true), "Second parallel edge must NOT be deleted");
+
+    println!("Pure Rust browser test passed: Parallel edge deletion targets single edge and inspector prevents HTML/XSS injection!");
+}
+
 
 
 

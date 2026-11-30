@@ -353,6 +353,7 @@ fn handle_connection(stream: &mut TcpStream) -> io::Result<()> {
     let full_path = parts[1];
 
     let mut content_length = 0;
+    let mut origin_header: Option<String> = None;
     loop {
         let mut line = String::new();
         let bytes_read = reader.read_line(&mut line)?;
@@ -363,6 +364,10 @@ fn handle_connection(stream: &mut TcpStream) -> io::Result<()> {
         if lower.starts_with("content-length:") {
             if let Some(val) = line.split(':').nth(1) {
                 content_length = val.trim().parse::<usize>().unwrap_or(0);
+            }
+        } else if lower.starts_with("origin:") {
+            if let Some(val) = line.splitn(2, ':').nth(1) {
+                origin_header = Some(val.trim().to_string());
             }
         }
     }
@@ -400,6 +405,80 @@ fn handle_connection(stream: &mut TcpStream) -> io::Result<()> {
         let resp = format!("HTTP/1.1 200 OK\r\n{}Content-Length: 0\r\n\r\n", cors_headers);
         stream.write_all(resp.as_bytes())?;
         return Ok(());
+    }
+
+    if path == "/clipboard" {
+        let is_loopback = stream.peer_addr().map(|a| a.ip().is_loopback()).unwrap_or(false);
+        let is_local_origin = match origin_header.as_deref() {
+            None => true,
+            Some(o) => {
+                o.starts_with("http://localhost")
+                    || o.starts_with("http://127.0.0.1")
+                    || o.starts_with("https://localhost")
+                    || o.starts_with("https://127.0.0.1")
+            }
+        };
+        if !is_loopback || !is_local_origin {
+            let resp = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\nConnection: close\r\n\r\nForbidden";
+            stream.write_all(resp.as_bytes())?;
+            return Ok(());
+        }
+        let local_headers = "Cache-Control: no-cache, no-store, must-revalidate\r\nConnection: close\r\n";
+        if method == "GET" {
+            #[cfg(target_os = "macos")]
+            let clip_res = Command::new("pbpaste").output();
+            #[cfg(not(target_os = "macos"))]
+            let clip_res: io::Result<std::process::Output> = Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "OS clipboard bridge only supported on macOS",
+            ));
+            match clip_res {
+                Ok(out) if out.status.success() => {
+                    let resp_head = format!(
+                        "HTTP/1.1 200 OK\r\n{}Content-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\n\r\n",
+                        local_headers,
+                        out.stdout.len()
+                    );
+                    stream.write_all(resp_head.as_bytes())?;
+                    stream.write_all(&out.stdout)?;
+                }
+                _ => {
+                    let resp = format!(
+                        "HTTP/1.1 501 Not Implemented\r\n{}Content-Length: 0\r\n\r\n",
+                        local_headers
+                    );
+                    stream.write_all(resp.as_bytes())?;
+                }
+            }
+            return Ok(());
+        } else if method == "POST" {
+            #[cfg(target_os = "macos")]
+            let write_ok = Command::new("pbcopy")
+                .stdin(Stdio::piped())
+                .spawn()
+                .and_then(|mut child| {
+                    if let Some(mut stdin) = child.stdin.take() {
+                        stdin.write_all(&body)?;
+                    }
+                    child.wait()
+                })
+                .map(|s| s.success())
+                .unwrap_or(false);
+            #[cfg(not(target_os = "macos"))]
+            let write_ok = false;
+
+            if write_ok {
+                let resp = format!("HTTP/1.1 200 OK\r\n{}Content-Length: 2\r\n\r\nOK", local_headers);
+                stream.write_all(resp.as_bytes())?;
+            } else {
+                let resp = format!(
+                    "HTTP/1.1 501 Not Implemented\r\n{}Content-Length: 0\r\n\r\n",
+                    local_headers
+                );
+                stream.write_all(resp.as_bytes())?;
+            }
+            return Ok(());
+        }
     }
 
     if method == "POST" && path == "/parse" {

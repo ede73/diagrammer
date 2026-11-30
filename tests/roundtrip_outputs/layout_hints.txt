@@ -2,9 +2,9 @@ visualizer layered
 LANDSCAPE
 
 layout {
-    direction: lr;
-    nodesep: 40;
-    ranksep: 65;
+    direction left-right
+    node-separation 40
+    rank-separation 65
     first gateway
     last archive
     auth before Services

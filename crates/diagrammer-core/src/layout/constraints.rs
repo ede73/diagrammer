@@ -198,25 +198,75 @@ impl ResolvedLayoutConstraints {
             }
         }
 
+        // 1b. Collapse `together` groups onto their earliest shared rank unless explicit `flow_edges`
+        //     or `first`/`last` pins separate them.
+        if !self.together_groups.is_empty() {
+            let mut flow_adj: HashMap<String, Vec<String>> = HashMap::new();
+            for (u, v) in &self.flow_edges {
+                flow_adj.entry(u.clone()).or_default().push(v.clone());
+            }
+            let first_set: HashSet<&String> = self.first_nodes.iter().collect();
+            let last_set: HashSet<&String> = self.last_nodes.iter().collect();
+
+            for group in &self.together_groups {
+                // Only collapse when no pair in the group has an explicit flow_edge ordering between them
+                let mut has_explicit_order = false;
+                for i in 0..group.len() {
+                    for j in 0..group.len() {
+                        if i != j && can_reach(&flow_adj, &group[i], &group[j]) {
+                            has_explicit_order = true;
+                            break;
+                        }
+                    }
+                    if has_explicit_order {
+                        break;
+                    }
+                }
+                if has_explicit_order {
+                    continue;
+                }
+
+                // Choose target rank = minimum rank among members (excluding pinned-last nodes if mixed)
+                let collapsible: Vec<&String> = group
+                    .iter()
+                    .filter(|id| ranks.contains_key(*id) && !last_set.contains(*id) && !first_set.contains(*id))
+                    .collect();
+                if collapsible.len() >= 2 {
+                    let min_r = collapsible
+                        .iter()
+                        .filter_map(|id| ranks.get(*id).copied())
+                        .min()
+                        .unwrap_or(0);
+                    for id in collapsible {
+                        ranks.insert(id.clone(), min_r);
+                    }
+                }
+            }
+        }
+
         // 2. Iteratively satisfy `align` (same rank) and `flow_edges` (rank(v) >= rank(u) + 1)
+        let first_set: HashSet<&String> = self.first_nodes.iter().collect();
         let max_iters = node_ids.len().saturating_mul(4).max(8);
         for _ in 0..max_iters {
             let mut changed = false;
 
             // Enforce alignment groups: lift all members of an aligned group to their max rank
+            // (unless any member is explicitly pinned `first`, in which case align to rank 0)
             for group in &self.aligned_groups {
-                let mut max_r = 0;
-                for id in group {
-                    if let Some(&r) = ranks.get(id) {
-                        if r > max_r {
-                            max_r = r;
-                        }
-                    }
-                }
+                let pinned_first = group.iter().any(|id| first_set.contains(id));
+                let target_r = if pinned_first {
+                    0
+                } else {
+                    group
+                        .iter()
+                        .filter_map(|id| ranks.get(id).copied())
+                        .max()
+                        .unwrap_or(0)
+                };
                 for id in group {
                     if let Some(r) = ranks.get_mut(id) {
-                        if *r != max_r {
-                            *r = max_r;
+                        if *r != target_r {
+                            *r = target_r;
                             changed = true;
                         }
                     }
@@ -224,7 +274,12 @@ impl ResolvedLayoutConstraints {
             }
 
             // Enforce strict flow ordering: rank(v) >= rank(u) + 1
+            // Skip edges targeting a `first`-pinned node so `first` and `last` behave symmetrically
+            // as hard extreme pins when a contradictory `u before first_node` is present.
             for (u, v) in &self.flow_edges {
+                if first_set.contains(v) {
+                    continue;
+                }
                 if let (Some(&ru), Some(&rv)) = (ranks.get(u), ranks.get(v)) {
                     if rv <= ru {
                         ranks.insert(v.clone(), ru + 1);

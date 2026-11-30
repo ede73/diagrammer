@@ -2816,4 +2816,44 @@ auto real_auto_node
         let real_node = canvas.objects.iter().find(|o| o.get_name() == "real_auto_node").expect("real_auto_node must exist");
         assert_eq!(real_node.get_shape().as_deref(), Some("auto"));
     }
+
+    #[test]
+    fn test_idiomatic_layout_properties_and_directions() {
+        let input_lr = r#"
+layout {
+    direction left-right
+    rank-separation 65
+    node-separation 40
+    first a
+}
+a > b
+"#;
+        let canvas_lr = AstBuilder::new().build(input_lr).expect("Idiomatic left-right layout should parse");
+        let layout_lr = canvas_lr.layout.as_ref().expect("Root layout should exist");
+        assert_eq!(layout_lr.direction.as_deref(), Some("left-right"));
+        assert_eq!(layout_lr.ranksep.as_deref(), Some("65"));
+        assert_eq!(layout_lr.nodesep.as_deref(), Some("40"));
+        assert!(crate::ast::is_landscape_direction(canvas_lr.direction.as_deref()));
+
+        let input_td = r#"
+layout {
+    direction top-down
+    rank-separation 55
+    node-separation 30
+}
+a > b
+"#;
+        let canvas_td = AstBuilder::new().build(input_td).expect("Idiomatic top-down layout should parse");
+        let layout_td = canvas_td.layout.as_ref().expect("Root layout should exist");
+        assert_eq!(layout_td.direction.as_deref(), Some("top-down"));
+        assert_eq!(layout_td.ranksep.as_deref(), Some("55"));
+        assert_eq!(layout_td.nodesep.as_deref(), Some("30"));
+        assert!(!crate::ast::is_landscape_direction(canvas_td.direction.as_deref()));
+
+        // Short forms lr and td continue to work identically
+        let canvas_short = AstBuilder::new()
+            .build("layout {\n    direction lr\n}\na > b\n")
+            .expect("Short lr direction should parse");
+        assert!(crate::ast::is_landscape_direction(canvas_short.direction.as_deref()));
+    }
 }

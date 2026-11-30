@@ -44,8 +44,8 @@ NAME = @{ (ASCII_ALPHA | "!") ~ (ASCII_ALPHANUMERIC | "_" | "!")* ~ (":" ~ !COMP
 color_or_variable = { COLOR | VARIABLE }
 shape_or_variable = { SHAPES | VARIABLE }
 
-landscape = @{ (^"landscape" | ^"horizontal" | ^"lr") ~ !(ASCII_ALPHANUMERIC | "_") }
-portrait = @{ (^"portrait" | ^"vertical" | ^"td") ~ !(ASCII_ALPHANUMERIC | "_") }
+landscape = @{ (^"landscape" | ^"horizontal" | ^"left-right" | ^"lr") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
+portrait = @{ (^"portrait" | ^"vertical" | ^"top-down" | ^"td") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
 VISUALIZER_KW = @{ ^"visualizer" ~ !(ASCII_ALPHANUMERIC | "_") }
 visualizer = { VISUALIZER_KW ~ NAME }
 DEBUG_KW = @{ ^"debug" ~ !(ASCII_ALPHANUMERIC | "_") }

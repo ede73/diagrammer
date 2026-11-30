@@ -8,10 +8,7 @@ impl Generator for ASTRecord {
         let mut formatter = OutputFormatter::new();
         formatter.lout("digraph {", Some(true));
         formatter.lout("compound=true;", None);
-        if matches!(
-            canvas.direction.as_deref().map(|s| s.to_lowercase()).as_deref(),
-            Some("landscape") | Some("lr") | Some("horizontal")
-        ) {
+        if crate::ast::is_landscape_direction(canvas.direction.as_deref()) {
             formatter.lout("rankdir=LR;", None);
         } else {
             formatter.lout("rankdir=TD;", None);

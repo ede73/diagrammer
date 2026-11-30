@@ -878,11 +878,30 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
             ed.insert(cutText);
             const afterRestore = ed.getValue();
 
+            // 5. Regression test: native ClipboardEvent('paste') on Ace's textarea MUST insert ONCE (never twice!)
+            ed.setValue("Start ", 1);
+            ed.navigateFileEnd();
+            ed.focus();
+            const aceTa = document.querySelector('#diagrammer-code textarea.ace_text-input');
+            const dt = new DataTransfer();
+            dt.setData('text/plain', 'ONCE_ONLY');
+            const pasteEvt = new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: dt
+            });
+            aceTa.dispatchEvent(pasteEvt);
+            await new Promise(r => setTimeout(r, 80));
+            const afterNativePaste = ed.getValue();
+
             return JSON.stringify({
                 selected,
                 afterPaste,
                 afterCut,
-                afterRestore
+                afterRestore,
+                afterNativePaste,
+                hasCopyBtn: !!document.getElementById('diagrammer-editor-copy'),
+                hasPasteBtn: !!document.getElementById('diagrammer-editor-paste')
             });
         })()
     "##;
@@ -895,8 +914,15 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
     assert_eq!(val.get("afterPaste").and_then(|v| v.as_str()), Some("Original > Pasted"));
     assert_eq!(val.get("afterCut").and_then(|v| v.as_str()), Some(""));
     assert_eq!(val.get("afterRestore").and_then(|v| v.as_str()), Some("Original > Pasted"));
+    assert_eq!(
+        val.get("afterNativePaste").and_then(|v| v.as_str()),
+        Some("Start ONCE_ONLY"),
+        "Native paste into Ace must insert text EXACTLY ONCE (no double-paste)"
+    );
+    assert_eq!(val.get("hasCopyBtn").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("hasPasteBtn").and_then(|v| v.as_bool()), Some(true));
 
-    println!("Pure Rust browser test passed: Editor clipboard copy/cut/paste verified.");
+    println!("Pure Rust browser test passed: Editor clipboard copy/cut/paste (single-paste verified).");
 }
 
 #[test]
@@ -2794,6 +2820,56 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
 
     assert_eq!(reload_val.get("sidebarPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
     assert_eq!(reload_val.get("toolbarsPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
+
+    // Verify narrow / mobile viewport (e.g. resized Jetski pane at 500x800) never explodes sidebar accordion
+    tab.set_bounds(headless_chrome::types::Bounds::Normal {
+        left: Some(0),
+        top: Some(0),
+        width: Some(500.0),
+        height: Some(800.0),
+    })
+    .expect("Failed resizing browser to narrow viewport");
+    std::thread::sleep(std::time::Duration::from_millis(250));
+
+    let narrow_check_script = r##"
+        (function() {
+            const sidebarAcc = document.getElementById('sidebar-accordion');
+            const sidebarHeader = document.getElementById('sidebar-accordion-header');
+            const shapesAcc = document.getElementById('shapes-accordion');
+
+            const collapsedSidebarRect = sidebarAcc.getBoundingClientRect();
+            const collapsedShapesRect = shapesAcc.getBoundingClientRect();
+            const writingMode = window.getComputedStyle(sidebarHeader).writingMode;
+
+            // Expand sidebar in narrow mode and verify it stays compact (horizontal scrollable strips)
+            sidebarHeader.click();
+            const expandedSidebarRect = sidebarAcc.getBoundingClientRect();
+            // Collapse back
+            sidebarHeader.click();
+
+            return JSON.stringify({
+                collapsedSidebarHeight: collapsedSidebarRect.height,
+                collapsedShapesHeight: collapsedShapesRect.height,
+                writingMode,
+                expandedSidebarHeight: expandedSidebarRect.height
+            });
+        })()
+    "##;
+
+    let narrow_res = tab.evaluate(narrow_check_script, true).expect("Failed evaluating narrow viewport check");
+    let narrow_json = narrow_res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing narrow json");
+    println!("NARROW VIEWPORT ACCORDION CHECK JSON: {}", narrow_json);
+    let narrow_val: serde_json::Value = serde_json::from_str(&narrow_json).expect("Parse narrow json");
+
+    let collapsed_sidebar_h = narrow_val.get("collapsedSidebarHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let collapsed_shapes_h = narrow_val.get("collapsedShapesHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let expanded_sidebar_h = narrow_val.get("expandedSidebarHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let writing_mode = narrow_val.get("writingMode").and_then(|v| v.as_str()).unwrap_or("");
+
+    assert!(collapsed_sidebar_h < 60.0, "Collapsed sidebar must stay a compact bar in narrow viewports, got {}px", collapsed_sidebar_h);
+    assert!(collapsed_shapes_h < 60.0, "Collapsed shapes toolbar must stay a compact bar in narrow viewports, got {}px", collapsed_shapes_h);
+    assert_eq!(writing_mode, "horizontal-tb", "Collapsed sidebar header must switch to horizontal-tb in narrow viewports");
+    assert!(expanded_sidebar_h < 240.0, "Expanded sidebar must render as compact horizontal strips in narrow viewports, got {}px", expanded_sidebar_h);
 
     let screenshot_bytes = tab.capture_screenshot(
         headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,

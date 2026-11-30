@@ -1,9 +1,9 @@
 visualizer layered
 
 layout {
-    direction: lr
-    rank-sep: 65
-    node-sep: 40
+    direction left-right
+    rank-separation 65
+    node-separation 40
 
     first gateway
     last archive
@@ -41,3 +41,4 @@ auth > api, cache, queue
 billing > archive
 monitor > archive
 logger > archive
+

@@ -7,8 +7,8 @@ impl Generator for MermaidFlowchart {
     fn generate(&self, canvas: &GraphCanvas) -> String {
         let mut formatter = OutputFormatter::new();
         let dir = match canvas.direction.as_deref().map(|s| s.to_lowercase()).as_deref() {
-            Some("landscape") | Some("lr") | Some("horizontal") => "LR",
-            Some("rl") => "RL",
+            Some("landscape") | Some("lr") | Some("left-right") | Some("horizontal") => "LR",
+            Some("rl") | Some("right-left") => "RL",
             Some("bt") | Some("bottom-top") => "BT",
             _ => "TD",
         };

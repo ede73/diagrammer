@@ -358,9 +358,10 @@ fn collect_cluster_group_vertices(
 impl LayeredGraph {
     /// Builds and calculates coordinates for all nodes and edges in a GraphCanvas
     pub fn build(canvas: &GraphCanvas) -> Self {
-        let direction = match canvas.direction.as_deref().map(|s| s.to_lowercase()).as_deref() {
-            Some("landscape") | Some("lr") | Some("horizontal") => "LR".to_string(),
-            _ => "TD".to_string(),
+        let direction = if crate::ast::is_landscape_direction(canvas.direction.as_deref()) {
+            "LR".to_string()
+        } else {
+            "TD".to_string()
         };
 
         let mut nodes: HashMap<String, LayeredNode> = HashMap::new();
@@ -1004,13 +1005,22 @@ impl LayeredGraph {
         let margin_x = margin_val;
         let margin_y = margin_val;
 
+        let lat_start_set: HashSet<&String> = root_constraints.lateral_start_nodes.iter().collect();
+        let lat_end_set: HashSet<&String> = root_constraints.lateral_end_nodes.iter().collect();
+
         if !is_lr {
             // TD (Top-Down) Placement
             let mut curr_y = margin_y;
-            let mut max_layer_width = 0.0;
+            let mut max_layer_width = 0.0_f64;
+            let mut max_single_w = 0.0_f64;
 
             for layer in &layers {
                 let layer_nodes: Vec<&LayeredNode> = layer.iter().map(|id| &nodes[id]).collect();
+                for n in &layer_nodes {
+                    if n.width > max_single_w {
+                        max_single_w = n.width;
+                    }
+                }
                 let layer_w: f64 = layer_nodes.iter().map(|n| n.width).sum::<f64>()
                     + ((layer_nodes.len().saturating_sub(1)) as f64) * node_sep;
                 if layer_w > max_layer_width {
@@ -1018,20 +1028,79 @@ impl LayeredGraph {
                 }
             }
 
+            // Ensure wall-pinned nodes (west/east) have visible room even in narrow single-column chains
+            if !lat_start_set.is_empty() || !lat_end_set.is_empty() {
+                max_layer_width = max_layer_width.max(max_single_w * 2.0 + node_sep);
+            }
+
             for layer in &layers {
                 let layer_nodes: Vec<&LayeredNode> = layer.iter().map(|id| &nodes[id]).collect();
                 let layer_w: f64 = layer_nodes.iter().map(|n| n.width).sum::<f64>()
                     + ((layer_nodes.len().saturating_sub(1)) as f64) * node_sep;
-                let start_x = margin_x + (max_layer_width - layer_w) / 2.0;
-
-                let mut curr_x = start_x;
                 let max_h: f64 = layer_nodes.iter().map(|n| n.height).fold(0.0, f64::max);
 
-                for id in layer {
-                    if let Some(node) = nodes.get_mut(id) {
-                        node.x = curr_x;
-                        node.y = curr_y;
-                        curr_x += node.width + node_sep;
+                let has_start = layer.iter().any(|id| lat_start_set.contains(id));
+                let has_end = layer.iter().any(|id| lat_end_set.contains(id));
+
+                if has_start && has_end && layer_w < max_layer_width {
+                    let start_ids: Vec<&String> = layer.iter().filter(|id| lat_start_set.contains(*id)).collect();
+                    let end_ids: Vec<&String> = layer.iter().filter(|id| lat_end_set.contains(*id)).collect();
+                    let mid_ids: Vec<&String> = layer
+                        .iter()
+                        .filter(|id| !lat_start_set.contains(*id) && !lat_end_set.contains(*id))
+                        .collect();
+
+                    let mut sx = margin_x;
+                    for id in &start_ids {
+                        if let Some(node) = nodes.get_mut(*id) {
+                            node.x = sx;
+                            node.y = curr_y;
+                            sx += node.width + node_sep;
+                        }
+                    }
+
+                    let end_w: f64 = end_ids.iter().map(|id| nodes[*id].width).sum::<f64>()
+                        + ((end_ids.len().saturating_sub(1)) as f64) * node_sep;
+                    let end_start_x = margin_x + (max_layer_width - end_w).max(0.0);
+                    let mut ex = end_start_x;
+                    for id in &end_ids {
+                        if let Some(node) = nodes.get_mut(*id) {
+                            node.x = ex;
+                            node.y = curr_y;
+                            ex += node.width + node_sep;
+                        }
+                    }
+
+                    if !mid_ids.is_empty() {
+                        let mid_w: f64 = mid_ids.iter().map(|id| nodes[*id].width).sum::<f64>()
+                            + ((mid_ids.len().saturating_sub(1)) as f64) * node_sep;
+                        let avail_start = sx;
+                        let avail_end = (end_start_x - node_sep).max(avail_start);
+                        let mut mx = avail_start + ((avail_end - avail_start - mid_w).max(0.0)) / 2.0;
+                        for id in &mid_ids {
+                            if let Some(node) = nodes.get_mut(*id) {
+                                node.x = mx;
+                                node.y = curr_y;
+                                mx += node.width + node_sep;
+                            }
+                        }
+                    }
+                } else {
+                    let start_x = if has_end && !has_start {
+                        margin_x + (max_layer_width - layer_w).max(0.0)
+                    } else if has_start && !has_end {
+                        margin_x
+                    } else {
+                        margin_x + (max_layer_width - layer_w) / 2.0
+                    };
+
+                    let mut curr_x = start_x;
+                    for id in layer {
+                        if let Some(node) = nodes.get_mut(id) {
+                            node.x = curr_x;
+                            node.y = curr_y;
+                            curr_x += node.width + node_sep;
+                        }
                     }
                 }
                 curr_y += max_h + rank_sep;
@@ -1039,10 +1108,16 @@ impl LayeredGraph {
         } else {
             // LR (Left-to-Right) Placement
             let mut curr_x = margin_x;
-            let mut max_layer_height = 0.0;
+            let mut max_layer_height = 0.0_f64;
+            let mut max_single_h = 0.0_f64;
 
             for layer in &layers {
                 let layer_nodes: Vec<&LayeredNode> = layer.iter().map(|id| &nodes[id]).collect();
+                for n in &layer_nodes {
+                    if n.height > max_single_h {
+                        max_single_h = n.height;
+                    }
+                }
                 let layer_h: f64 = layer_nodes.iter().map(|n| n.height).sum::<f64>()
                     + ((layer_nodes.len().saturating_sub(1)) as f64) * node_sep;
                 if layer_h > max_layer_height {
@@ -1050,20 +1125,79 @@ impl LayeredGraph {
                 }
             }
 
+            // Ensure wall-pinned nodes (north/south) have visible room even in single-row chains
+            if !lat_start_set.is_empty() || !lat_end_set.is_empty() {
+                max_layer_height = max_layer_height.max(max_single_h * 2.0 + node_sep);
+            }
+
             for layer in &layers {
                 let layer_nodes: Vec<&LayeredNode> = layer.iter().map(|id| &nodes[id]).collect();
                 let layer_h: f64 = layer_nodes.iter().map(|n| n.height).sum::<f64>()
                     + ((layer_nodes.len().saturating_sub(1)) as f64) * node_sep;
-                let start_y = margin_y + (max_layer_height - layer_h) / 2.0;
-
-                let mut curr_y = start_y;
                 let max_w: f64 = layer_nodes.iter().map(|n| n.width).fold(0.0, f64::max);
 
-                for id in layer {
-                    if let Some(node) = nodes.get_mut(id) {
-                        node.x = curr_x;
-                        node.y = curr_y;
-                        curr_y += node.height + node_sep;
+                let has_start = layer.iter().any(|id| lat_start_set.contains(id));
+                let has_end = layer.iter().any(|id| lat_end_set.contains(id));
+
+                if has_start && has_end && layer_h < max_layer_height {
+                    let start_ids: Vec<&String> = layer.iter().filter(|id| lat_start_set.contains(*id)).collect();
+                    let end_ids: Vec<&String> = layer.iter().filter(|id| lat_end_set.contains(*id)).collect();
+                    let mid_ids: Vec<&String> = layer
+                        .iter()
+                        .filter(|id| !lat_start_set.contains(*id) && !lat_end_set.contains(*id))
+                        .collect();
+
+                    let mut sy = margin_y;
+                    for id in &start_ids {
+                        if let Some(node) = nodes.get_mut(*id) {
+                            node.x = curr_x;
+                            node.y = sy;
+                            sy += node.height + node_sep;
+                        }
+                    }
+
+                    let end_h: f64 = end_ids.iter().map(|id| nodes[*id].height).sum::<f64>()
+                        + ((end_ids.len().saturating_sub(1)) as f64) * node_sep;
+                    let end_start_y = margin_y + (max_layer_height - end_h).max(0.0);
+                    let mut ey = end_start_y;
+                    for id in &end_ids {
+                        if let Some(node) = nodes.get_mut(*id) {
+                            node.x = curr_x;
+                            node.y = ey;
+                            ey += node.height + node_sep;
+                        }
+                    }
+
+                    if !mid_ids.is_empty() {
+                        let mid_h: f64 = mid_ids.iter().map(|id| nodes[*id].height).sum::<f64>()
+                            + ((mid_ids.len().saturating_sub(1)) as f64) * node_sep;
+                        let avail_start = sy;
+                        let avail_end = (end_start_y - node_sep).max(avail_start);
+                        let mut my = avail_start + ((avail_end - avail_start - mid_h).max(0.0)) / 2.0;
+                        for id in &mid_ids {
+                            if let Some(node) = nodes.get_mut(*id) {
+                                node.x = curr_x;
+                                node.y = my;
+                                my += node.height + node_sep;
+                            }
+                        }
+                    }
+                } else {
+                    let start_y = if has_end && !has_start {
+                        margin_y + (max_layer_height - layer_h).max(0.0)
+                    } else if has_start && !has_end {
+                        margin_y
+                    } else {
+                        margin_y + (max_layer_height - layer_h) / 2.0
+                    };
+
+                    let mut curr_y = start_y;
+                    for id in layer {
+                        if let Some(node) = nodes.get_mut(id) {
+                            node.x = curr_x;
+                            node.y = curr_y;
+                            curr_y += node.height + node_sep;
+                        }
                     }
                 }
                 curr_x += max_w + rank_sep;
@@ -1109,6 +1243,19 @@ impl LayeredGraph {
                             "w" => (u.x, u.y + u.height / 2.0),
                             "nw" => (u.x, u.y),
                             _ => (u.x + u.width / 2.0, u.y + u.height),
+                        }
+                    } else if let Some(v) = nodes.get(&edge.to).filter(|v| v.layer == u.layer) {
+                        // Same-rank edge: connect directly side-to-side
+                        if !is_lr {
+                            if u.x <= v.x {
+                                (u.x + u.width, u.y + u.height / 2.0)
+                            } else {
+                                (u.x, u.y + u.height / 2.0)
+                            }
+                        } else if u.y <= v.y {
+                            (u.x + u.width / 2.0, u.y + u.height)
+                        } else {
+                            (u.x + u.width / 2.0, u.y)
                         }
                     } else if !is_lr {
                         let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
@@ -1157,6 +1304,19 @@ impl LayeredGraph {
                             "w" => (v.x, v.y + v.height / 2.0),
                             "nw" => (v.x, v.y),
                             _ => (v.x + v.width / 2.0, v.y),
+                        }
+                    } else if let Some(u) = nodes.get(&edge.from).filter(|u| u.layer == v.layer) {
+                        // Same-rank edge: enter directly on facing side
+                        if !is_lr {
+                            if u.x <= v.x {
+                                (v.x, v.y + v.height / 2.0)
+                            } else {
+                                (v.x + v.width, v.y + v.height / 2.0)
+                            }
+                        } else if u.y <= v.y {
+                            (v.x + v.width / 2.0, v.y)
+                        } else {
+                            (v.x + v.width / 2.0, v.y + v.height)
                         }
                     } else if !is_lr {
                         let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
@@ -1399,6 +1559,10 @@ impl LayeredGraph {
                     let gutter_r = max_all_x + 24.0 + (track_offset.abs() % 30.0);
                     let gutter_t = (min_all_y - 24.0).max(16.0) - (track_offset.abs() % 30.0);
                     let gutter_b = max_all_y + 24.0 + (track_offset.abs() % 30.0);
+
+                    if u.layer == v.layer {
+                        candidates.push(vec![exit, entry]);
+                    }
 
                     if !is_lr {
                         if (exit.0 - entry.0).abs() < 1.0 && track_offset.abs() < 0.1 {
@@ -2506,5 +2670,34 @@ a
         assert!(a.y < b.y && a.y < c.y, "root node 'a' must remain above group Services");
         assert_eq!(b.y, c.y, "b and c inside Services should share rank");
         assert!(c.x < b.x, "west c / adjacent c, b must place c left of b inside Services");
+    }
+
+    #[test]
+    fn test_layered_dag_chain_with_east_bottom_and_together() {
+        let input = r#"
+a>b>c>d
+
+layout {
+    east a
+    bottom d
+    together c,b
+}
+"#;
+        let canvas = AstBuilder::new().build(input).unwrap();
+        let graph = LayeredGraph::build(&canvas);
+
+        let a = &graph.nodes["a"];
+        let b = &graph.nodes["b"];
+        let c = &graph.nodes["c"];
+        let d = &graph.nodes["d"];
+
+        // b and c must be pulled together onto the same rank
+        assert_eq!(b.y, c.y, "together c,b must place b and c on the same horizontal tier");
+        assert_ne!(b.x, c.x, "together c,b must sit side-by-side without overlapping");
+        // a must sit on the east (right) side, clearly right of the centered trunk / left sibling
+        let min_bc_x = b.x.min(c.x);
+        assert!(a.x > min_bc_x, "east a must sit on the east wall right of the leftmost mid node");
+        // d must sit at the bottom
+        assert!(a.y < b.y && b.y < d.y, "bottom d must sit below b/c and a above b/c");
     }
 }

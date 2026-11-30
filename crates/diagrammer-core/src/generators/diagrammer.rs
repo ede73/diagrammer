@@ -32,8 +32,7 @@ impl DiagrammerGenerator {
             out.push_str(&format!("visualizer {}\n", vis));
         }
         if let Some(ref dir) = canvas.direction {
-            let d = dir.to_lowercase();
-            if d.contains("land") || d.contains("horiz") || d == "lr" {
+            if crate::ast::is_landscape_direction(Some(dir)) {
                 out.push_str("LANDSCAPE\n");
             } else {
                 out.push_str("PORTRAIT\n");
@@ -757,30 +756,30 @@ impl DiagrammerGenerator {
         out.push_str(&pad);
         out.push_str("layout {\n");
         if let Some(ref e) = layout.engine {
-            out.push_str(&format!("{}engine: {};\n", inner_pad, e));
+            out.push_str(&format!("{}engine {}\n", inner_pad, e));
         }
         if let Some(ref d) = layout.direction {
-            out.push_str(&format!("{}direction: {};\n", inner_pad, d));
+            out.push_str(&format!("{}direction {}\n", inner_pad, d));
         }
         if let Some(ref p) = layout.padding {
-            out.push_str(&format!("{}padding: {};\n", inner_pad, p));
+            out.push_str(&format!("{}padding {}\n", inner_pad, p));
         }
         if let Some(ref ns) = layout.nodesep {
-            out.push_str(&format!("{}nodesep: {};\n", inner_pad, ns));
+            out.push_str(&format!("{}node-separation {}\n", inner_pad, ns));
         }
         if let Some(ref rs) = layout.ranksep {
-            out.push_str(&format!("{}ranksep: {};\n", inner_pad, rs));
+            out.push_str(&format!("{}rank-separation {}\n", inner_pad, rs));
         }
         if let Some(ref es) = layout.edgesize {
-            out.push_str(&format!("{}edgesize: {};\n", inner_pad, es));
+            out.push_str(&format!("{}edge-size {}\n", inner_pad, es));
         }
         if let Some(ref m) = layout.margin {
-            out.push_str(&format!("{}margin: {};\n", inner_pad, m));
+            out.push_str(&format!("{}margin {}\n", inner_pad, m));
         }
         let mut sorted_props: Vec<_> = layout.properties.iter().collect();
         sorted_props.sort_by_key(|(k, _)| *k);
         for (k, v) in sorted_props {
-            out.push_str(&format!("{}{}: {};\n", inner_pad, k, v));
+            out.push_str(&format!("{}{} {}\n", inner_pad, k, v));
         }
         for constraint in &layout.constraints {
             out.push_str(&inner_pad);

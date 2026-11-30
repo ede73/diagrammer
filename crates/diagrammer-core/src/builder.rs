@@ -817,46 +817,153 @@ impl AstBuilder {
                 self.canvas.theme = Some(theme);
             }
             Rule::layout_block => {
-                let mut layout = self.canvas.layout.take().unwrap_or_default();
+                let in_group = !self.group_stack.is_empty();
+                let mut layout = if let Some(grp) = self.group_stack.last_mut() {
+                    grp.layout.take().unwrap_or_default()
+                } else {
+                    self.canvas.layout.take().unwrap_or_default()
+                };
+
+                let parse_targets = |list_pair: Pair<Rule>| -> Vec<String> {
+                    list_pair
+                        .into_inner()
+                        .filter(|p| p.as_rule() == Rule::layout_target)
+                        .map(|p| p.as_str().trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                };
+
                 for entry in pair.into_inner() {
-                    if entry.as_rule() == Rule::layout_entry {
-                        let mut key = String::new();
-                        let mut val = String::new();
-                        for p in entry.into_inner() {
-                            match p.as_rule() {
-                                Rule::layout_key => key = p.as_str().trim().to_string(),
-                                Rule::layout_value => {
-                                    let raw = p.as_str().trim();
-                                    let unquoted = if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-                                        &raw[1..raw.len() - 1]
-                                    } else {
-                                        raw
-                                    };
-                                    let mut resolved = unquoted.to_string();
-                                    for (k, v) in &self.context.variables {
-                                        let pat = format!("$({})", k);
-                                        resolved = resolved.replace(&pat, v);
+                    match entry.as_rule() {
+                        Rule::layout_order_constraint => {
+                            let mut lists: Vec<Vec<String>> = Vec::new();
+                            let mut ops: Vec<OrderRelation> = Vec::new();
+                            for p in entry.into_inner() {
+                                match p.as_rule() {
+                                    Rule::layout_target_list => lists.push(parse_targets(p)),
+                                    Rule::layout_order_op => {
+                                        let rel = match p.as_str().trim().to_lowercase().as_str() {
+                                            "after" => OrderRelation::After,
+                                            _ => OrderRelation::Before,
+                                        };
+                                        ops.push(rel);
                                     }
-                                    val = resolved.trim().to_string();
+                                    _ => {}
                                 }
-                                _ => {}
+                            }
+                            // Normalize chains like `a before b before c` into pairwise order constraints
+                            for (i, rel) in ops.into_iter().enumerate() {
+                                if let (Some(lhs), Some(rhs)) = (lists.get(i), lists.get(i + 1)) {
+                                    if !lhs.is_empty() && !rhs.is_empty() {
+                                        layout.constraints.push(LayoutConstraint::Order {
+                                            lhs: lhs.clone(),
+                                            relation: rel,
+                                            rhs: rhs.clone(),
+                                        });
+                                    }
+                                }
                             }
                         }
-                        if !key.is_empty() {
-                            layout.set(&key, val);
+                        Rule::layout_prefix_constraint => {
+                            let mut kw = String::new();
+                            let mut targets: Vec<String> = Vec::new();
+                            for p in entry.into_inner() {
+                                match p.as_rule() {
+                                    Rule::layout_prefix_kw => {
+                                        kw = p.as_str().trim().to_lowercase();
+                                    }
+                                    Rule::layout_target_list => {
+                                        targets = parse_targets(p);
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            if !targets.is_empty() {
+                                let constraint = match kw.as_str() {
+                                    "first" => Some(LayoutConstraint::First { targets }),
+                                    "last" => Some(LayoutConstraint::Last { targets }),
+                                    "align" => Some(LayoutConstraint::Align { targets }),
+                                    "adjacent" => Some(LayoutConstraint::Adjacent { targets }),
+                                    "together" => Some(LayoutConstraint::Together { targets }),
+                                    "north" | "top" => Some(LayoutConstraint::Wall {
+                                        wall: CompassWall::North,
+                                        targets,
+                                    }),
+                                    "south" | "bottom" => Some(LayoutConstraint::Wall {
+                                        wall: CompassWall::South,
+                                        targets,
+                                    }),
+                                    "east" | "right" => Some(LayoutConstraint::Wall {
+                                        wall: CompassWall::East,
+                                        targets,
+                                    }),
+                                    "west" | "left" => Some(LayoutConstraint::Wall {
+                                        wall: CompassWall::West,
+                                        targets,
+                                    }),
+                                    _ => None,
+                                };
+                                if let Some(c) = constraint {
+                                    layout.constraints.push(c);
+                                }
+                            }
                         }
+                        Rule::layout_entry => {
+                            let mut key = String::new();
+                            let mut val = String::new();
+                            for p in entry.into_inner() {
+                                match p.as_rule() {
+                                    Rule::layout_key => key = p.as_str().trim().to_string(),
+                                    Rule::layout_value => {
+                                        let raw = p.as_str().trim();
+                                        let unquoted = if raw.starts_with('"')
+                                            && raw.ends_with('"')
+                                            && raw.len() >= 2
+                                        {
+                                            &raw[1..raw.len() - 1]
+                                        } else {
+                                            raw
+                                        };
+                                        let mut resolved = unquoted.to_string();
+                                        for (k, v) in &self.context.variables {
+                                            let pat = format!("$({})", k);
+                                            resolved = resolved.replace(&pat, v);
+                                        }
+                                        val = resolved.trim().to_string();
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            if !key.is_empty() {
+                                layout.set(&key, val);
+                            }
+                        }
+                        _ => {}
                     }
                 }
-                if let Some(dir) = layout.get("direction") {
-                    self.canvas.direction = Some(dir.to_string());
+
+                if in_group {
+                    if let Some(grp) = self.group_stack.last_mut() {
+                        if let Some(eng) = layout.get("engine") {
+                            grp.visualizer = Some(eng.to_string());
+                        }
+                        if let Some(dbg) = layout.get("debug") {
+                            grp.debug = Some(dbg.to_string());
+                        }
+                        grp.layout = Some(layout);
+                    }
+                } else {
+                    if let Some(dir) = layout.get("direction") {
+                        self.canvas.direction = Some(dir.to_string());
+                    }
+                    if let Some(eng) = layout.get("engine") {
+                        self.canvas.visualizer = Some(eng.to_string());
+                    }
+                    if let Some(dbg) = layout.get("debug") {
+                        self.canvas.debug = Some(dbg.to_string());
+                    }
+                    self.canvas.layout = Some(layout);
                 }
-                if let Some(eng) = layout.get("engine") {
-                    self.canvas.visualizer = Some(eng.to_string());
-                }
-                if let Some(dbg) = layout.get("debug") {
-                    self.canvas.debug = Some(dbg.to_string());
-                }
-                self.canvas.layout = Some(layout);
             }
             Rule::include_stmt => {
                 for p in pair.into_inner() {
@@ -2201,6 +2308,188 @@ x > y
         // Canvas direction & visualizer should inherit
         assert_eq!(canvas.direction.as_deref(), Some("lr"));
         assert_eq!(canvas.visualizer.as_deref(), Some("dot"));
+    }
+
+    #[test]
+    fn test_parse_declarative_layout_hints() {
+        let input = r#"
+layout {
+    direction: lr
+    rank-sep: 40
+
+    first ingress
+    last archive, cold_store
+    auth before billing, analytics
+    db, cache after api
+    s1 before s2 before s3
+    align billing, analytics
+    adjacent api, cache, queue
+    together w1, w2, w3
+    west monitor
+    east logger
+    top header
+    bottom footer
+    left sidebar
+    right inspector
+}
+ingress > auth > api > billing
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Failed to parse layout hints");
+        let layout = canvas.layout.expect("Expected root layout");
+        assert_eq!(layout.direction.as_deref(), Some("lr"));
+        assert_eq!(layout.ranksep.as_deref(), Some("40"));
+
+        assert_eq!(
+            layout.constraints,
+            vec![
+                LayoutConstraint::First { targets: vec!["ingress".into()] },
+                LayoutConstraint::Last { targets: vec!["archive".into(), "cold_store".into()] },
+                LayoutConstraint::Order {
+                    lhs: vec!["auth".into()],
+                    relation: OrderRelation::Before,
+                    rhs: vec!["billing".into(), "analytics".into()],
+                },
+                LayoutConstraint::Order {
+                    lhs: vec!["db".into(), "cache".into()],
+                    relation: OrderRelation::After,
+                    rhs: vec!["api".into()],
+                },
+                LayoutConstraint::Order {
+                    lhs: vec!["s1".into()],
+                    relation: OrderRelation::Before,
+                    rhs: vec!["s2".into()],
+                },
+                LayoutConstraint::Order {
+                    lhs: vec!["s2".into()],
+                    relation: OrderRelation::Before,
+                    rhs: vec!["s3".into()],
+                },
+                LayoutConstraint::Align {
+                    targets: vec!["billing".into(), "analytics".into()],
+                },
+                LayoutConstraint::Adjacent {
+                    targets: vec!["api".into(), "cache".into(), "queue".into()],
+                },
+                LayoutConstraint::Together {
+                    targets: vec!["w1".into(), "w2".into(), "w3".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::West,
+                    targets: vec!["monitor".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::East,
+                    targets: vec!["logger".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::North,
+                    targets: vec!["header".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::South,
+                    targets: vec!["footer".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::West,
+                    targets: vec!["sidebar".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::East,
+                    targets: vec!["inspector".into()],
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn test_parse_group_scoped_layout_hints_non_recursive() {
+        let input = r#"
+a
+{Outer
+    a > b, c
+    {Inner
+        x > y
+        layout {
+            north x
+            x before y
+        }
+    }
+    layout {
+        direction: lr
+        adjacent a, b, c
+        west b
+    }
+}
+layout {
+    first a
+    a before Outer
+}
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Failed parsing scoped layouts");
+
+        // Root layout contains only root constraints
+        let root_layout = canvas.layout.expect("Expected root layout");
+        assert_eq!(root_layout.direction, None);
+        assert_eq!(
+            root_layout.constraints,
+            vec![
+                LayoutConstraint::First { targets: vec!["a".into()] },
+                LayoutConstraint::Order {
+                    lhs: vec!["a".into()],
+                    relation: OrderRelation::Before,
+                    rhs: vec!["Outer".into()],
+                },
+            ]
+        );
+
+        // Outer group layout is independent of root and Inner
+        let outer = canvas
+            .objects
+            .iter()
+            .find_map(|o| match o {
+                GraphObject::Group(g) if g.name == "Outer" => Some(g),
+                _ => None,
+            })
+            .expect("Expected Outer group");
+        let outer_layout = outer.layout.as_ref().expect("Expected Outer layout");
+        assert_eq!(outer_layout.direction.as_deref(), Some("lr"));
+        assert_eq!(
+            outer_layout.constraints,
+            vec![
+                LayoutConstraint::Adjacent {
+                    targets: vec!["a".into(), "b".into(), "c".into()],
+                },
+                LayoutConstraint::Wall {
+                    wall: CompassWall::West,
+                    targets: vec!["b".into()],
+                },
+            ]
+        );
+
+        // Inner group layout is independent of Outer
+        let inner = outer
+            .objects
+            .iter()
+            .find_map(|o| match o {
+                GraphObject::Group(g) if g.name == "Inner" => Some(g),
+                _ => None,
+            })
+            .expect("Expected Inner group");
+        let inner_layout = inner.layout.as_ref().expect("Expected Inner layout");
+        assert_eq!(
+            inner_layout.constraints,
+            vec![
+                LayoutConstraint::Wall {
+                    wall: CompassWall::North,
+                    targets: vec!["x".into()],
+                },
+                LayoutConstraint::Order {
+                    lhs: vec!["x".into()],
+                    relation: OrderRelation::Before,
+                    rhs: vec!["y".into()],
+                },
+            ]
+        );
     }
 
     #[test]

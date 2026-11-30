@@ -1,6 +1,7 @@
 use super::Generator;
 use crate::ast::{
-    AllowedDefaults, EdgeRef, GraphCanvas, GraphGroup, GraphObject, NodeShapeBody,
+    AllowedDefaults, EdgeRef, GraphCanvas, GraphGroup, GraphObject, LayoutConfig, LayoutConstraint,
+    NodeShapeBody, OrderRelation,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -125,34 +126,8 @@ impl DiagrammerGenerator {
 
         // 6. Layout configuration block
         if let Some(ref layout) = canvas.layout {
-            out.push_str("layout {\n");
-            if let Some(ref e) = layout.engine {
-                out.push_str(&format!("    engine: {};\n", e));
-            }
-            if let Some(ref d) = layout.direction {
-                out.push_str(&format!("    direction: {};\n", d));
-            }
-            if let Some(ref p) = layout.padding {
-                out.push_str(&format!("    padding: {};\n", p));
-            }
-            if let Some(ref ns) = layout.nodesep {
-                out.push_str(&format!("    nodesep: {};\n", ns));
-            }
-            if let Some(ref rs) = layout.ranksep {
-                out.push_str(&format!("    ranksep: {};\n", rs));
-            }
-            if let Some(ref es) = layout.edgesize {
-                out.push_str(&format!("    edgesize: {};\n", es));
-            }
-            if let Some(ref m) = layout.margin {
-                out.push_str(&format!("    margin: {};\n", m));
-            }
-            let mut sorted_props: Vec<_> = layout.properties.iter().collect();
-            sorted_props.sort_by_key(|(k, _)| *k);
-            for (k, v) in sorted_props {
-                out.push_str(&format!("    {}: {};\n", k, v));
-            }
-            out.push_str("}\n\n");
+            Self::format_layout_block(layout, 0, &mut out);
+            out.push('\n');
         }
 
         // 7. Custom shape definitions
@@ -744,6 +719,11 @@ impl DiagrammerGenerator {
             out.push_str(&format!("EQUAL {}\n", eq_names.join(", ")));
         }
 
+        // Group-scoped layout block (non-recursive)
+        if let Some(ref grp_layout) = grp.layout {
+            Self::format_layout_block(grp_layout, indent_level + 1, out);
+        }
+
         // Update active scope if scoped
         let current_scope = if grp.is_scoped {
             let base = parent_scope.unwrap_or("");
@@ -769,6 +749,71 @@ impl DiagrammerGenerator {
 
         out.push_str(&pad);
         out.push_str("}\n\n");
+    }
+
+    fn format_layout_block(layout: &LayoutConfig, indent_level: usize, out: &mut String) {
+        let pad = "    ".repeat(indent_level);
+        let inner_pad = "    ".repeat(indent_level + 1);
+        out.push_str(&pad);
+        out.push_str("layout {\n");
+        if let Some(ref e) = layout.engine {
+            out.push_str(&format!("{}engine: {};\n", inner_pad, e));
+        }
+        if let Some(ref d) = layout.direction {
+            out.push_str(&format!("{}direction: {};\n", inner_pad, d));
+        }
+        if let Some(ref p) = layout.padding {
+            out.push_str(&format!("{}padding: {};\n", inner_pad, p));
+        }
+        if let Some(ref ns) = layout.nodesep {
+            out.push_str(&format!("{}nodesep: {};\n", inner_pad, ns));
+        }
+        if let Some(ref rs) = layout.ranksep {
+            out.push_str(&format!("{}ranksep: {};\n", inner_pad, rs));
+        }
+        if let Some(ref es) = layout.edgesize {
+            out.push_str(&format!("{}edgesize: {};\n", inner_pad, es));
+        }
+        if let Some(ref m) = layout.margin {
+            out.push_str(&format!("{}margin: {};\n", inner_pad, m));
+        }
+        let mut sorted_props: Vec<_> = layout.properties.iter().collect();
+        sorted_props.sort_by_key(|(k, _)| *k);
+        for (k, v) in sorted_props {
+            out.push_str(&format!("{}{}: {};\n", inner_pad, k, v));
+        }
+        for constraint in &layout.constraints {
+            out.push_str(&inner_pad);
+            match constraint {
+                LayoutConstraint::Order { lhs, relation, rhs } => {
+                    let op = match relation {
+                        OrderRelation::Before => "before",
+                        OrderRelation::After => "after",
+                    };
+                    out.push_str(&format!("{} {} {}\n", lhs.join(", "), op, rhs.join(", ")));
+                }
+                LayoutConstraint::First { targets } => {
+                    out.push_str(&format!("first {}\n", targets.join(", ")));
+                }
+                LayoutConstraint::Last { targets } => {
+                    out.push_str(&format!("last {}\n", targets.join(", ")));
+                }
+                LayoutConstraint::Align { targets } => {
+                    out.push_str(&format!("align {}\n", targets.join(", ")));
+                }
+                LayoutConstraint::Adjacent { targets } => {
+                    out.push_str(&format!("adjacent {}\n", targets.join(", ")));
+                }
+                LayoutConstraint::Together { targets } => {
+                    out.push_str(&format!("together {}\n", targets.join(", ")));
+                }
+                LayoutConstraint::Wall { wall, targets } => {
+                    out.push_str(&format!("{} {}\n", wall.as_str(), targets.join(", ")));
+                }
+            }
+        }
+        out.push_str(&pad);
+        out.push_str("}\n");
     }
 
     fn format_vertex_decl(

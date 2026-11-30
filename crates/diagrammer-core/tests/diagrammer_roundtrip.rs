@@ -86,6 +86,51 @@ a > b
 }
 
 #[test]
+fn test_roundtrip_declarative_layout_hints() {
+    let input = r#"
+visualizer layered
+layout {
+    direction: lr
+    rank-sep: 50
+    first ingress
+    last archive
+    auth before billing, analytics
+    db, cache after api
+    align billing, analytics
+    adjacent api, cache
+    together w1, w2
+    west monitor
+}
+
+ingress > auth > api > billing
+{Cluster
+    x > y
+    layout {
+        north x
+        x before y
+    }
+}
+"#;
+
+    let ast1 = AstBuilder::new().build(input).expect("Failed parsing layout hints input");
+    let generated = DiagrammerGenerator::generate_diagrammer(&ast1);
+    println!("--- GENERATED CODE (LAYOUT HINTS) ---\n{}\n-------------------------------------", generated);
+
+    let ast2 = AstBuilder::new().build(&generated).expect("Failed re-parsing generated layout hints");
+    assert_eq!(ast1.layout, ast2.layout, "Root layout config & constraints must roundtrip losslessly");
+
+    let grp1 = ast1.objects.iter().find_map(|o| match o {
+        diagrammer_core::ast::GraphObject::Group(g) if g.name == "Cluster" => Some(g),
+        _ => None,
+    }).expect("Cluster missing in ast1");
+    let grp2 = ast2.objects.iter().find_map(|o| match o {
+        diagrammer_core::ast::GraphObject::Group(g) if g.name == "Cluster" => Some(g),
+        _ => None,
+    }).expect("Cluster missing in ast2");
+    assert_eq!(grp1.layout, grp2.layout, "Group-scoped layout config & constraints must roundtrip losslessly");
+}
+
+#[test]
 fn test_roundtrip_across_all_fixtures() {
     let inputs_dir = Path::new("../../tests/test_inputs");
     if !inputs_dir.exists() {

@@ -368,6 +368,8 @@ pub struct GraphGroup {
     pub visualizer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub debug: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layout: Option<LayoutConfig>,
     #[serde(skip)]
     pub chain_terminals: Vec<String>,
     #[serde(skip)]
@@ -393,6 +395,7 @@ impl GraphGroup {
             textcolor: None,
             visualizer: None,
             debug: None,
+            layout: None,
             chain_terminals: Vec::new(),
             is_scoped: false,
         }
@@ -503,6 +506,62 @@ impl ThemeConfig {
     }
 }
 
+/// Flow-axis relative ordering operator (`before` / `after`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OrderRelation {
+    Before,
+    After,
+}
+
+/// Screen-absolute compass wall anchor in final rendered space (`north`/`south`/`east`/`west`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CompassWall {
+    North,
+    South,
+    East,
+    West,
+}
+
+impl CompassWall {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            CompassWall::North => "north",
+            CompassWall::South => "south",
+            CompassWall::East => "east",
+            CompassWall::West => "west",
+        }
+    }
+}
+
+/// Declarative spatial layout constraint scoped to the active container (root canvas or group)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LayoutConstraint {
+    /// Relative flow-axis ordering (`A, B before C, D` or `A after B`)
+    Order {
+        lhs: Vec<String>,
+        relation: OrderRelation,
+        rhs: Vec<String>,
+    },
+    /// Pin targets to the leading extreme of the flow axis (`first a, b`)
+    First { targets: Vec<String> },
+    /// Pin targets to the terminal extreme of the flow axis (`last a, b`)
+    Last { targets: Vec<String> },
+    /// Place targets on the same flow-axis tier/rank (`align a, b, c`)
+    Align { targets: Vec<String> },
+    /// Glue targets directly adjacent on the same tier in exact written order (`adjacent a, b, c`)
+    Adjacent { targets: Vec<String> },
+    /// Soft proximity clustering hint (`together a, b, c`)
+    Together { targets: Vec<String> },
+    /// Anchor targets to a rendered bounding wall (`north`/`south`/`east`/`west`)
+    Wall {
+        wall: CompassWall,
+        targets: Vec<String>,
+    },
+}
+
 /// Layout configuration block in Diagrammer DSL (`layout { ... }`)
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LayoutConfig {
@@ -522,6 +581,8 @@ pub struct LayoutConfig {
     pub margin: Option<String>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub properties: HashMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub constraints: Vec<LayoutConstraint>,
 }
 
 impl LayoutConfig {

@@ -192,12 +192,33 @@ impl DiagrammerGenerator {
         }
 
         // 10. Canvas objects (Groups, Vertices, Edges)
+        let mut vertex_to_group: HashMap<String, (String, usize)> = HashMap::new();
+        for (top_idx, obj) in canvas.objects.iter().enumerate() {
+            Self::collect_vertex_group_owners(std::slice::from_ref(obj), None, top_idx, &mut vertex_to_group);
+        }
+        // Reconstruct group parent for edges that lost `#[serde(skip)] parent` across JSON roundtrip:
+        // edges declared inside a group are pushed to `canvas.objects` BEFORE their enclosing group closes.
+        let mut inferred_edge_parents: HashMap<String, String> = HashMap::new();
+        for (edge_idx, obj) in canvas.objects.iter().enumerate() {
+            if let GraphObject::Edge { edge } = obj {
+                if edge.parent.is_none() {
+                    if let (Some((gl, gl_top_idx)), Some((gr, _))) =
+                        (vertex_to_group.get(&edge.left), vertex_to_group.get(&edge.right))
+                    {
+                        if gl == gr && edge_idx < *gl_top_idx {
+                            inferred_edge_parents.insert(Self::edge_id(edge), gl.clone());
+                        }
+                    }
+                }
+            }
+        }
         let all_edges = canvas.get_edges();
         let mut handled_edges = HashSet::new();
         Self::format_objects(
             &canvas.objects,
             &canvas.root_vertices,
             &all_edges,
+            &inferred_edge_parents,
             None,
             None,
             &canvas.defaults,
@@ -209,6 +230,51 @@ impl DiagrammerGenerator {
         );
 
         out
+    }
+
+    fn collect_vertex_group_owners(
+        objects: &[GraphObject],
+        enclosing_group: Option<&str>,
+        top_level_idx: usize,
+        out: &mut HashMap<String, (String, usize)>,
+    ) {
+        for obj in objects {
+            match obj {
+                GraphObject::Group(grp) => {
+                    let next_owner = if !grp.is_inner_graph && !grp.name.is_empty() {
+                        Some(grp.name.as_str())
+                    } else {
+                        enclosing_group
+                    };
+                    Self::collect_vertex_group_owners(&grp.objects, next_owner, top_level_idx, out);
+                }
+                GraphObject::Vertex(v) => {
+                    if let Some(owner) = enclosing_group {
+                        out.entry(v.name.clone())
+                            .or_insert_with(|| (owner.to_string(), top_level_idx));
+                    }
+                }
+                GraphObject::VertexRef { vertex } => {
+                    if let Some(owner) = enclosing_group {
+                        out.entry(vertex.name.clone())
+                            .or_insert_with(|| (owner.to_string(), top_level_idx));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn effective_edge_parent<'a>(
+        edge: &'a EdgeRef,
+        inferred_edge_parents: &'a HashMap<String, String>,
+    ) -> Option<&'a str> {
+        if let Some(ref p) = edge.parent {
+            return Some(p.as_str());
+        }
+        inferred_edge_parents
+            .get(&Self::edge_id(edge))
+            .map(|s| s.as_str())
     }
 
     fn format_color(color: &str, color_to_var: &HashMap<String, String>) -> String {
@@ -226,6 +292,7 @@ impl DiagrammerGenerator {
         objects: &[GraphObject],
         root_vertices: &[GraphObject],
         all_edges: &[&EdgeRef],
+        vertex_to_group: &HashMap<String, String>,
         current_group: Option<&str>,
         active_scope: Option<&str>,
         defaults: &AllowedDefaults,
@@ -302,6 +369,7 @@ impl DiagrammerGenerator {
                             &grp.objects,
                             &grp.root_vertices,
                             all_edges,
+                            vertex_to_group,
                             Some(&grp.name),
                             active_scope,
                             defaults,
@@ -317,6 +385,7 @@ impl DiagrammerGenerator {
                         Self::format_group(
                             grp,
                             all_edges,
+                            vertex_to_group,
                             active_scope,
                             defaults,
                             default_shape,
@@ -493,7 +562,7 @@ impl DiagrammerGenerator {
                 GraphObject::Edge { edge } => {
                     let eid = Self::edge_id(edge);
                     if !handled_edges.contains(&eid) {
-                        if edge.parent.as_deref() == current_group {
+                        if Self::effective_edge_parent(edge, vertex_to_group) == current_group {
                             handled_edges.insert(eid);
                             out.push_str(&pad);
                             Self::format_edge(edge, defaults, color_to_var, out);
@@ -509,7 +578,7 @@ impl DiagrammerGenerator {
         if let Some(grp_name) = current_group {
             for edge in all_edges {
                 let eid = Self::edge_id(edge);
-                if !handled_edges.contains(&eid) && edge.parent.as_deref() == Some(grp_name) {
+                if !handled_edges.contains(&eid) && Self::effective_edge_parent(edge, vertex_to_group) == Some(grp_name) {
                     handled_edges.insert(eid);
                     out.push_str(&pad);
                     Self::format_edge(edge, defaults, color_to_var, out);
@@ -534,6 +603,7 @@ impl DiagrammerGenerator {
     fn format_group(
         grp: &GraphGroup,
         all_edges: &[&EdgeRef],
+        vertex_to_group: &HashMap<String, String>,
         parent_scope: Option<&str>,
         parent_defaults: &AllowedDefaults,
         parent_shape: Option<&str>,
@@ -568,6 +638,7 @@ impl DiagrammerGenerator {
                 &grp.objects,
                 &grp.root_vertices,
                 all_edges,
+                vertex_to_group,
                 Some(&grp.name),
                 parent_scope,
                 parent_defaults,
@@ -617,6 +688,7 @@ impl DiagrammerGenerator {
                 &grp.objects,
                 &grp.root_vertices,
                 all_edges,
+                vertex_to_group,
                 Some(&grp.name),
                 parent_scope,
                 parent_defaults,
@@ -736,6 +808,7 @@ impl DiagrammerGenerator {
             &grp.objects,
             &grp.root_vertices,
             all_edges,
+            vertex_to_group,
             Some(&grp.name),
             current_scope.as_deref(),
             &group_defaults,

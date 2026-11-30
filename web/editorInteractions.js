@@ -91,7 +91,7 @@ export function addLine(i) {
                 prependLine('theme {\n  background: #1e1e2e\n  vertex-color: #3b82f6\n  edge-color: #f59e0b\n}\n');
                 break;
             case 11:
-                prependLine('layout {\n  direction: lr\n  node-sep: 20\n  rank-sep: 40\n}\n');
+                prependLine('layout {\n  direction left-right\n  node-separation 20\n  rank-separation 40\n}\n');
                 break;
             case 12:
                 prependLine('include "theme.diag"\n');

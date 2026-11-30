@@ -360,6 +360,7 @@
                 <button type="button" class="visual-edit-btn" onclick="promptAddNode();return false;" title="Add a new node to the diagram">+ Node</button>
                 <button type="button" class="visual-edit-btn" onclick="promptAddEdge();return false;" title="Add a new directed edge between nodes">+ Edge</button>
                 <button type="button" class="visual-edit-btn" onclick="promptAddGroup();return false;" title="Add a new group container">+ Group</button>
+                <button type="button" class="visual-edit-btn" id="visual-edit-layout-btn" onclick="openRootLayoutInspector();return false;" title="Configure layout direction, spacing, and declarative hints">⚙ Layout</button>
               </div>
             </div>
             <div class="zoom-controls">
@@ -423,7 +424,7 @@
         el.appendChild(opt)
       })
     }
-    setVisualizer('ast_record')
+    setVisualizer('layered')
 
     const editor = ace.edit("diagrammer-code");
     editor.getSession().setMode("ace/mode/state");
@@ -1260,7 +1261,7 @@
 
     const params = new URLSearchParams(window.location.search);
     if (!params.has('do_not_load_initial_example')) {
-      const opt = document.querySelector('select#diagrammer-example>option[value="test_inputs/ast.txt"]');
+      const opt = document.querySelector('select#diagrammer-example>option[value="test_inputs/dynamic_shapes.txt"]');
       if (opt) opt.selected = true;
       exampleChanged();
     }

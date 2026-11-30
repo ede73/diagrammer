@@ -254,7 +254,7 @@ export async function saveNode(oldName, newName, updates = {}) {
     function mutateContainer(container) {
         if (!container) return;
 
-        // 1. Rename edges if renaming
+        // 1. Rename edges & layout constraint targets if renaming
         if (isRenaming && container._OBJECTS) {
             for (const obj of container._OBJECTS) {
                 if (obj.GraphEdge) {
@@ -262,6 +262,9 @@ export async function saveNode(oldName, newName, updates = {}) {
                     if (obj.GraphEdge.right === cleanOld) obj.GraphEdge.right = cleanNew;
                 }
             }
+        }
+        if (isRenaming && container.layout && Array.isArray(container.layout.constraints)) {
+            renameTargetInConstraints(container.layout.constraints, cleanOld, cleanNew);
         }
 
         // 2. Update vertices in _OBJECTS
@@ -385,6 +388,9 @@ export async function deleteNode(name) {
         if (!container) return;
         if (container._ROOTVERTICES) {
             container._ROOTVERTICES = container._ROOTVERTICES.filter(rv => !rv.GraphVertex || rv.GraphVertex.name !== name);
+        }
+        if (container.layout && Array.isArray(container.layout.constraints)) {
+            purgeTargetFromConstraints(container, name);
         }
         if (container._OBJECTS) {
             const res = [];
@@ -547,6 +553,449 @@ export async function addGroupWithNode(groupName, label, color, initialNodeName 
     if (!ast._OBJECTS) ast._OBJECTS = [];
     ast._OBJECTS.push(newGroup);
     await commitAst(ast);
+}
+
+// =============================================================================
+// Group-Aware Layout Hints AST Helpers & Mutations
+// =============================================================================
+
+function isRealGroup(obj) {
+    return Boolean(obj && obj.__PSEUDOTYPE === 'GraphGroup' && !obj.isInnerGraph && obj.name);
+}
+
+function getVertexNameFromObj(obj) {
+    if (!obj) return null;
+    if (obj.GraphVertex && obj.GraphVertex.name) return obj.GraphVertex.name;
+    if (obj.__PSEUDOTYPE === 'GraphVertex' && obj.name) return obj.name;
+    return null;
+}
+
+function collectGroupOwnedVertexNames(container, outSet) {
+    if (!container || !Array.isArray(container._OBJECTS)) return;
+    for (const obj of container._OBJECTS) {
+        if (!obj) continue;
+        if (obj.__PSEUDOTYPE === 'GraphGroup') {
+            if (obj.isInnerGraph) {
+                collectGroupOwnedVertexNames(obj, outSet);
+            } else {
+                collectOwnedVerticesInsideGroup(obj, outSet);
+            }
+        }
+    }
+}
+
+function collectOwnedVerticesInsideGroup(groupObj, outSet) {
+    if (!groupObj || !Array.isArray(groupObj._OBJECTS)) return;
+    for (const obj of groupObj._OBJECTS) {
+        if (!obj) continue;
+        const vName = getVertexNameFromObj(obj);
+        if (vName) {
+            outSet.add(vName);
+        } else if (obj.__PSEUDOTYPE === 'GraphGroup') {
+            collectOwnedVerticesInsideGroup(obj, outSet);
+        }
+    }
+}
+
+export function getContainerDirectMembers(container) {
+    const nodes = [];
+    const groups = [];
+    const seenNodes = new Set();
+    const seenGroups = new Set();
+    const isRootCanvas = Boolean(container && container.__PSEUDOTYPE !== 'GraphGroup');
+
+    // Compute vertices owned by descendant real groups so they never leak into an ancestor scope
+    const descendantGroupNodes = new Set();
+    collectGroupOwnedVertexNames(container, descendantGroupNodes);
+
+    function addNodeName(n) {
+        if (n && !seenNodes.has(n) && !descendantGroupNodes.has(n)) {
+            seenNodes.add(n);
+            nodes.push(n);
+        }
+    }
+
+    function scanInnerObjects(objs) {
+        if (!Array.isArray(objs)) return;
+        for (const obj of objs) {
+            if (!obj) continue;
+            const vName = getVertexNameFromObj(obj);
+            if (vName) {
+                addNodeName(vName);
+            } else if (obj.__PSEUDOTYPE === 'GraphGroup') {
+                if (obj.isInnerGraph) {
+                    scanInnerObjects(obj._OBJECTS);
+                } else if (obj.name && !seenGroups.has(obj.name)) {
+                    seenGroups.add(obj.name);
+                    groups.push(obj.name);
+                }
+            }
+        }
+    }
+
+    if (container) {
+        scanInnerObjects(container._OBJECTS);
+        // On Root canvas, _ROOTVERTICES holds implicitly created edge vertices too;
+        // filtering out descendantGroupNodes keeps only true root-level vertices.
+        if (isRootCanvas && Array.isArray(container._ROOTVERTICES)) {
+            for (const rv of container._ROOTVERTICES) {
+                addNodeName(getVertexNameFromObj(rv));
+            }
+        }
+    }
+
+    return {
+        nodes,
+        groups,
+        all: [...nodes, ...groups]
+    };
+}
+
+export function findAllGroups(ast) {
+    const result = [];
+    function scan(container, parentScopeType, parentGroupName) {
+        if (!container || !Array.isArray(container._OBJECTS)) return;
+        for (const obj of container._OBJECTS) {
+            if (isRealGroup(obj)) {
+                result.push({
+                    group: obj,
+                    name: obj.name,
+                    label: obj.label || obj.name,
+                    parentContainer: container,
+                    parentScopeType,
+                    parentGroupName
+                });
+                scan(obj, 'group', obj.name);
+            }
+        }
+    }
+    scan(ast, 'root', null);
+    return result;
+}
+
+export function findGroupEntry(ast, groupName) {
+    return findAllGroups(ast).find(g => g.name === groupName) || null;
+}
+
+export function findOwningScopeForTarget(ast, targetId, targetKindHint = null) {
+    if (targetKindHint === 'group') {
+        const entry = findGroupEntry(ast, targetId);
+        if (entry) {
+            const members = getContainerDirectMembers(entry.parentContainer);
+            return {
+                container: entry.parentContainer,
+                scopeType: entry.parentScopeType,
+                scopeGroupName: entry.parentGroupName,
+                scopeLabel: entry.parentScopeType === 'root' ? 'Root' : `Group: ${entry.parentGroupName}`,
+                targetKind: 'group',
+                directMembers: members.all,
+                siblings: members.all.filter(m => m !== targetId)
+            };
+        }
+    }
+
+    // Check Root direct members first, then recurse into real child groups
+    function searchContainer(container, scopeType, scopeGroupName) {
+        const members = getContainerDirectMembers(container);
+        if (members.nodes.includes(targetId) || members.groups.includes(targetId)) {
+            return {
+                container,
+                scopeType,
+                scopeGroupName,
+                scopeLabel: scopeType === 'root' ? 'Root' : `Group: ${scopeGroupName}`,
+                targetKind: members.groups.includes(targetId) ? 'group' : 'node',
+                directMembers: members.all,
+                siblings: members.all.filter(m => m !== targetId)
+            };
+        }
+        if (Array.isArray(container._OBJECTS)) {
+            for (const obj of container._OBJECTS) {
+                if (isRealGroup(obj)) {
+                    const found = searchContainer(obj, 'group', obj.name);
+                    if (found) return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    const found = searchContainer(ast, 'root', null);
+    if (found) return found;
+
+    // Fallback to root if vertex is only referenced via edges
+    const rootMembers = getContainerDirectMembers(ast);
+    return {
+        container: ast,
+        scopeType: 'root',
+        scopeGroupName: null,
+        scopeLabel: 'Root',
+        targetKind: 'node',
+        directMembers: rootMembers.all,
+        siblings: rootMembers.all.filter(m => m !== targetId)
+    };
+}
+
+function resolveScopeContainer(ast, scopeType, scopeGroupName) {
+    if (scopeType === 'root' || !scopeGroupName) return ast;
+    const entry = findGroupEntry(ast, scopeGroupName);
+    return entry ? entry.group : null;
+}
+
+function ensureLayoutConfig(container) {
+    if (!container.layout || typeof container.layout !== 'object') {
+        container.layout = {};
+    }
+    if (!Array.isArray(container.layout.constraints)) {
+        container.layout.constraints = [];
+    }
+    return container.layout;
+}
+
+function pruneEmptyLayout(container) {
+    if (!container || !container.layout) return;
+    const l = container.layout;
+    const hasScalar = Boolean(
+        l.engine || l.direction || l.padding || l.nodesep || l.ranksep || l.edgesize || l.margin
+    );
+    const hasProps = l.properties && Object.keys(l.properties).length > 0;
+    const hasConstraints = Array.isArray(l.constraints) && l.constraints.length > 0;
+    if (!hasScalar && !hasProps && !hasConstraints) {
+        delete container.layout;
+    }
+}
+
+function renameTargetInConstraints(constraints, oldName, newName) {
+    for (const c of constraints) {
+        if (Array.isArray(c.targets)) {
+            c.targets = c.targets.map(t => (t === oldName ? newName : t));
+        }
+        if (Array.isArray(c.lhs)) {
+            c.lhs = c.lhs.map(t => (t === oldName ? newName : t));
+        }
+        if (Array.isArray(c.rhs)) {
+            c.rhs = c.rhs.map(t => (t === oldName ? newName : t));
+        }
+    }
+}
+
+function purgeTargetFromConstraints(container, name) {
+    if (!container.layout || !Array.isArray(container.layout.constraints)) return;
+    const cleaned = [];
+    for (const c of container.layout.constraints) {
+        if (c.kind === 'order') {
+            const lhs = (c.lhs || []).filter(t => t !== name);
+            const rhs = (c.rhs || []).filter(t => t !== name);
+            if (lhs.length > 0 && rhs.length > 0) {
+                cleaned.push({ ...c, lhs, rhs });
+            }
+        } else if (Array.isArray(c.targets)) {
+            const targets = c.targets.filter(t => t !== name);
+            const minLen = (c.kind === 'align' || c.kind === 'adjacent' || c.kind === 'together') ? 2 : 1;
+            if (targets.length >= minLen) {
+                cleaned.push({ ...c, targets });
+            }
+        }
+    }
+    container.layout.constraints = cleaned;
+    pruneEmptyLayout(container);
+}
+
+export function formatLayoutConstraint(c) {
+    if (!c || !c.kind) return '';
+    switch (c.kind) {
+        case 'order':
+            return `${(c.lhs || []).join(', ')} ${c.relation || 'before'} ${(c.rhs || []).join(', ')}`;
+        case 'first':
+            return `first ${(c.targets || []).join(', ')}`;
+        case 'last':
+            return `last ${(c.targets || []).join(', ')}`;
+        case 'align':
+            return `align ${(c.targets || []).join(', ')}`;
+        case 'adjacent':
+            return `adjacent ${(c.targets || []).join(', ')}`;
+        case 'together':
+            return `together ${(c.targets || []).join(', ')}`;
+        case 'wall':
+            return `${c.wall || 'north'} ${(c.targets || []).join(', ')}`;
+        default:
+            return c.kind;
+    }
+}
+
+function constraintMentionsTarget(c, targetId) {
+    if (!c) return false;
+    if (Array.isArray(c.targets) && c.targets.includes(targetId)) return true;
+    if (Array.isArray(c.lhs) && c.lhs.includes(targetId)) return true;
+    if (Array.isArray(c.rhs) && c.rhs.includes(targetId)) return true;
+    return false;
+}
+
+function isUnaryPinMatch(c, pinKey) {
+    if (!c) return false;
+    if (pinKey === 'first' || pinKey === 'last') return c.kind === pinKey;
+    return c.kind === 'wall' && c.wall === pinKey;
+}
+
+function hasUnaryPin(container, targetId, pinKey) {
+    const list = (container && container.layout && Array.isArray(container.layout.constraints))
+        ? container.layout.constraints
+        : [];
+    return list.some(c => isUnaryPinMatch(c, pinKey) && Array.isArray(c.targets) && c.targets.includes(targetId));
+}
+
+function removeUnaryPinFromList(constraints, targetId, pinKey) {
+    const out = [];
+    for (const c of constraints) {
+        if (isUnaryPinMatch(c, pinKey) && Array.isArray(c.targets) && c.targets.includes(targetId)) {
+            const rem = c.targets.filter(t => t !== targetId);
+            if (rem.length > 0) {
+                out.push({ ...c, targets: rem });
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    return out;
+}
+
+const OPPOSITE_PIN = {
+    first: 'last',
+    last: 'first',
+    north: 'south',
+    south: 'north',
+    east: 'west',
+    west: 'east'
+};
+
+export async function toggleLayoutPin(scopeType, scopeGroupName, targetId, pinKey) {
+    const ast = await getCurrentAst();
+    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
+    if (!container) return false;
+
+    const layout = ensureLayoutConfig(container);
+    const alreadyActive = hasUnaryPin(container, targetId, pinKey);
+
+    if (alreadyActive) {
+        layout.constraints = removeUnaryPinFromList(layout.constraints, targetId, pinKey);
+    } else {
+        const opp = OPPOSITE_PIN[pinKey];
+        if (opp) {
+            layout.constraints = removeUnaryPinFromList(layout.constraints, targetId, opp);
+        }
+        if (pinKey === 'first' || pinKey === 'last') {
+            layout.constraints.push({ kind: pinKey, targets: [targetId] });
+        } else {
+            layout.constraints.push({ kind: 'wall', wall: pinKey, targets: [targetId] });
+        }
+    }
+
+    pruneEmptyLayout(container);
+    await commitAst(ast);
+    return true;
+}
+
+export async function addLayoutConstraint(scopeType, scopeGroupName, relation, primaryTarget, secondaryTarget = null) {
+    if (!primaryTarget) return false;
+    const ast = await getCurrentAst();
+    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
+    if (!container) return false;
+
+    const layout = ensureLayoutConfig(container);
+    let newConstraint = null;
+
+    if (relation === 'before' || relation === 'after') {
+        if (!secondaryTarget || secondaryTarget === primaryTarget) {
+            showToast('Pick two distinct targets in the same scope', true);
+            return false;
+        }
+        newConstraint = { kind: 'order', lhs: [primaryTarget], relation, rhs: [secondaryTarget] };
+    } else if (relation === 'align' || relation === 'adjacent' || relation === 'together') {
+        if (!secondaryTarget || secondaryTarget === primaryTarget) {
+            showToast('Pick two distinct targets in the same scope', true);
+            return false;
+        }
+        newConstraint = { kind: relation, targets: [primaryTarget, secondaryTarget] };
+    } else if (relation === 'first' || relation === 'last') {
+        const opp = OPPOSITE_PIN[relation];
+        if (opp) layout.constraints = removeUnaryPinFromList(layout.constraints, primaryTarget, opp);
+        newConstraint = { kind: relation, targets: [primaryTarget] };
+    } else if (relation === 'north' || relation === 'south' || relation === 'east' || relation === 'west') {
+        const opp = OPPOSITE_PIN[relation];
+        if (opp) layout.constraints = removeUnaryPinFromList(layout.constraints, primaryTarget, opp);
+        newConstraint = { kind: 'wall', wall: relation, targets: [primaryTarget] };
+    } else {
+        return false;
+    }
+
+    const newSig = JSON.stringify(newConstraint);
+    if (!layout.constraints.some(c => JSON.stringify(c) === newSig)) {
+        layout.constraints.push(newConstraint);
+    }
+
+    await commitAst(ast);
+    return true;
+}
+
+export async function removeLayoutConstraint(scopeType, scopeGroupName, constraintIndex) {
+    const ast = await getCurrentAst();
+    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
+    if (!container || !container.layout || !Array.isArray(container.layout.constraints)) return false;
+
+    if (constraintIndex >= 0 && constraintIndex < container.layout.constraints.length) {
+        container.layout.constraints.splice(constraintIndex, 1);
+    }
+    pruneEmptyLayout(container);
+    await commitAst(ast);
+    return true;
+}
+
+export async function updateContainerLayoutSettings(scopeType, scopeGroupName, settings = {}) {
+    const ast = await getCurrentAst();
+    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
+    if (!container) return false;
+
+    const layout = ensureLayoutConfig(container);
+
+    if (settings.direction !== undefined) {
+        const dirVal = String(settings.direction || '').trim();
+        if (dirVal) {
+            layout.direction = dirVal;
+            if (scopeType === 'root') ast.direction = dirVal;
+        } else {
+            delete layout.direction;
+            if (scopeType === 'root') delete ast.direction;
+        }
+    }
+    if (settings.ranksep !== undefined) {
+        const val = String(settings.ranksep || '').trim();
+        if (val) {
+            const num = Number(val);
+            if (!Number.isFinite(num) || num < 0) {
+                showToast('rank-separation must be a non-negative number', true);
+                return false;
+            }
+            layout.ranksep = val;
+        } else {
+            delete layout.ranksep;
+        }
+    }
+    if (settings.nodesep !== undefined) {
+        const val = String(settings.nodesep || '').trim();
+        if (val) {
+            const num = Number(val);
+            if (!Number.isFinite(num) || num < 0) {
+                showToast('node-separation must be a non-negative number', true);
+                return false;
+            }
+            layout.nodesep = val;
+        } else {
+            delete layout.nodesep;
+        }
+    }
+
+    pruneEmptyLayout(container);
+    await commitAst(ast);
+    return true;
 }
 
 // =============================================================================
@@ -716,10 +1165,33 @@ function handleGraphClick(e) {
         }
     }
 
+    // Check if clicked a group container
+    const groupEl = e.target.closest('.dl-group, [data-group-name], g.cluster');
+    if (groupEl) {
+        e.stopPropagation();
+        const groupName = extractGroupName(groupEl);
+        if (groupName) {
+            selectGroup(groupName, groupEl);
+            return;
+        }
+    }
+
     // Clicked background -> clear selection
     if (e.target === graphContainer || (e.target.tagName && e.target.tagName.toLowerCase() === 'svg') || e.target.classList.contains('graph-viewport')) {
         closeInspector();
     }
+}
+
+function extractGroupName(el) {
+    if (!el) return null;
+    if (el.dataset && el.dataset.groupName) return el.dataset.groupName;
+    if (el.id && el.id.startsWith('group-')) return el.id.slice('group-'.length);
+    const title = el.querySelector('title');
+    if (title && title.textContent) {
+        const raw = title.textContent.trim();
+        return raw.startsWith('cluster_') ? raw.slice('cluster_'.length) : raw;
+    }
+    return null;
 }
 
 function extractNodeName(el) {
@@ -824,9 +1296,19 @@ async function selectEdge(left, right, element, target = null) {
     showEdgeInspector(e, edgeTarget);
 }
 
+async function selectGroup(groupName, element) {
+    clearHighlights();
+    selectedElement = { type: 'group', id: groupName, element };
+    if (element) {
+        element.classList.add('visual-selected-group');
+    }
+    await showGroupInspector(groupName);
+}
+
 function clearHighlights() {
     document.querySelectorAll('.visual-selected-node').forEach(el => el.classList.remove('visual-selected-node'));
     document.querySelectorAll('.visual-selected-edge').forEach(el => el.classList.remove('visual-selected-edge'));
+    document.querySelectorAll('.visual-selected-group').forEach(el => el.classList.remove('visual-selected-group'));
     selectedElement = null;
 }
 
@@ -900,6 +1382,7 @@ async function showNodeInspector(vertex, otherNodes) {
                 <button type="button" class="inspector-btn inspector-btn-save" id="inspector-node-save-btn">Save Changes</button>
                 <button type="button" class="inspector-btn inspector-btn-danger" id="inspector-node-del-btn">Delete Node</button>
             </div>
+            <div class="inspector-layout-section" id="inspector-node-layout-section"></div>
             <div class="inspector-field" style="margin-top: 4px;">
                 <label id="inspector-edges-count-label"></label>
                 <div class="inspector-edge-list" id="inspector-edge-list"></div>
@@ -1080,6 +1563,7 @@ async function showNodeInspector(vertex, otherNodes) {
                 if (idx !== -1) otherNodes.splice(idx, 1);
                 otherNodes.push(oldName);
                 checkNameValidity();
+                await refreshNodeLayoutSection();
                 showToast(`Renamed node '${oldName}' to '${vertex.name}'`);
             }
         }
@@ -1087,7 +1571,8 @@ async function showNodeInspector(vertex, otherNodes) {
 
     saveBtn.onclick = async () => {
         const newName = nameInput.value.trim();
-        if (newName && newName !== vertex.name) {
+        const didRename = Boolean(newName && newName !== vertex.name);
+        if (didRename) {
             if (!checkNameValidity()) {
                 const res = validateNodeId(nameInput.value, vertex.name, otherNodes);
                 showToast(res.error, true);
@@ -1100,7 +1585,7 @@ async function showNodeInspector(vertex, otherNodes) {
             shape: shapeSelect.value || undefined
         });
         if (success) {
-            if (newName && newName !== vertex.name) {
+            if (didRename) {
                 const oldName = vertex.name;
                 vertex.name = newName;
                 const idx = otherNodes.indexOf(newName);
@@ -1110,6 +1595,7 @@ async function showNodeInspector(vertex, otherNodes) {
             const titleEl = bar.querySelector('.inspector-title');
             if (titleEl) titleEl.textContent = vertex.name;
             checkNameValidity();
+            if (didRename) await refreshNodeLayoutSection();
             showToast(`Updated node '${vertex.name}'`);
         }
     };
@@ -1134,6 +1620,527 @@ async function showNodeInspector(vertex, otherNodes) {
                 addEdge(vertex.name, targetSelect.value, typeSelect.value);
             }
         };
+    }
+
+    // Populate group-aware Layout Hints section for this node
+    async function refreshNodeLayoutSection(providedAst = null) {
+        const layoutSectionEl = document.getElementById('inspector-node-layout-section');
+        if (!layoutSectionEl) return;
+        const activeAst = providedAst || await getCurrentAst();
+        const scope = findOwningScopeForTarget(activeAst, vertex.name, 'node');
+        renderTargetLayoutSection(layoutSectionEl, {
+            scope,
+            targetId: vertex.name,
+            sectionTitle: 'Layout Hints',
+            onMutated: async () => {
+                const freshAst = await getCurrentAst();
+                const freshV = findVertex(freshAst, vertex.name) || { name: vertex.name };
+                const freshOthers = getAllNodeNames(freshAst).filter(n => n !== vertex.name);
+                await showNodeInspector(freshV, freshOthers);
+            }
+        });
+    }
+    await refreshNodeLayoutSection(ast);
+}
+
+function renderTargetLayoutSection(containerEl, { scope, targetId, sectionTitle, onMutated }) {
+    containerEl.innerHTML = '';
+
+    // Header + clickable Scope Pill
+    const headerRow = document.createElement('div');
+    headerRow.className = 'inspector-layout-header';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'inspector-layout-header-title';
+    titleSpan.textContent = sectionTitle || 'Layout Hints';
+
+    const scopeBtn = document.createElement('button');
+    scopeBtn.type = 'button';
+    scopeBtn.className = 'inspector-scope-pill';
+    scopeBtn.id = 'inspector-layout-scope-pill';
+    scopeBtn.textContent = `Scope: ${scope.scopeLabel}`;
+    scopeBtn.title = `Open ${scope.scopeLabel} container layout settings`;
+    scopeBtn.addEventListener('click', () => {
+        if (scope.scopeType === 'root') {
+            showRootLayoutInspector();
+        } else if (scope.scopeGroupName) {
+            showGroupInspector(scope.scopeGroupName);
+        }
+    });
+
+    headerRow.appendChild(titleSpan);
+    headerRow.appendChild(scopeBtn);
+    containerEl.appendChild(headerRow);
+
+    // 1-click Flow & Compass Wall Pin Grid
+    const pinGrid = document.createElement('div');
+    pinGrid.className = 'inspector-pin-grid';
+    const pins = [
+        { key: 'first', label: 'First', title: 'Pin to leading rank (first)' },
+        { key: 'last', label: 'Last', title: 'Pin to terminal rank (last)' },
+        { key: 'north', label: 'N', title: 'Anchor to North (top) wall' },
+        { key: 'south', label: 'S', title: 'Anchor to South (bottom) wall' },
+        { key: 'west', label: 'W', title: 'Anchor to West (left) wall' },
+        { key: 'east', label: 'E', title: 'Anchor to East (right) wall' }
+    ];
+    for (const pin of pins) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'inspector-pin-btn';
+        btn.dataset.layoutPin = pin.key;
+        btn.textContent = pin.label;
+        btn.title = pin.title;
+        if (hasUnaryPin(scope.container, targetId, pin.key)) {
+            btn.classList.add('is-active');
+        }
+        btn.addEventListener('click', async () => {
+            await toggleLayoutPin(scope.scopeType, scope.scopeGroupName, targetId, pin.key);
+            if (onMutated) await onMutated();
+        });
+        pinGrid.appendChild(btn);
+    }
+    containerEl.appendChild(pinGrid);
+
+    // Active constraints mentioning this target in owning scope
+    const allConstraints = (scope.container && scope.container.layout && Array.isArray(scope.container.layout.constraints))
+        ? scope.container.layout.constraints
+        : [];
+    const matchingEntries = [];
+    allConstraints.forEach((c, idx) => {
+        if (constraintMentionsTarget(c, targetId)) {
+            matchingEntries.push({ c, idx });
+        }
+    });
+
+    const listEl = document.createElement('div');
+    listEl.className = 'inspector-edge-list';
+    listEl.id = 'inspector-target-constraints-list';
+    if (matchingEntries.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'inspector-empty-edges';
+        empty.textContent = `No hints in ${scope.scopeLabel} yet`;
+        listEl.appendChild(empty);
+    } else {
+        for (const { c, idx } of matchingEntries) {
+            const item = document.createElement('div');
+            item.className = 'inspector-edge-item';
+            const textSpan = document.createElement('span');
+            textSpan.textContent = formatLayoutConstraint(c);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'inspector-edge-del-btn';
+            delBtn.title = 'Remove layout hint';
+            delBtn.textContent = '\u00d7';
+            delBtn.addEventListener('click', async () => {
+                await removeLayoutConstraint(scope.scopeType, scope.scopeGroupName, idx);
+                if (onMutated) await onMutated();
+            });
+            item.appendChild(textSpan);
+            item.appendChild(delBtn);
+            listEl.appendChild(item);
+        }
+    }
+    containerEl.appendChild(listEl);
+
+    // Relative constraint adder strictly scoped to direct siblings in the owning container
+    if (scope.siblings.length > 0) {
+        const addRow = document.createElement('div');
+        addRow.className = 'inspector-layout-add-row';
+
+        const relSelect = document.createElement('select');
+        relSelect.id = 'inspector-layout-rel-select';
+        const relations = [
+            { val: 'before', label: 'before' },
+            { val: 'after', label: 'after' },
+            { val: 'align', label: 'align with' },
+            { val: 'adjacent', label: 'adjacent to' },
+            { val: 'together', label: 'together with' }
+        ];
+        for (const r of relations) {
+            const opt = document.createElement('option');
+            opt.value = r.val;
+            opt.textContent = r.label;
+            relSelect.appendChild(opt);
+        }
+
+        const sibSelect = document.createElement('select');
+        sibSelect.id = 'inspector-layout-sibling-select';
+        for (const sib of scope.siblings) {
+            const opt = document.createElement('option');
+            opt.value = sib;
+            opt.textContent = sib;
+            sibSelect.appendChild(opt);
+        }
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'inspector-btn inspector-btn-connect';
+        addBtn.id = 'inspector-layout-add-hint-btn';
+        addBtn.textContent = '+ Hint';
+        addBtn.addEventListener('click', async () => {
+            const ok = await addLayoutConstraint(
+                scope.scopeType,
+                scope.scopeGroupName,
+                relSelect.value,
+                targetId,
+                sibSelect.value
+            );
+            if (ok && onMutated) await onMutated();
+        });
+
+        addRow.appendChild(relSelect);
+        addRow.appendChild(sibSelect);
+        addRow.appendChild(addBtn);
+        containerEl.appendChild(addRow);
+    }
+}
+
+function renderContainerLayoutSection(containerEl, { container, scopeType, scopeGroupName, sectionTitle, onMutated }) {
+    containerEl.innerHTML = '';
+
+    const members = getContainerDirectMembers(container);
+    const layout = container && container.layout ? container.layout : {};
+    const constraints = Array.isArray(layout.constraints) ? layout.constraints : [];
+
+    // Header
+    const headerRow = document.createElement('div');
+    headerRow.className = 'inspector-layout-header';
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'inspector-layout-header-title';
+    titleSpan.textContent = sectionTitle;
+    const countSpan = document.createElement('span');
+    countSpan.style.fontSize = '10px';
+    countSpan.style.color = 'var(--text-muted, #94a3b8)';
+    countSpan.textContent = `${members.all.length} direct member${members.all.length === 1 ? '' : 's'}`;
+    headerRow.appendChild(titleSpan);
+    headerRow.appendChild(countSpan);
+    containerEl.appendChild(headerRow);
+
+    // Direction dropdown
+    const dirField = document.createElement('div');
+    dirField.className = 'inspector-field';
+    const dirLabel = document.createElement('label');
+    dirLabel.textContent = 'Flow Direction:';
+    const dirSelect = document.createElement('select');
+    dirSelect.id = 'inspector-container-direction';
+    const currentDir = (layout.direction || (scopeType === 'root' ? container.direction : '') || '').toLowerCase();
+    const dirOptions = [
+        { val: '', label: scopeType === 'root' ? '(default top-down)' : '(inherit)' },
+        { val: 'top-down', label: 'top-down (td)' },
+        { val: 'left-right', label: 'left-right (lr)' }
+    ];
+    let normalizedCurrent = '';
+    if (currentDir === 'lr' || currentDir === 'left-right' || currentDir === 'landscape' || currentDir === 'horizontal') {
+        normalizedCurrent = 'left-right';
+    } else if (currentDir === 'td' || currentDir === 'top-down' || currentDir === 'portrait' || currentDir === 'vertical') {
+        normalizedCurrent = 'top-down';
+    }
+    for (const d of dirOptions) {
+        const opt = document.createElement('option');
+        opt.value = d.val;
+        opt.textContent = d.label;
+        if (normalizedCurrent === d.val) opt.selected = true;
+        dirSelect.appendChild(opt);
+    }
+    dirField.appendChild(dirLabel);
+    dirField.appendChild(dirSelect);
+    containerEl.appendChild(dirField);
+
+    // Spacing grid: rank-separation & node-separation
+    const spacingGrid = document.createElement('div');
+    spacingGrid.className = 'inspector-layout-settings-grid';
+
+    const rankField = document.createElement('div');
+    rankField.className = 'inspector-field';
+    const rankLabel = document.createElement('label');
+    rankLabel.textContent = 'rank-separation:';
+    const rankInput = document.createElement('input');
+    rankInput.type = 'number';
+    rankInput.min = '0';
+    rankInput.step = '5';
+    rankInput.id = 'inspector-container-ranksep';
+    rankInput.placeholder = 'e.g. 60';
+    rankInput.value = layout.ranksep || '';
+    rankField.appendChild(rankLabel);
+    rankField.appendChild(rankInput);
+
+    const nodeField = document.createElement('div');
+    nodeField.className = 'inspector-field';
+    const nodeLabel = document.createElement('label');
+    nodeLabel.textContent = 'node-separation:';
+    const nodeInput = document.createElement('input');
+    nodeInput.type = 'number';
+    nodeInput.min = '0';
+    nodeInput.step = '5';
+    nodeInput.id = 'inspector-container-nodesep';
+    nodeInput.placeholder = 'e.g. 40';
+    nodeInput.value = layout.nodesep || '';
+    nodeField.appendChild(nodeLabel);
+    nodeField.appendChild(nodeInput);
+
+    spacingGrid.appendChild(rankField);
+    spacingGrid.appendChild(nodeField);
+    containerEl.appendChild(spacingGrid);
+
+    // Apply settings button
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'inspector-btn inspector-btn-save';
+    applyBtn.id = 'inspector-container-layout-apply-btn';
+    applyBtn.textContent = 'Apply Layout Settings';
+    applyBtn.addEventListener('click', async () => {
+        await updateContainerLayoutSettings(scopeType, scopeGroupName, {
+            direction: dirSelect.value,
+            ranksep: rankInput.value,
+            nodesep: nodeInput.value
+        });
+        if (onMutated) await onMutated();
+    });
+    containerEl.appendChild(applyBtn);
+
+    // Active constraints list in this container
+    const listLabel = document.createElement('label');
+    listLabel.style.fontSize = '11px';
+    listLabel.style.color = 'var(--text-secondary)';
+    listLabel.style.fontWeight = '500';
+    listLabel.textContent = `Scoped Hints (${constraints.length}):`;
+    containerEl.appendChild(listLabel);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'inspector-edge-list';
+    listEl.id = 'inspector-container-constraints-list';
+    if (constraints.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'inspector-empty-edges';
+        empty.textContent = 'No layout hints declared in this scope';
+        listEl.appendChild(empty);
+    } else {
+        constraints.forEach((c, idx) => {
+            const item = document.createElement('div');
+            item.className = 'inspector-edge-item';
+            const textSpan = document.createElement('span');
+            textSpan.textContent = formatLayoutConstraint(c);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'inspector-edge-del-btn';
+            delBtn.title = 'Remove layout hint';
+            delBtn.textContent = '\u00d7';
+            delBtn.addEventListener('click', async () => {
+                await removeLayoutConstraint(scopeType, scopeGroupName, idx);
+                if (onMutated) await onMutated();
+            });
+            item.appendChild(textSpan);
+            item.appendChild(delBtn);
+            listEl.appendChild(item);
+        });
+    }
+    containerEl.appendChild(listEl);
+
+    // Add hint builder strictly restricted to direct members of this container
+    if (members.all.length > 0) {
+        const addBox = document.createElement('div');
+        addBox.className = 'inspector-field';
+        const addLbl = document.createElement('label');
+        addLbl.textContent = 'Add Scoped Hint:';
+        addBox.appendChild(addLbl);
+
+        const row1 = document.createElement('div');
+        row1.className = 'inspector-layout-add-row';
+
+        const kindSelect = document.createElement('select');
+        kindSelect.id = 'inspector-container-hint-kind';
+        const kindOptions = [
+            { val: 'before', label: 'before (A before B)', binary: true },
+            { val: 'after', label: 'after (A after B)', binary: true },
+            { val: 'align', label: 'align (A, B)', binary: true },
+            { val: 'adjacent', label: 'adjacent (A, B)', binary: true },
+            { val: 'together', label: 'together (A, B)', binary: true },
+            { val: 'first', label: 'first (A)', binary: false },
+            { val: 'last', label: 'last (A)', binary: false },
+            { val: 'north', label: 'north / top (A)', binary: false },
+            { val: 'south', label: 'south / bottom (A)', binary: false },
+            { val: 'west', label: 'west / left (A)', binary: false },
+            { val: 'east', label: 'east / right (A)', binary: false }
+        ];
+        for (const k of kindOptions) {
+            const opt = document.createElement('option');
+            opt.value = k.val;
+            opt.textContent = k.label;
+            kindSelect.appendChild(opt);
+        }
+        row1.appendChild(kindSelect);
+        addBox.appendChild(row1);
+
+        const row2 = document.createElement('div');
+        row2.className = 'inspector-layout-add-row';
+
+        const primarySelect = document.createElement('select');
+        primarySelect.id = 'inspector-container-hint-primary';
+        const secondarySelect = document.createElement('select');
+        secondarySelect.id = 'inspector-container-hint-secondary';
+
+        for (const m of members.all) {
+            const opt1 = document.createElement('option');
+            opt1.value = m;
+            opt1.textContent = members.groups.includes(m) ? `[Group] ${m}` : m;
+            primarySelect.appendChild(opt1);
+
+            const opt2 = document.createElement('option');
+            opt2.value = m;
+            opt2.textContent = members.groups.includes(m) ? `[Group] ${m}` : m;
+            secondarySelect.appendChild(opt2);
+        }
+        if (members.all.length >= 2) {
+            secondarySelect.selectedIndex = 1;
+        }
+
+        function syncSecondaryVisibility() {
+            const chosen = kindOptions.find(k => k.val === kindSelect.value);
+            const isBinary = chosen ? chosen.binary : false;
+            secondarySelect.style.display = isBinary ? '' : 'none';
+        }
+        kindSelect.addEventListener('change', syncSecondaryVisibility);
+        syncSecondaryVisibility();
+
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'inspector-btn inspector-btn-connect';
+        addBtn.id = 'inspector-container-hint-add-btn';
+        addBtn.textContent = '+ Add';
+        addBtn.addEventListener('click', async () => {
+            const chosen = kindOptions.find(k => k.val === kindSelect.value);
+            const isBinary = chosen ? chosen.binary : false;
+            const ok = await addLayoutConstraint(
+                scopeType,
+                scopeGroupName,
+                kindSelect.value,
+                primarySelect.value,
+                isBinary ? secondarySelect.value : null
+            );
+            if (ok && onMutated) await onMutated();
+        });
+
+        row2.appendChild(primarySelect);
+        row2.appendChild(secondarySelect);
+        row2.appendChild(addBtn);
+        addBox.appendChild(row2);
+        containerEl.appendChild(addBox);
+    }
+}
+
+export async function showGroupInspector(groupName) {
+    const ast = await getCurrentAst();
+    const entry = findGroupEntry(ast, groupName);
+    if (!entry) {
+        showToast(`Group '${groupName}' not found`, true);
+        return;
+    }
+
+    const bar = ensureInspectorBar();
+    bar.classList.remove('is-hidden');
+
+    bar.innerHTML = `
+        <div class="inspector-header">
+            <span class="inspector-badge" style="background:#8b5cf6;color:#fff;">Group</span>
+            <span class="inspector-title" id="inspector-group-title"></span>
+            <button type="button" class="inspector-close-btn" id="inspector-group-close-btn">&times;</button>
+        </div>
+        <div class="inspector-body">
+            <div class="inspector-layout-section" style="border-top:none;padding-top:0;margin-top:0;" id="inspector-group-parent-layout"></div>
+            <div class="inspector-layout-section" id="inspector-group-internal-layout"></div>
+        </div>
+    `;
+
+    const titleEl = document.getElementById('inspector-group-title');
+    const closeBtn = document.getElementById('inspector-group-close-btn');
+    if (titleEl) {
+        titleEl.textContent = entry.label && entry.label !== entry.name
+            ? `${entry.name} (${entry.label})`
+            : entry.name;
+    }
+    if (closeBtn) closeBtn.addEventListener('click', () => closeInspector());
+
+    // 1. Group's own placement inside its parent container
+    const parentLayoutEl = document.getElementById('inspector-group-parent-layout');
+    if (parentLayoutEl) {
+        const parentScope = findOwningScopeForTarget(ast, entry.name, 'group');
+        renderTargetLayoutSection(parentLayoutEl, {
+            scope: parentScope,
+            targetId: entry.name,
+            sectionTitle: 'Placement in Parent Scope',
+            onMutated: async () => { await showGroupInspector(entry.name); }
+        });
+    }
+
+    // 2. Group's internal layout { ... } for direct children
+    const internalLayoutEl = document.getElementById('inspector-group-internal-layout');
+    if (internalLayoutEl) {
+        renderContainerLayoutSection(internalLayoutEl, {
+            container: entry.group,
+            scopeType: 'group',
+            scopeGroupName: entry.name,
+            sectionTitle: `Internal Layout (${entry.name})`,
+            onMutated: async () => { await showGroupInspector(entry.name); }
+        });
+    }
+}
+
+export async function showRootLayoutInspector() {
+    clearHighlights();
+    const ast = await getCurrentAst();
+    const groups = findAllGroups(ast);
+
+    const bar = ensureInspectorBar();
+    bar.classList.remove('is-hidden');
+
+    bar.innerHTML = `
+        <div class="inspector-header">
+            <span class="inspector-badge" style="background:#0284c7;color:#fff;">Layout</span>
+            <span class="inspector-title">Root Canvas</span>
+            <button type="button" class="inspector-close-btn" id="inspector-root-layout-close-btn">&times;</button>
+        </div>
+        <div class="inspector-body">
+            <div id="inspector-root-group-switcher" style="display:none;"></div>
+            <div class="inspector-layout-section" style="border-top:none;padding-top:0;margin-top:0;" id="inspector-root-layout-body"></div>
+        </div>
+    `;
+
+    const closeBtn = document.getElementById('inspector-root-layout-close-btn');
+    if (closeBtn) closeBtn.addEventListener('click', () => closeInspector());
+
+    const switcherEl = document.getElementById('inspector-root-group-switcher');
+    if (switcherEl && groups.length > 0) {
+        switcherEl.style.display = '';
+        const lbl = document.createElement('label');
+        lbl.style.fontSize = '11px';
+        lbl.style.color = 'var(--text-secondary)';
+        lbl.style.display = 'block';
+        lbl.style.marginBottom = '4px';
+        lbl.textContent = 'Group Scopes (click to edit group layout):';
+        const chips = document.createElement('div');
+        chips.className = 'inspector-group-chips';
+        for (const g of groups) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'inspector-group-chip';
+            chip.dataset.groupScopeChip = g.name;
+            chip.textContent = g.name;
+            chip.addEventListener('click', () => showGroupInspector(g.name));
+            chips.appendChild(chip);
+        }
+        switcherEl.appendChild(lbl);
+        switcherEl.appendChild(chips);
+    }
+
+    const bodyEl = document.getElementById('inspector-root-layout-body');
+    if (bodyEl) {
+        renderContainerLayoutSection(bodyEl, {
+            container: ast,
+            scopeType: 'root',
+            scopeGroupName: null,
+            sectionTitle: 'Root Layout Settings & Hints',
+            onMutated: async () => { await showRootLayoutInspector(); }
+        });
     }
 }
 
@@ -1522,6 +2529,8 @@ if (typeof window !== 'undefined') {
     window.promptAddNode = promptAddNode;
     window.promptAddEdge = promptAddEdge;
     window.promptAddGroup = promptAddGroup;
+    window.openRootLayoutInspector = showRootLayoutInspector;
+    window.openGroupLayoutInspector = showGroupInspector;
     window.showAddNodeDialog = showAddNodeDialog;
     window.showAddGroupDialog = showAddGroupDialog;
     window.startConnectMode = startConnectMode;

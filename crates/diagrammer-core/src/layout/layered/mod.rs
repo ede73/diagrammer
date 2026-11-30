@@ -2143,10 +2143,18 @@ impl LayeredGraph {
       text-anchor: middle;
       dominant-baseline: central;
     }}
+    .dl-group {{
+      cursor: pointer;
+    }}
+    .dl-group:hover .dl-group-box {{
+      stroke: #38bdf8;
+      stroke-width: 2.0;
+    }}
     .dl-group-box {{
       fill: rgba(30, 41, 59, 0.35);
       stroke-width: 1.5;
       stroke-dasharray: 5,4;
+      transition: stroke 0.15s ease, stroke-width 0.15s ease;
     }}
     .dl-group-label {{
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -2197,13 +2205,15 @@ impl LayeredGraph {
                 }
                 let stroke_c = grp.color.as_deref().unwrap_or("#64748b");
                 let label_c = grp.textcolor.as_deref().unwrap_or("#94a3b8");
+                let escaped_name = escape_xml(&grp.name);
                 svg.push_str(&format!(
-                    r##"    <g class="dl-group" id="group-{}">
+                    r##"    <g class="dl-group" id="group-{}" data-group-name="{}">
       <rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="8.0" ry="8.0" class="dl-group-box" stroke="{}" />
       <text x="{:.1}" y="{:.1}" class="dl-group-label" fill="{}">{}</text>
     </g>
 "##,
-                    escape_xml(&grp.name),
+                    escaped_name,
+                    escaped_name,
                     grp.x, grp.y, grp.width, grp.height, stroke_c,
                     grp.x + 12.0, grp.y + 16.0,
                     label_c, escape_xml(&grp.label)

@@ -1552,7 +1552,9 @@ svg|a:active {
     position: absolute;
     bottom: 12px;
     right: 12px;
-    width: 310px;
+    width: 325px;
+    max-height: calc(100% - 24px);
+    overflow-y: auto;
     background-color: var(--bg-surface-elevated, #181d28);
     border: 1px solid var(--border-color, #334155);
     border-radius: var(--radius-md, 8px);
@@ -1966,6 +1968,150 @@ svg|a:active {
     outline: none;
     box-shadow: 0 0 0 1px #f43f5e !important;
 }
+
+/* =============================================================================
+ * Group-Aware Visual Layout Editor Styles
+ * ============================================================================= */
+.visual-selected-group .dl-group-box,
+g.cluster.visual-selected-group polygon {
+    stroke: #a855f7 !important;
+    stroke-width: 2.5px !important;
+    filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.5));
+}
+
+.inspector-layout-section {
+    border-top: 1px solid var(--border-color, #334155);
+    padding-top: 8px;
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.inspector-layout-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.inspector-layout-header-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-secondary, #94a3b8);
+}
+
+.inspector-scope-pill {
+    background: rgba(139, 92, 246, 0.18);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    color: #c4b5fd;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.inspector-scope-pill:hover {
+    background: #8b5cf6;
+    color: #ffffff;
+}
+
+.inspector-pin-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+}
+
+.inspector-pin-btn {
+    background: var(--bg-input, #0f172a);
+    border: 1px solid var(--border-color, #334155);
+    color: var(--text-secondary, #cbd5e1);
+    border-radius: var(--radius-sm, 4px);
+    padding: 4px 2px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+}
+
+.inspector-pin-btn:hover {
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+.inspector-pin-btn.is-active {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #ffffff;
+    box-shadow: 0 0 8px rgba(37, 99, 235, 0.45);
+}
+
+.inspector-layout-settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.inspector-layout-settings-grid input[type="number"] {
+    background-color: var(--bg-input, #0f172a);
+    color: var(--text-primary, #f8fafc);
+    border: 1px solid var(--border-color, #334155);
+    border-radius: var(--radius-sm, 4px);
+    padding: 4px 6px;
+    font-size: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.inspector-layout-add-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.inspector-layout-add-row select {
+    flex: 1;
+    min-width: 0;
+    background-color: var(--bg-input, #0f172a);
+    color: var(--text-primary, #f8fafc);
+    border: 1px solid var(--border-color, #334155);
+    border-radius: var(--radius-sm, 4px);
+    padding: 3px 4px;
+    font-size: 11px;
+}
+
+.inspector-group-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.inspector-group-chip {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.inspector-group-chip:hover {
+    background: #0284c7;
+    color: #ffffff;
+}
+
 
 
 

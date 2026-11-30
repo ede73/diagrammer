@@ -2975,6 +2975,180 @@ fn test_pure_rust_browser_declarative_layout_hints_layered() {
     println!("Pure Rust browser test passed: Declarative layout hints verified in live WASM Layered DAG rendering!");
 }
 
+#[test]
+fn test_pure_rust_browser_visual_layout_editor_group_aware() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed to create browser tab");
+    tab.navigate_to(&get_test_url()).expect("Failed to navigate to Diagrammer");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-code").expect("Code editor not found");
+
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let input = std::fs::read_to_string(manifest_dir.join("../../tests/test_inputs/layout_hints.txt"))
+        .expect("Failed to read layout_hints.txt");
+    let code_json = serde_json::to_string(&input).expect("serialize code");
+
+    let script = format!(
+        r##"
+        (async () => {{
+            window.setGraphText({code});
+            window.setVisualizer('layered');
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 700));
+
+            // 1. Click node 'api' inside group 'Services'
+            const apiEl = document.querySelector('[data-node-name="api"], #node-api');
+            if (!apiEl) return JSON.stringify({{ error: 'api node SVG not found' }});
+            apiEl.dispatchEvent(new MouseEvent('click', {{ bubbles: true }}));
+            await new Promise(r => setTimeout(r, 250));
+
+            const apiScopePill = document.getElementById('inspector-layout-scope-pill')?.textContent || '';
+            const apiSiblings = Array.from(document.querySelectorAll('#inspector-layout-sibling-select option')).map(o => o.value);
+
+            // Toggle North pin on 'api' -> must mutate Services group's layout block (not root)
+            const northBtn = document.querySelector('#inspector-node-layout-section [data-layout-pin="north"]');
+            if (!northBtn) return JSON.stringify({{ error: 'north pin button not found' }});
+            northBtn.click();
+            await new Promise(r => setTimeout(r, 350));
+            const codeAfterApiNorth = window.editor.getValue();
+
+            // 2. Click scope pill -> opens Group Inspector for 'Services'
+            const scopeBtn = document.getElementById('inspector-layout-scope-pill');
+            if (!scopeBtn) return JSON.stringify({{ error: 'scope pill not found' }});
+            scopeBtn.click();
+            await new Promise(r => setTimeout(r, 250));
+
+            const groupTitle = document.getElementById('inspector-group-title')?.textContent || '';
+            const groupParentScope = document.getElementById('inspector-layout-scope-pill')?.textContent || '';
+            const groupParentSiblings = Array.from(document.querySelectorAll('#inspector-layout-sibling-select option')).map(o => o.value);
+            const groupInternalMembers = Array.from(document.querySelectorAll('#inspector-container-hint-primary option')).map(o => o.value);
+
+            // Toggle East pin on 'Services' in parent (Root) scope
+            const groupEastBtn = document.querySelector('#inspector-group-parent-layout [data-layout-pin="east"]');
+            if (!groupEastBtn) return JSON.stringify({{
+                error: 'group east pin button not found',
+                apiScopePill,
+                apiSiblings,
+                codeAfterApiNorth,
+                groupTitle,
+                groupParentScope,
+                inspectorText: document.getElementById('visual-inspector-panel')?.innerText || ''
+            }});
+            groupEastBtn.click();
+            await new Promise(r => setTimeout(r, 350));
+            const codeAfterGroupEast = window.editor.getValue();
+
+            // 3. Click toolbar Layout button -> opens Root Layout Inspector
+            const layoutToolbarBtn = document.getElementById('visual-edit-layout-btn');
+            if (!layoutToolbarBtn) return JSON.stringify({{ error: 'layout toolbar btn not found' }});
+            layoutToolbarBtn.click();
+            await new Promise(r => setTimeout(r, 250));
+
+            const rootGroupChips = Array.from(document.querySelectorAll('[data-group-scope-chip]')).map(b => b.dataset.groupScopeChip);
+            const dirSelect = document.getElementById('inspector-container-direction');
+            if (dirSelect) dirSelect.value = 'top-down';
+            const applyBtn = document.getElementById('inspector-container-layout-apply-btn');
+            if (applyBtn) applyBtn.click();
+            await new Promise(r => setTimeout(r, 350));
+            const codeAfterRootTd = window.editor.getValue();
+
+            return JSON.stringify({{
+                apiScopePill,
+                apiSiblings,
+                codeAfterApiNorth,
+                groupTitle,
+                groupParentScope,
+                groupParentSiblings,
+                groupInternalMembers,
+                codeAfterGroupEast,
+                rootGroupChips,
+                codeAfterRootTd
+            }});
+        }})()
+        "##,
+        code = code_json
+    );
+
+    let res = tab.evaluate(&script, true).expect("Failed evaluating visual layout editor test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("VISUAL LAYOUT EDITOR JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    // 1. Node 'api' is strictly scoped to Group: Services
+    assert_eq!(
+        val.get("apiScopePill").and_then(|v| v.as_str()),
+        Some("Scope: Group: Services")
+    );
+    let api_sibs: Vec<&str> = val
+        .get("apiSiblings")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str()).collect())
+        .unwrap_or_default();
+    assert!(api_sibs.contains(&"cache") && api_sibs.contains(&"queue") && api_sibs.contains(&"billing"));
+    assert!(!api_sibs.contains(&"gateway") && !api_sibs.contains(&"archive"), "Root nodes must NOT leak into Services siblings: {:?}", api_sibs);
+
+    let code_api_north = val.get("codeAfterApiNorth").and_then(|v| v.as_str()).unwrap_or("");
+    let services_idx = code_api_north.find("{Services").expect("{Services block missing");
+    let north_api_idx = code_api_north.find("north api").expect("north api missing after clicking N pin");
+    assert!(north_api_idx > services_idx, "north api must be emitted inside Services group layout, not root");
+
+    // 2. Group Inspector for Services shows parent scope (Root) & internal members (Services)
+    assert!(val.get("groupTitle").and_then(|v| v.as_str()).unwrap_or("").starts_with("Services"));
+    assert_eq!(val.get("groupParentScope").and_then(|v| v.as_str()), Some("Scope: Root"));
+    let parent_sibs: Vec<&str> = val
+        .get("groupParentSiblings")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str()).collect())
+        .unwrap_or_default();
+    assert!(parent_sibs.contains(&"gateway") && parent_sibs.contains(&"auth") && parent_sibs.contains(&"archive"));
+    assert!(!parent_sibs.contains(&"api"), "Group children must NOT leak into Root siblings: {:?}", parent_sibs);
+
+    let internal_members: Vec<&str> = val
+        .get("groupInternalMembers")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str()).collect())
+        .unwrap_or_default();
+    assert!(internal_members.contains(&"api") && internal_members.contains(&"billing"));
+    assert!(!internal_members.contains(&"gateway"));
+
+    let code_group_east = val.get("codeAfterGroupEast").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_group_east.contains("east Services"), "Expected 'east Services' in root layout:\n{}", code_group_east);
+
+    // 3. Root Layout Inspector shows group chip and updates direction cleanly
+    let chips: Vec<&str> = val
+        .get("rootGroupChips")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str()).collect())
+        .unwrap_or_default();
+    assert!(chips.contains(&"Services"), "Expected Services group chip in Root Layout Inspector");
+    let code_td = val.get("codeAfterRootTd").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_td.contains("direction top-down"), "Expected 'direction top-down' after applying Root Layout settings:\n{}", code_td);
+
+    // Capture screenshot of the live visual layout inspector for verification
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+    let proof_path = get_proof_path("visual_layout_editor_group_aware_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("visual_layout_editor_group_aware_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Group-aware Visual Layout Editor verified!");
+}
+
 
 
 

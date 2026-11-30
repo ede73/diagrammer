@@ -999,6 +999,418 @@ export async function updateContainerLayoutSettings(scopeType, scopeGroupName, s
 }
 
 // =============================================================================
+// Drag-to-Layout Heuristic Engine (Group-Aware Direct Manipulation)
+// =============================================================================
+const NODE_SVG_SELECTOR = '.dl-node, .ds-node, .dt-node, .grid-node, [data-node-name], g.node, [id^="node-"]';
+
+let dragSession = null;
+let dragListenersBound = false;
+
+function isLandscapeDirectionStr(dir) {
+    const d = String(dir || '').trim().toLowerCase();
+    return d === 'lr' || d === 'left-right' || d === 'landscape' || d === 'horizontal';
+}
+
+function findSvgElementForTarget(targetId) {
+    const graphContainer = document.getElementById('diagrammer-graph');
+    if (!graphContainer || !targetId) return null;
+    const escaped = (typeof CSS !== 'undefined' && CSS.escape)
+        ? CSS.escape(targetId)
+        : targetId.replace(/["\\]/g, '\\$&');
+    return (
+        graphContainer.querySelector(`[data-node-name="${escaped}"]`) ||
+        graphContainer.querySelector(`#node-${escaped}`) ||
+        graphContainer.querySelector(`[data-group-name="${escaped}"]`) ||
+        graphContainer.querySelector(`#group-${escaped}`) ||
+        null
+    );
+}
+
+/**
+ * Pure geometric heuristic that infers a declarative layout hint when dragging
+ * `nodeName` to `(dropX, dropY)` relative to direct siblings in its owning scope.
+ */
+export function inferDragLayoutHint(dropX, dropY, ctx) {
+    if (!ctx || !ctx.nodeName) return null;
+    const { nodeName, isLR, siblings, scopeBounds } = ctx;
+
+    // 1. Find closest direct sibling in the same container
+    let closest = null;
+    let bestDist = Infinity;
+    for (const s of siblings || []) {
+        const dx = dropX - s.cx;
+        const dy = dropY - s.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < bestDist) {
+            bestDist = dist;
+            closest = s;
+        }
+    }
+
+    // 2. Same-rank lateral neighbor -> `adjacent` (exact left/right or top/bottom order)
+    if (closest) {
+        const dx = dropX - closest.cx;
+        const dy = dropY - closest.cy;
+        if (!isLR) {
+            const sameRowBand = Math.abs(dy) <= Math.max(closest.height * 0.9, 38);
+            const closeLaterally = Math.abs(dx) <= Math.max(closest.width * 2.4, 240);
+            if (sameRowBand && closeLaterally) {
+                const targets = dx >= 0 ? [closest.id, nodeName] : [nodeName, closest.id];
+                return {
+                    kind: 'adjacent',
+                    targets,
+                    targetSibling: closest.id,
+                    dsl: `adjacent ${targets.join(', ')}`
+                };
+            }
+        } else {
+            const sameColBand = Math.abs(dx) <= Math.max(closest.width * 0.9, 48);
+            const closeVertically = Math.abs(dy) <= Math.max(closest.height * 2.4, 180);
+            if (sameColBand && closeVertically) {
+                const targets = dy >= 0 ? [closest.id, nodeName] : [nodeName, closest.id];
+                return {
+                    kind: 'adjacent',
+                    targets,
+                    targetSibling: closest.id,
+                    dsl: `adjacent ${targets.join(', ')}`
+                };
+            }
+        }
+    }
+
+    // 3. Outer wall pin when dragged clearly past the owning container's bounds
+    if (scopeBounds) {
+        const pad = 18;
+        const overTop = scopeBounds.top - dropY;
+        const overBottom = dropY - scopeBounds.bottom;
+        const overLeft = scopeBounds.left - dropX;
+        const overRight = dropX - scopeBounds.right;
+        const maxOver = Math.max(overTop, overBottom, overLeft, overRight);
+        if (maxOver >= pad) {
+            let wall = 'north';
+            if (maxOver === overBottom) wall = 'south';
+            else if (maxOver === overLeft) wall = 'west';
+            else if (maxOver === overRight) wall = 'east';
+            return {
+                kind: 'wall',
+                wall,
+                targets: [nodeName],
+                targetSibling: null,
+                dsl: `${wall} ${nodeName}`
+            };
+        }
+    }
+
+    // 4. Relative flow-axis ordering against closest direct sibling (`before` / `after`)
+    if (closest) {
+        const dx = dropX - closest.cx;
+        const dy = dropY - closest.cy;
+        const isBefore = !isLR ? dy < 0 : dx < 0;
+        const relation = isBefore ? 'before' : 'after';
+        return {
+            kind: 'order',
+            lhs: [nodeName],
+            relation,
+            rhs: [closest.id],
+            targetSibling: closest.id,
+            dsl: `${nodeName} ${relation} ${closest.id}`
+        };
+    }
+
+    return null;
+}
+
+function removeConflictingConstraintsForDrag(constraints, nodeName, hint) {
+    const peerId = hint.targetSibling;
+    const out = [];
+    for (const c of constraints) {
+        if (!c || !c.kind) continue;
+
+        // If dropping onto a compass wall, clear prior walls & extreme pins for nodeName
+        if (hint.kind === 'wall') {
+            if ((c.kind === 'wall' || c.kind === 'first' || c.kind === 'last') && Array.isArray(c.targets) && c.targets.includes(nodeName)) {
+                const rem = c.targets.filter(t => t !== nodeName);
+                if (rem.length > 0) out.push({ ...c, targets: rem });
+                continue;
+            }
+            out.push(c);
+            continue;
+        }
+
+        // If snapping relative to a sibling (adjacent or before/after), clear direct pair conflicts
+        if (peerId) {
+            if (c.kind === 'order') {
+                const mentionsNode = (c.lhs || []).includes(nodeName) || (c.rhs || []).includes(nodeName);
+                const mentionsPeer = (c.lhs || []).includes(peerId) || (c.rhs || []).includes(peerId);
+                if (mentionsNode && mentionsPeer) continue;
+            }
+            if ((c.kind === 'adjacent' || c.kind === 'align' || c.kind === 'together') && Array.isArray(c.targets)) {
+                if (c.targets.includes(nodeName) && c.targets.includes(peerId)) {
+                    const rem = c.targets.filter(t => t !== nodeName);
+                    if (rem.length >= 2) out.push({ ...c, targets: rem });
+                    continue;
+                }
+            }
+            // Also clear conflicting extreme pins on the dragged node so the drop takes effect visibly
+            if ((c.kind === 'first' || c.kind === 'last' || c.kind === 'wall') && Array.isArray(c.targets) && c.targets.includes(nodeName)) {
+                const rem = c.targets.filter(t => t !== nodeName);
+                if (rem.length > 0) out.push({ ...c, targets: rem });
+                continue;
+            }
+        }
+
+        out.push(c);
+    }
+    return out;
+}
+
+async function applySynthesizedDragHint(scopeType, scopeGroupName, nodeName, hint) {
+    if (!hint) return false;
+    const ast = await getCurrentAst();
+    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
+    if (!container) return false;
+
+    const layout = ensureLayoutConfig(container);
+    layout.constraints = removeConflictingConstraintsForDrag(layout.constraints, nodeName, hint);
+
+    let newConstraint = null;
+    if (hint.kind === 'adjacent') {
+        newConstraint = { kind: 'adjacent', targets: [...hint.targets] };
+    } else if (hint.kind === 'wall') {
+        newConstraint = { kind: 'wall', wall: hint.wall, targets: [nodeName] };
+    } else if (hint.kind === 'order') {
+        newConstraint = { kind: 'order', lhs: [...hint.lhs], relation: hint.relation, rhs: [...hint.rhs] };
+    }
+    if (!newConstraint) return false;
+
+    const sig = JSON.stringify(newConstraint);
+    if (!layout.constraints.some(c => JSON.stringify(c) === sig)) {
+        layout.constraints.push(newConstraint);
+    }
+
+    await commitAst(ast);
+    showToast(`Layout hint: ${hint.dsl}`);
+    return true;
+}
+
+function ensureDragOverlayElements() {
+    let ghost = document.getElementById('visual-drag-ghost');
+    if (!ghost) {
+        ghost = document.createElement('div');
+        ghost.id = 'visual-drag-ghost';
+        ghost.className = 'visual-drag-ghost';
+        document.body.appendChild(ghost);
+    }
+    let pill = document.getElementById('visual-drag-hint-pill');
+    if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'visual-drag-hint-pill';
+        pill.className = 'visual-drag-hint-pill';
+        document.body.appendChild(pill);
+    }
+    return { ghost, pill };
+}
+
+function cleanupDragVisuals() {
+    if (dragSession && dragSession.nodeEl) {
+        dragSession.nodeEl.classList.remove('visual-dragging-source');
+    }
+    document.querySelectorAll('.visual-drag-target-sibling').forEach(el => {
+        el.classList.remove('visual-drag-target-sibling');
+    });
+    const ghost = document.getElementById('visual-drag-ghost');
+    if (ghost) ghost.remove();
+    const pill = document.getElementById('visual-drag-hint-pill');
+    if (pill) pill.remove();
+}
+
+function cancelNodeDrag() {
+    if (!dragSession) return;
+    cleanupDragVisuals();
+    dragSession = null;
+    window.__isNodeDragging = false;
+}
+
+function handleNodeMouseDown(e) {
+    if (!isVisualEditingActive || isConnectMode || e.button !== 0) return;
+    const nodeEl = e.target.closest(NODE_SVG_SELECTOR);
+    if (!nodeEl) return;
+    const nodeName = extractNodeName(nodeEl);
+    if (!nodeName) return;
+
+    const rect = nodeEl.getBoundingClientRect();
+    dragSession = {
+        nodeName,
+        nodeEl,
+        startX: e.clientX,
+        startY: e.clientY,
+        width: Math.max(rect.width, 64),
+        height: Math.max(rect.height, 32),
+        active: false,
+        ctxPromise: null,
+        ctx: null,
+        lastHint: null
+    };
+}
+
+async function buildDragContext(nodeName, nodeEl) {
+    const ast = await getCurrentAst();
+    const scope = findOwningScopeForTarget(ast, nodeName, 'node');
+    const dir = (scope.container && scope.container.layout && scope.container.layout.direction)
+        || (scope.scopeType === 'root' ? ast.direction : '')
+        || '';
+    const isLR = isLandscapeDirectionStr(dir);
+
+    const siblings = [];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+    const selfRect = nodeEl.getBoundingClientRect();
+    if (selfRect.width > 0 && selfRect.height > 0) {
+        minX = Math.min(minX, selfRect.left);
+        minY = Math.min(minY, selfRect.top);
+        maxX = Math.max(maxX, selfRect.right);
+        maxY = Math.max(maxY, selfRect.bottom);
+    }
+
+    for (const sibId of scope.siblings) {
+        const el = findSvgElementForTarget(sibId);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        siblings.push({
+            id: sibId,
+            el,
+            left: r.left,
+            top: r.top,
+            right: r.right,
+            bottom: r.bottom,
+            width: r.width,
+            height: r.height,
+            cx: r.left + r.width / 2,
+            cy: r.top + r.height / 2
+        });
+        minX = Math.min(minX, r.left);
+        minY = Math.min(minY, r.top);
+        maxX = Math.max(maxX, r.right);
+        maxY = Math.max(maxY, r.bottom);
+    }
+
+    let scopeBounds = null;
+    if (scope.scopeType === 'group' && scope.scopeGroupName) {
+        const grpEl = findSvgElementForTarget(scope.scopeGroupName);
+        if (grpEl) {
+            const gr = grpEl.getBoundingClientRect();
+            if (gr.width > 0 && gr.height > 0) {
+                scopeBounds = { left: gr.left, top: gr.top, right: gr.right, bottom: gr.bottom };
+            }
+        }
+    }
+    if (!scopeBounds && Number.isFinite(minX)) {
+        scopeBounds = { left: minX, top: minY, right: maxX, bottom: maxY };
+    }
+
+    return {
+        nodeName,
+        scopeType: scope.scopeType,
+        scopeGroupName: scope.scopeGroupName,
+        scopeLabel: scope.scopeLabel,
+        isLR,
+        siblings,
+        scopeBounds
+    };
+}
+
+function handleDragMouseMove(e) {
+    if (!dragSession) return;
+    const dist = Math.hypot(e.clientX - dragSession.startX, e.clientY - dragSession.startY);
+    if (!dragSession.active) {
+        if (dist < 9) return;
+        dragSession.active = true;
+        window.__isNodeDragging = true;
+        dragSession.nodeEl.classList.add('visual-dragging-source');
+        const currentSession = dragSession;
+        currentSession.ctxPromise = buildDragContext(currentSession.nodeName, currentSession.nodeEl).then(ctx => {
+            if (dragSession === currentSession) {
+                currentSession.ctx = ctx;
+            }
+            return ctx;
+        });
+    }
+
+    e.preventDefault();
+    const { ghost, pill } = ensureDragOverlayElements();
+    ghost.style.width = `${Math.round(dragSession.width)}px`;
+    ghost.style.height = `${Math.round(dragSession.height)}px`;
+    ghost.style.left = `${e.clientX}px`;
+    ghost.style.top = `${e.clientY}px`;
+    ghost.textContent = dragSession.nodeName;
+
+    pill.style.left = `${e.clientX}px`;
+    pill.style.top = `${e.clientY - dragSession.height / 2}px`;
+
+    if (dragSession.ctx) {
+        const hint = inferDragLayoutHint(e.clientX, e.clientY, dragSession.ctx);
+        dragSession.lastHint = hint;
+
+        document.querySelectorAll('.visual-drag-target-sibling').forEach(el => {
+            el.classList.remove('visual-drag-target-sibling');
+        });
+        if (hint && hint.targetSibling) {
+            const match = dragSession.ctx.siblings.find(s => s.id === hint.targetSibling);
+            if (match && match.el) match.el.classList.add('visual-drag-target-sibling');
+        }
+
+        pill.innerHTML = '';
+        if (hint) {
+            pill.appendChild(document.createTextNode('Drop \u2192 '));
+            const codeEl = document.createElement('code');
+            codeEl.textContent = hint.dsl;
+            pill.appendChild(codeEl);
+            pill.appendChild(document.createTextNode(` (${dragSession.ctx.scopeLabel})`));
+        } else {
+            pill.textContent = `Drag ${dragSession.nodeName} near a sibling or edge`;
+        }
+    } else {
+        pill.textContent = `Dragging ${dragSession.nodeName}...`;
+    }
+}
+
+async function handleDragMouseUp(e) {
+    if (!dragSession) return;
+    const session = dragSession;
+    const wasActive = session.active;
+    cleanupDragVisuals();
+    dragSession = null;
+
+    if (!wasActive) {
+        window.__isNodeDragging = false;
+        return;
+    }
+
+    setTimeout(() => {
+        window.__isNodeDragging = false;
+    }, 100);
+
+    try {
+        const ctx = session.ctx || (session.ctxPromise ? await session.ctxPromise : null);
+        if (!ctx) return;
+        const hint = inferDragLayoutHint(e.clientX, e.clientY, ctx) || session.lastHint;
+        if (hint) {
+            await applySynthesizedDragHint(ctx.scopeType, ctx.scopeGroupName, session.nodeName, hint);
+        }
+    } catch (err) {
+        console.error('Drag-to-layout failed:', err);
+    }
+}
+
+function handleDragKeyDown(e) {
+    if (e.key === 'Escape' && dragSession && dragSession.active) {
+        cancelNodeDrag();
+        showToast('Drag cancelled');
+    }
+}
+
+// =============================================================================
 // Interactive Inspector UI & SVG Click Handling
 // =============================================================================
 
@@ -1006,11 +1418,20 @@ export function initVisualEditor() {
     const graphContainer = document.getElementById('diagrammer-graph');
     if (!graphContainer) return;
 
-    // Listen for clicks inside rendered SVG
+    // Listen for clicks & drag-to-layout inside rendered SVG
     graphContainer.removeEventListener('click', handleGraphClick);
     graphContainer.addEventListener('click', handleGraphClick);
     graphContainer.removeEventListener('dblclick', handleGraphDblClick);
     graphContainer.addEventListener('dblclick', handleGraphDblClick);
+    graphContainer.removeEventListener('mousedown', handleNodeMouseDown);
+    graphContainer.addEventListener('mousedown', handleNodeMouseDown);
+
+    if (!dragListenersBound) {
+        dragListenersBound = true;
+        window.addEventListener('mousemove', handleDragMouseMove);
+        window.addEventListener('mouseup', handleDragMouseUp);
+        window.addEventListener('keydown', handleDragKeyDown);
+    }
 
     // Create Inspector Bar if not existing
     ensureInspectorBar();
@@ -1106,7 +1527,7 @@ function hideConnectBanner() {
 
 function handleGraphClick(e) {
     if (!isVisualEditingActive) return;
-    if (window.__isGraphPanning) return;
+    if (window.__isGraphPanning || window.__isNodeDragging) return;
     const graphContainer = document.getElementById('diagrammer-graph');
 
     // Handle interactive Connect Mode
@@ -2531,6 +2952,7 @@ if (typeof window !== 'undefined') {
     window.promptAddGroup = promptAddGroup;
     window.openRootLayoutInspector = showRootLayoutInspector;
     window.openGroupLayoutInspector = showGroupInspector;
+    window.inferDragLayoutHint = inferDragLayoutHint;
     window.showAddNodeDialog = showAddNodeDialog;
     window.showAddGroupDialog = showAddGroupDialog;
     window.startConnectMode = startConnectMode;

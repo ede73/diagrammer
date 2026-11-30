@@ -10,6 +10,7 @@
 
 use std::collections::{HashMap, HashSet};
 use crate::ast::{GraphCanvas, GraphObject};
+use crate::layout::constraints::ResolvedLayoutConstraints;
 use crate::layout::layered::escape_xml;
 use crate::layout::shapes::render_svg_node;
 
@@ -484,6 +485,133 @@ impl StateGraph {
             }
         }
 
+        // 4b. Apply Declarative Layout Hints (root + non-recursive group-scoped)
+        let mut group_member_map: HashMap<String, Vec<String>> = HashMap::new();
+        for g in &groups {
+            group_member_map.insert(g.id.clone(), g.member_nodes.clone());
+        }
+
+        let mut root_scope_members: HashSet<String> = HashSet::new();
+        for (id, n) in &nodes {
+            if n.group.is_none() {
+                root_scope_members.insert(id.clone());
+            }
+        }
+        for g in &groups {
+            root_scope_members.insert(g.id.clone());
+        }
+
+        let raw_root_constraints = ResolvedLayoutConstraints::resolve(
+            canvas.layout.as_ref(),
+            &root_scope_members,
+            false,
+        );
+
+        // Expand any group target in root constraints to its constituent state nodes
+        let mut expanded_constraints = ResolvedLayoutConstraints::default();
+        let expand_target = |t: &str, gmap: &HashMap<String, Vec<String>>| -> Vec<String> {
+            if let Some(members) = gmap.get(t) {
+                if !members.is_empty() {
+                    return members.clone();
+                }
+            }
+            vec![t.to_string()]
+        };
+
+        for (u, v) in &raw_root_constraints.flow_edges {
+            let us = expand_target(u, &group_member_map);
+            let vs = expand_target(v, &group_member_map);
+            for eu in &us {
+                for ev in &vs {
+                    if eu != ev {
+                        expanded_constraints.flow_edges.push((eu.clone(), ev.clone()));
+                    }
+                }
+            }
+        }
+        for t in &raw_root_constraints.first_nodes {
+            expanded_constraints.first_nodes.extend(expand_target(t, &group_member_map));
+        }
+        for t in &raw_root_constraints.last_nodes {
+            expanded_constraints.last_nodes.extend(expand_target(t, &group_member_map));
+        }
+        for t in &raw_root_constraints.lateral_start_nodes {
+            expanded_constraints.lateral_start_nodes.extend(expand_target(t, &group_member_map));
+        }
+        for t in &raw_root_constraints.lateral_end_nodes {
+            expanded_constraints.lateral_end_nodes.extend(expand_target(t, &group_member_map));
+        }
+        for grp in &raw_root_constraints.aligned_groups {
+            let mut ex = Vec::new();
+            for t in grp {
+                ex.extend(expand_target(t, &group_member_map));
+            }
+            if ex.len() >= 2 {
+                expanded_constraints.aligned_groups.push(ex);
+            }
+        }
+        for grp in &raw_root_constraints.adjacent_chains {
+            let mut ex = Vec::new();
+            for t in grp {
+                ex.extend(expand_target(t, &group_member_map));
+            }
+            if ex.len() >= 2 {
+                expanded_constraints.adjacent_chains.push(ex);
+            }
+        }
+        for grp in &raw_root_constraints.together_groups {
+            let mut ex = Vec::new();
+            for t in grp {
+                ex.extend(expand_target(t, &group_member_map));
+            }
+            if ex.len() >= 2 {
+                expanded_constraints.together_groups.push(ex);
+            }
+        }
+
+        // Resolve non-recursive cluster-group scoped layouts
+        let mut group_scoped_constraints: Vec<(String, Vec<String>, ResolvedLayoutConstraints)> = Vec::new();
+        for obj in &canvas.objects {
+            if let GraphObject::Group(grp) = obj {
+                if let Some(ref glayout) = grp.layout {
+                    if let Some(members) = group_member_map.get(&grp.name) {
+                        let local_set: HashSet<String> = members.iter().cloned().collect();
+                        let resolved = ResolvedLayoutConstraints::resolve(Some(glayout), &local_set, false);
+                        if !resolved.is_empty() {
+                            group_scoped_constraints.push((grp.name.clone(), members.clone(), resolved));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Apply root & group-scoped rank constraints
+        if !expanded_constraints.is_empty() || !group_scoped_constraints.is_empty() {
+            let mut all_ids: Vec<String> = nodes.keys().cloned().collect();
+            all_ids.sort();
+            let mut rank_map: HashMap<String, usize> = nodes.iter().map(|(id, n)| (id.clone(), n.rank)).collect();
+
+            if !expanded_constraints.is_empty() {
+                expanded_constraints.apply_to_ranks(&all_ids, &mut rank_map);
+            }
+            for (_gname, gmembers, gcons) in &group_scoped_constraints {
+                let mut local_ranks: HashMap<String, usize> = gmembers
+                    .iter()
+                    .filter_map(|id| rank_map.get(id).map(|&r| (id.clone(), r)))
+                    .collect();
+                let min_before = local_ranks.values().copied().min().unwrap_or(0);
+                gcons.apply_to_ranks(gmembers, &mut local_ranks);
+                for (id, r) in local_ranks {
+                    rank_map.insert(id, min_before + r);
+                }
+            }
+            for (id, r) in rank_map {
+                if let Some(node) = nodes.get_mut(&id) {
+                    node.rank = r;
+                }
+            }
+        }
+
         // Assign columns for cluster groups (e.g. PassiveClose vs ActiveClose in TCP)
         let cluster_groups: Vec<&StateGroup> = groups.iter().filter(|g| !g.member_nodes.is_empty()).collect();
         if cluster_groups.len() >= 2 {
@@ -502,8 +630,21 @@ impl StateGraph {
         }
 
         // Heuristics for ungrouped nodes in branching graphs
+        let mut horizontally_constrained: HashSet<String> = HashSet::new();
+        for grp in &expanded_constraints.adjacent_chains {
+            horizontally_constrained.extend(grp.iter().cloned());
+        }
+        for grp in &expanded_constraints.aligned_groups {
+            horizontally_constrained.extend(grp.iter().cloned());
+        }
+        for grp in &expanded_constraints.together_groups {
+            horizontally_constrained.extend(grp.iter().cloned());
+        }
+        horizontally_constrained.extend(expanded_constraints.lateral_start_nodes.iter().cloned());
+        horizontally_constrained.extend(expanded_constraints.lateral_end_nodes.iter().cloned());
+
         for n in nodes.values_mut() {
-            if n.column == 0 && !n.is_start && !n.is_end && !n.is_composite {
+            if n.column == 0 && !n.is_start && !n.is_end && !n.is_composite && !horizontally_constrained.contains(&n.id) {
                 let id_lower = n.id.to_lowercase();
                 if id_lower.contains("listen") || id_lower.contains("rcvd") || id_lower.contains("received") {
                     n.column = -1;
@@ -522,6 +663,21 @@ impl StateGraph {
         let mut sorted_ranks: Vec<usize> = rank_nodes.keys().copied().collect();
         sorted_ranks.sort();
 
+        let node_gap = canvas
+            .layout
+            .as_ref()
+            .and_then(|l| l.nodesep.as_deref())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(24.0)
+            .max(12.0);
+        let rank_gap = canvas
+            .layout
+            .as_ref()
+            .and_then(|l| l.ranksep.as_deref())
+            .and_then(|s| s.parse::<f64>().ok())
+            .unwrap_or(55.0)
+            .max(20.0);
+
         // 5. Dynamic Non-Overlapping Coordinates Calculation
         let mut max_w_by_col: HashMap<i32, f64> = HashMap::new();
         for r in &sorted_ranks {
@@ -535,7 +691,7 @@ impl StateGraph {
             for (col, c_ids) in by_col_count {
                 let count = c_ids.len();
                 let row_w: f64 = c_ids.iter().map(|id| nodes.get(id).map_or(110.0, |n| n.width)).sum::<f64>()
-                    + (count.saturating_sub(1) as f64) * 24.0;
+                    + (count.saturating_sub(1) as f64) * node_gap;
                 let entry = max_w_by_col.entry(col).or_insert(110.0);
                 *entry = entry.max(row_w);
             }
@@ -558,8 +714,9 @@ impl StateGraph {
         let left_col_x = center_x - (w_center / 2.0 + column_gap + w_left / 2.0);
         let right_col_x = center_x + (w_center / 2.0 + column_gap + w_right / 2.0);
 
-        let rank_gap = 55.0;
         let margin_top = 50.0;
+        let lateral_starts: HashSet<&String> = expanded_constraints.lateral_start_nodes.iter().collect();
+        let lateral_ends: HashSet<&String> = expanded_constraints.lateral_end_nodes.iter().collect();
 
         let mut current_y = margin_top;
         for r in &sorted_ranks {
@@ -574,21 +731,43 @@ impl StateGraph {
                 }
             }
 
-            for (col, c_ids) in by_col {
+            for (col, mut c_ids) in by_col {
+                c_ids.sort();
+                if !expanded_constraints.is_empty() {
+                    expanded_constraints.apply_to_layer_order(&mut c_ids);
+                }
+                for (_gname, _gmembers, gcons) in &group_scoped_constraints {
+                    gcons.apply_to_layer_order(&mut c_ids);
+                }
+
                 let base_x = match col {
                     -1 => left_col_x,
                     1 => right_col_x,
                     _ => center_x,
                 };
+                let col_w = match col {
+                    -1 => w_left,
+                    1 => w_right,
+                    _ => w_center,
+                };
                 let count = c_ids.len();
                 let total_w: f64 = c_ids.iter().map(|id| nodes.get(id).map_or(110.0, |n| n.width)).sum::<f64>()
-                    + (count.saturating_sub(1) as f64) * 24.0;
-                let mut curr_x = base_x - total_w / 2.0;
+                    + (count.saturating_sub(1) as f64) * node_gap;
+                let has_west = c_ids.iter().any(|id| lateral_starts.contains(id));
+                let has_east = c_ids.iter().any(|id| lateral_ends.contains(id));
+
+                let mut curr_x = if has_west && !has_east && total_w < col_w {
+                    base_x - col_w / 2.0
+                } else if has_east && !has_west && total_w < col_w {
+                    base_x + col_w / 2.0 - total_w
+                } else {
+                    base_x - total_w / 2.0
+                };
                 for id in &c_ids {
                     if let Some(node) = nodes.get_mut(id) {
                         node.x = curr_x;
                         node.y = current_y;
-                        curr_x += node.width + 24.0;
+                        curr_x += node.width + node_gap;
                         max_h_in_rank = max_h_in_rank.max(node.height);
                     }
                 }
@@ -1169,15 +1348,17 @@ impl StateGraph {
         for grp in &self.groups {
             if grp.width > 0.0 && grp.height > 0.0 {
                 let border_color = grp.color.as_deref().unwrap_or("#38bdf8");
+                let escaped_id = escape_xml(&grp.id);
                 svg.push_str(&format!(
                     r##"  <!-- State Cluster Group: {} -->
-  <g class="ds-group" id="group-{}">
+  <g class="ds-group" id="group-{}" data-group-name="{}">
     <rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="14" ry="14" fill="{}" fill-opacity="0.08" stroke="{}" stroke-width="1.5" stroke-dasharray="6,4"/>
     <text x="{:.1}" y="{:.1}" font-size="12" font-weight="700" fill="{}" letter-spacing="0.5">{}</text>
   </g>
 "##,
-                    escape_xml(&grp.id),
-                    escape_xml(&grp.id),
+                    escaped_id,
+                    escaped_id,
+                    escaped_id,
                     grp.x,
                     grp.y,
                     grp.width,
@@ -1446,5 +1627,75 @@ impl StateGraph {
 
         svg.push_str("</svg>\n");
         svg
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::builder::AstBuilder;
+
+    #[test]
+    fn test_state_engine_adjacent_layout_hint_exact_order() {
+        let input = r#"
+visualizer state
+
+a>"A2B"b,"A2C"c
+r>"R2C"c
+q>w,e,r;Q2WER
+m1>"M1toM2"m2,"M1toM3"m3
+
+layout {
+    adjacent a, m1, q, m3
+}
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Failed building AST");
+        let sg = StateGraph::new(&canvas);
+
+        let a = sg.nodes.get("a").expect("a");
+        let m1 = sg.nodes.get("m1").expect("m1");
+        let q = sg.nodes.get("q").expect("q");
+        let m3 = sg.nodes.get("m3").expect("m3");
+
+        // All four must share the exact same rank & y coordinate
+        assert_eq!(a.rank, m1.rank, "a and m1 must share rank");
+        assert_eq!(m1.rank, q.rank, "m1 and q must share rank");
+        assert_eq!(q.rank, m3.rank, "q and m3 must share rank");
+        assert!((a.y - m1.y).abs() < 0.1 && (m1.y - q.y).abs() < 0.1 && (q.y - m3.y).abs() < 0.1);
+
+        // Exact written left-to-right order: a | m1 | q | m3 with no intervening nodes
+        assert!(a.x < m1.x && m1.x < q.x && q.x < m3.x, "Expected a < m1 < q < m3, got {}, {}, {}, {}", a.x, m1.x, q.x, m3.x);
+        for (id, n) in &sg.nodes {
+            if n.rank == a.rank && !["a", "m1", "q", "m3"].contains(&id.as_str()) {
+                assert!(n.x < a.x || n.x > m3.x, "Node {} must not sit between adjacent chain a..m3", id);
+            }
+        }
+    }
+
+    #[test]
+    fn test_state_engine_first_last_before_and_compass_walls() {
+        let input = r#"
+visualizer state
+s1 > s2 > s3 > s4
+layout {
+    first s4
+    last s1
+    east s4
+    west s1
+    s3 before s2
+}
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Failed building AST");
+        let sg = StateGraph::new(&canvas);
+
+        let s1 = sg.nodes.get("s1").expect("s1");
+        let s2 = sg.nodes.get("s2").expect("s2");
+        let s3 = sg.nodes.get("s3").expect("s3");
+        let s4 = sg.nodes.get("s4").expect("s4");
+
+        assert!(s4.rank < s3.rank, "first s4 must sit above s3");
+        assert!(s3.rank < s2.rank, "s3 before s2 must hold");
+        assert!(s2.rank < s1.rank, "last s1 must sit at bottom");
+        assert!(s4.x > s1.x, "east s4 must sit right of west s1: {} vs {}", s4.x, s1.x);
     }
 }

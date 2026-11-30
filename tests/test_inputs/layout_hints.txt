@@ -1,0 +1,44 @@
+visualizer layered
+
+layout {
+    direction left-right
+    rank-separation 65
+    node-separation 40
+
+    first gateway
+    last archive
+    auth before Services
+    Services before archive
+    north monitor
+    south logger
+}
+
+gateway; API Gateway
+auth; Auth Service
+monitor; Metrics Monitor
+logger; Audit Logger
+archive; Cold Archive
+
+{Services; Core Services
+    api; Core API
+    cache; Redis Cache
+    queue; Event Queue
+    billing; Billing Engine
+
+    api > billing
+    cache > billing
+    queue > billing
+
+    layout {
+        west api
+        adjacent api, cache, queue
+        api before billing
+    }
+}
+
+gateway > auth, monitor, logger
+auth > api, cache, queue
+billing > archive
+monitor > archive
+logger > archive
+

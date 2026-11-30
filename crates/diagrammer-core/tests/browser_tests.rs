@@ -878,11 +878,30 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
             ed.insert(cutText);
             const afterRestore = ed.getValue();
 
+            // 5. Regression test: native ClipboardEvent('paste') on Ace's textarea MUST insert ONCE (never twice!)
+            ed.setValue("Start ", 1);
+            ed.navigateFileEnd();
+            ed.focus();
+            const aceTa = document.querySelector('#diagrammer-code textarea.ace_text-input');
+            const dt = new DataTransfer();
+            dt.setData('text/plain', 'ONCE_ONLY');
+            const pasteEvt = new ClipboardEvent('paste', {
+                bubbles: true,
+                cancelable: true,
+                clipboardData: dt
+            });
+            aceTa.dispatchEvent(pasteEvt);
+            await new Promise(r => setTimeout(r, 80));
+            const afterNativePaste = ed.getValue();
+
             return JSON.stringify({
                 selected,
                 afterPaste,
                 afterCut,
-                afterRestore
+                afterRestore,
+                afterNativePaste,
+                hasCopyBtn: !!document.getElementById('diagrammer-editor-copy'),
+                hasPasteBtn: !!document.getElementById('diagrammer-editor-paste')
             });
         })()
     "##;
@@ -895,8 +914,15 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
     assert_eq!(val.get("afterPaste").and_then(|v| v.as_str()), Some("Original > Pasted"));
     assert_eq!(val.get("afterCut").and_then(|v| v.as_str()), Some(""));
     assert_eq!(val.get("afterRestore").and_then(|v| v.as_str()), Some("Original > Pasted"));
+    assert_eq!(
+        val.get("afterNativePaste").and_then(|v| v.as_str()),
+        Some("Start ONCE_ONLY"),
+        "Native paste into Ace must insert text EXACTLY ONCE (no double-paste)"
+    );
+    assert_eq!(val.get("hasCopyBtn").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("hasPasteBtn").and_then(|v| v.as_bool()), Some(true));
 
-    println!("Pure Rust browser test passed: Editor clipboard copy/cut/paste verified.");
+    println!("Pure Rust browser test passed: Editor clipboard copy/cut/paste (single-paste verified).");
 }
 
 #[test]
@@ -2795,6 +2821,56 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
     assert_eq!(reload_val.get("sidebarPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
     assert_eq!(reload_val.get("toolbarsPersistedCollapsed").and_then(|v| v.as_bool()), Some(true));
 
+    // Verify narrow / mobile viewport (e.g. resized Jetski pane at 500x800) never explodes sidebar accordion
+    tab.set_bounds(headless_chrome::types::Bounds::Normal {
+        left: Some(0),
+        top: Some(0),
+        width: Some(500.0),
+        height: Some(800.0),
+    })
+    .expect("Failed resizing browser to narrow viewport");
+    std::thread::sleep(std::time::Duration::from_millis(250));
+
+    let narrow_check_script = r##"
+        (function() {
+            const sidebarAcc = document.getElementById('sidebar-accordion');
+            const sidebarHeader = document.getElementById('sidebar-accordion-header');
+            const shapesAcc = document.getElementById('shapes-accordion');
+
+            const collapsedSidebarRect = sidebarAcc.getBoundingClientRect();
+            const collapsedShapesRect = shapesAcc.getBoundingClientRect();
+            const writingMode = window.getComputedStyle(sidebarHeader).writingMode;
+
+            // Expand sidebar in narrow mode and verify it stays compact (horizontal scrollable strips)
+            sidebarHeader.click();
+            const expandedSidebarRect = sidebarAcc.getBoundingClientRect();
+            // Collapse back
+            sidebarHeader.click();
+
+            return JSON.stringify({
+                collapsedSidebarHeight: collapsedSidebarRect.height,
+                collapsedShapesHeight: collapsedShapesRect.height,
+                writingMode,
+                expandedSidebarHeight: expandedSidebarRect.height
+            });
+        })()
+    "##;
+
+    let narrow_res = tab.evaluate(narrow_check_script, true).expect("Failed evaluating narrow viewport check");
+    let narrow_json = narrow_res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing narrow json");
+    println!("NARROW VIEWPORT ACCORDION CHECK JSON: {}", narrow_json);
+    let narrow_val: serde_json::Value = serde_json::from_str(&narrow_json).expect("Parse narrow json");
+
+    let collapsed_sidebar_h = narrow_val.get("collapsedSidebarHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let collapsed_shapes_h = narrow_val.get("collapsedShapesHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let expanded_sidebar_h = narrow_val.get("expandedSidebarHeight").and_then(|v| v.as_f64()).unwrap_or(9999.0);
+    let writing_mode = narrow_val.get("writingMode").and_then(|v| v.as_str()).unwrap_or("");
+
+    assert!(collapsed_sidebar_h < 60.0, "Collapsed sidebar must stay a compact bar in narrow viewports, got {}px", collapsed_sidebar_h);
+    assert!(collapsed_shapes_h < 60.0, "Collapsed shapes toolbar must stay a compact bar in narrow viewports, got {}px", collapsed_shapes_h);
+    assert_eq!(writing_mode, "horizontal-tb", "Collapsed sidebar header must switch to horizontal-tb in narrow viewports");
+    assert!(expanded_sidebar_h < 240.0, "Expanded sidebar must render as compact horizontal strips in narrow viewports, got {}px", expanded_sidebar_h);
+
     let screenshot_bytes = tab.capture_screenshot(
         headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
         None,
@@ -2810,6 +2886,93 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
     }
 
     println!("Pure Rust browser test passed: Industry standard Accordion components for sidebars & toolbars verified!");
+}
+
+#[test]
+fn test_pure_rust_browser_declarative_layout_hints_layered() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed creating browser tab");
+    let test_url = get_test_url();
+    tab.navigate_to(&test_url).expect("Failed navigating to diagrammer page");
+    tab.wait_for_element("body").expect("Body did not load");
+    std::thread::sleep(std::time::Duration::from_millis(600));
+
+    let fixture = std::fs::read_to_string(get_fixture_path("layout_hints.txt"))
+        .expect("Failed reading layout_hints.txt fixture");
+    let code_json = serde_json::to_string(&fixture).expect("serialize fixture");
+
+    let script = format!(
+        r##"
+        (async function() {{
+            window.setGraphText({code});
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 800));
+
+            function centerOf(id) {{
+                const el = document.querySelector(`[data-node-name="${{id}}"], [id="node-${{id}}"]`);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return {{ x: r.left + r.width / 2, y: r.top + r.height / 2 }};
+            }}
+
+            return JSON.stringify({{
+                gateway: centerOf('gateway'),
+                auth: centerOf('auth'),
+                monitor: centerOf('monitor'),
+                logger: centerOf('logger'),
+                api: centerOf('api'),
+                cache: centerOf('cache'),
+                queue: centerOf('queue'),
+                billing: centerOf('billing'),
+                archive: centerOf('archive')
+            }});
+        }})()
+        "##,
+        code = code_json
+    );
+
+    let res = tab.evaluate(&script, true).expect("Failed evaluating layout hints browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("DECLARATIVE LAYOUT HINTS BROWSER TEST JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    let x = |k: &str| val.get(k).and_then(|n| n.get("x")).and_then(|v| v.as_f64()).expect("missing x");
+    let y = |k: &str| val.get(k).and_then(|n| n.get("y")).and_then(|v| v.as_f64()).expect("missing y");
+
+    // In LR: first gateway (leftmost), auth before Services, Services before last archive
+    assert!(x("gateway") < x("auth"), "first gateway must sit left of auth");
+    assert!(x("auth") < x("api"), "auth must sit left of Services (api)");
+    assert!(x("api") < x("billing"), "api must sit left of billing inside Services");
+    assert!(x("billing") < x("archive"), "billing must sit left of last archive");
+
+    // Compass walls in LR: north monitor sits above south logger
+    assert!(y("monitor") < y("logger"), "north monitor must sit above south logger");
+
+    // Ordered adjacency inside Services: api, cache, queue top-to-bottom in LR
+    assert!(y("api") < y("cache") && y("cache") < y("queue"), "adjacent api, cache, queue must stay ordered");
+
+    let screenshot_bytes = tab.capture_screenshot(
+        headless_chrome::protocol::cdp::Page::CaptureScreenshotFormatOption::Png,
+        None,
+        None,
+        true,
+    ).expect("Failed capturing screenshot");
+
+    let proof_path = get_proof_path("declarative_layout_hints_layered_verified.png");
+    let _ = std::fs::write(&proof_path, &screenshot_bytes);
+    let artifact_dir = PathBuf::from("/Users/ede/.gemini/antigravity/brain/f8c141e1-dee4-4672-984e-a40261071320");
+    if artifact_dir.exists() {
+        let _ = std::fs::write(artifact_dir.join("declarative_layout_hints_layered_verified.png"), &screenshot_bytes);
+    }
+
+    println!("Pure Rust browser test passed: Declarative layout hints verified in live WASM Layered DAG rendering!");
 }
 
 

@@ -1,3 +1,4 @@
+pub mod constraints;
 pub mod force;
 pub mod grid;
 pub mod layered;

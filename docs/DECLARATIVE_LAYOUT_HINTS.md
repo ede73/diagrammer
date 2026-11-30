@@ -1,6 +1,6 @@
 # Declarative Layout Hints (`layout { ... }`)
 
-Diagrammer's `layout { ... }` block combines scalar layout tuning parameters (`direction`, `rank-sep`, `node-sep`, `margin`) with **declarative spatial hints** expressed in natural Diagrammer syntax. Hints describe *author intent* (relative flow order, alignment, adjacency, grouping, and rendered wall anchors) without hardcoding physical `(x, y)` coordinates.
+Diagrammer's `layout { ... }` block combines scalar layout parameters (`direction`, `rank-separation`, `node-separation`, `margin`) with **declarative spatial hints** expressed in natural Diagrammer syntax. Hints describe *author intent* (relative flow order, alignment, adjacency, grouping, and rendered wall anchors) without hardcoding physical `(x, y)` coordinates.
 
 ---
 
@@ -18,13 +18,13 @@ Diagrammer's `layout { ... }` block combines scalar layout tuning parameters (`d
 
 ## 2. Syntax Reference
 
-Inside any `layout { ... }` block, scalar `key: value` settings and declarative hint statements may be freely intermixed (separated by newlines or optional `;`):
+Inside any `layout { ... }` block, scalar `key value` settings and declarative hint statements may be freely intermixed (separated by newlines or optional `;`). `direction` accepts `left-right` / `lr` / `landscape` and `top-down` / `td` / `portrait`; spacing accepts `rank-separation` (alias `rank-sep`) and `node-separation` (alias `node-sep`):
 
 ```diagrammer
 layout {
-    direction: lr
-    rank-sep: 50
-    node-sep: 25
+    direction left-right
+    rank-separation 50
+    node-separation 25
 
     // Flow-axis ordering (supports comma lists and chaining)
     first ingress
@@ -174,3 +174,4 @@ Each layout archetype interprets resolved constraints according to its geometric
 | `adjacent` | Same rank + consecutive lateral slots in order | Consecutive lifelines in order | Consecutive adjacent cells | Strong short-range spring | `{ rank=same; a -> b [style=invis]; }` |
 | `together` | Soft rank/slot proximity weight | — | Same neighborhood/cluster | Intra-set attraction spring | Soft cluster / weight boost |
 | `north`/`south`/`east`/`west` | Projected onto rank (`TD`: N/S, `LR`: W/E) and lateral edge (`TD`: W/E, `LR`: N/S) | `west`=`first`, `east`=`last` | Boundary edge pinning | Boundary gravity pull | `rank=min/max` + ordering |
+

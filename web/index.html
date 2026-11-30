@@ -75,6 +75,7 @@
 <option value="test_inputs/include.txt">include.txt</option>
 <option value="test_inputs/landscape.txt">landscape.txt</option>
 <option value="test_inputs/layerbands.txt">layerbands.txt</option>
+<option value="test_inputs/layout_hints.txt">layout_hints.txt</option>
 <option value="test_inputs/lhs_rhs_lists.txt">lhs_rhs_lists.txt</option>
 <option value="test_inputs/mars_rover_poly.txt">mars_rover_poly.txt</option>
 <option value="test_inputs/multiple_lhs_lists.txt">multiple_lhs_lists.txt</option>
@@ -317,6 +318,8 @@
               <li class="tab"><label for="tab2">Generated result</label></li>
               <li class="tab"><label for="tab3">Generated result (beautified)</label></li>
               <li class="tab-theme-selector" style="margin-left: auto; display: inline-flex; align-items: center; padding: 4px 12px; gap: 6px;">
+                <button type="button" id="diagrammer-editor-copy" class="zoom-btn" onclick="editorCopyToClipboard();return false;" title="Copy selected code (or all code if no selection)">Copy</button>
+                <button type="button" id="diagrammer-editor-paste" class="zoom-btn" onclick="editorPasteFromClipboard();return false;" title="Paste from clipboard into editor">Paste</button>
                 <label for="diagrammer-theme" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); cursor: default;">Use Theme:</label>
                 <select id="diagrammer-theme" name="theme" onChange="themeChanged()" style="background-color: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 3px 8px; font-size: 12px; outline: none; cursor: pointer;"></select>
               </li>
@@ -434,10 +437,28 @@
       window.themeEditor = themeEditor;
     }
 
-    // Direct clipboard integration for embedded browsers & desktop webviews (e.g. IDE webview)
-    function getActiveAceEditor() {
-      if (window.editor && (window.editor.isFocused() || (document.activeElement && document.activeElement.closest && document.activeElement.closest('#diagrammer-code')))) return window.editor;
-      if (window.themeEditor && (window.themeEditor.isFocused() || (document.activeElement && document.activeElement.closest && document.activeElement.closest('#diagrammer-theme-editor')))) return window.themeEditor;
+    // Clipboard integration:
+    // - Standard browsers (Chrome, Safari, Firefox, Edge) use Ace's native copy/cut/paste
+    //   undisturbed (no synthetic window paste handler -> never double-pastes).
+    // - Embedded webviews (e.g. VS Code / Antigravity Simple Browser iframe) fall back cleanly
+    //   when native clipboard events are blocked, using navigator.clipboard -> execCommand ->
+    //   loopback /clipboard bridge on localhost, plus 1-click Copy/Paste buttons in the tab bar.
+    function getActiveAceEditor(allowFallback = false) {
+      const active = document.activeElement;
+      if (active) {
+        const tag = active.tagName;
+        const isAceInput = active.classList && active.classList.contains('ace_text-input');
+        if (!isAceInput && (tag === 'INPUT' || tag === 'TEXTAREA' || active.isContentEditable)) {
+          return null;
+        }
+      }
+      if (window.editor && (window.editor.isFocused() || (active && active.closest && active.closest('#diagrammer-code')))) {
+        return window.editor;
+      }
+      if (window.themeEditor && (window.themeEditor.isFocused() || (active && active.closest && active.closest('#diagrammer-theme-code')))) {
+        return window.themeEditor;
+      }
+      if (!allowFallback) return null;
       const tab4 = document.getElementById('tab4');
       if (tab4 && tab4.checked && window.themeEditor) return window.themeEditor;
       return window.editor || null;
@@ -445,72 +466,104 @@
 
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent) || navigator.vendor === 'Apple Computer, Inc.';
     const isEmbeddedWebview = (window.self !== window.top) || /Electron/i.test(navigator.userAgent);
+    const isLocalhostOrigin = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
 
-    window.addEventListener('copy', (e) => {
-      const ed = getActiveAceEditor();
-      const text = ed ? ed.getCopyText() : window.getSelection().toString();
-      if (text && e.clipboardData) {
-        e.clipboardData.clearData();
-        e.clipboardData.setData('text/plain', text);
-        e.preventDefault();
+    let lastNativeCopyAt = 0;
+    let lastNativeCutAt = 0;
+    let lastNativePasteAt = 0;
+    document.addEventListener('copy', () => { lastNativeCopyAt = Date.now(); }, true);
+    document.addEventListener('cut', () => { lastNativeCutAt = Date.now(); }, true);
+    document.addEventListener('paste', () => { lastNativePasteAt = Date.now(); }, true);
+
+    async function writeClipboardText(text) {
+      if (typeof text !== 'string') return false;
+      let ok = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch (_) {}
       }
-    });
-
-    window.addEventListener('cut', (e) => {
-      const ed = getActiveAceEditor();
-      if (ed && e.clipboardData) {
-        const text = ed.getCopyText();
-        if (text) {
-          e.clipboardData.clearData();
-          e.clipboardData.setData('text/plain', text);
-          ed.insert('');
-          e.preventDefault();
-        }
+      if (!ok) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
       }
-    });
-
-    window.addEventListener('paste', (e) => {
-      const ed = getActiveAceEditor();
-      if (ed && e.clipboardData) {
-        const text = e.clipboardData.getData('text/plain');
-        if (text) {
-          ed.insert(text);
-          e.preventDefault();
-        }
+      if (isLocalhostOrigin && (!ok || isEmbeddedWebview)) {
+        try {
+          const resp = await fetch('/clipboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            body: text
+          });
+          if (resp.ok) ok = true;
+        } catch (_) {}
       }
-    });
-
-    // In embedded webviews (e.g. VS Code / Antigravity IDE Jetski preview iframe),
-    // native 'copy', 'cut', and 'paste' events are blocked from reaching the iframe.
-    // For non-Safari embedded webviews, bind explicit Ace commands and keydown fallback.
-    // Safari is explicitly excluded here to preserve native Safari clipboard security and zero-prompt copy/paste.
-    function setupEmbeddedClipboard(aceEditor) {
-      if (!aceEditor || !isEmbeddedWebview || isSafari) return;
-      aceEditor.commands.addCommand({
-        name: 'embeddedCopy',
-        bindKey: { win: 'Ctrl-C', mac: 'Command-C' },
-        exec: (ed) => {
-          const selectedText = ed.getCopyText();
-          if (selectedText && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(selectedText).catch(() => {});
-          }
-        },
-        readOnly: true
-      });
-      aceEditor.commands.addCommand({
-        name: 'embeddedCut',
-        bindKey: { win: 'Ctrl-X', mac: 'Command-X' },
-        exec: (ed) => {
-          const selectedText = ed.getCopyText();
-          if (selectedText && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(selectedText).then(() => {
-              ed.insert('');
-            }).catch(() => {});
-          }
-        },
-        readOnly: false
-      });
+      return ok;
     }
+
+    async function readClipboardText() {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (typeof text === 'string' && text.length > 0) {
+            return text;
+          }
+        } catch (_) {}
+      }
+      if (isLocalhostOrigin) {
+        try {
+          const resp = await fetch('/clipboard', { method: 'GET', cache: 'no-store' });
+          if (resp.ok) {
+            return await resp.text();
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function flashButtonLabel(btnId, tempLabel, origLabel) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.textContent = tempLabel;
+      clearTimeout(btn._flashTimer);
+      btn._flashTimer = setTimeout(() => { btn.textContent = origLabel; }, 1000);
+    }
+
+    window.editorCopyToClipboard = async function editorCopyToClipboard() {
+      const ed = getActiveAceEditor(true);
+      if (!ed) return false;
+      const selected = ed.getCopyText();
+      const text = selected && selected.length > 0 ? selected : ed.getValue();
+      const ok = await writeClipboardText(text);
+      flashButtonLabel('diagrammer-editor-copy', ok ? 'Copied!' : 'Copy failed', 'Copy');
+      ed.focus();
+      return ok;
+    };
+
+    window.editorPasteFromClipboard = async function editorPasteFromClipboard() {
+      const ed = getActiveAceEditor(true);
+      if (!ed) return false;
+      const text = await readClipboardText();
+      if (typeof text === 'string' && text.length > 0) {
+        ed.focus();
+        ed.insert(text);
+        flashButtonLabel('diagrammer-editor-paste', 'Pasted!', 'Paste');
+        return true;
+      }
+      flashButtonLabel('diagrammer-editor-paste', 'Empty', 'Paste');
+      ed.focus();
+      return false;
+    };
 
     // Fast Reload AAA.txt scratch fixture
     async function reloadAaaScratch() {
@@ -541,35 +594,50 @@
     });
 
     if (editor) {
-      setupEmbeddedClipboard(editor);
       editor.container.addEventListener('click', () => editor.focus());
     }
     if (themeEditor) {
-      setupEmbeddedClipboard(themeEditor);
       themeEditor.container.addEventListener('click', () => themeEditor.focus());
     }
 
+    // Embedded webview keyboard fallback: wait briefly so native copy/cut/paste runs first.
+    // Only engage fallback when native clipboard event did NOT fire (never double-pastes).
     if (isEmbeddedWebview && !isSafari) {
-      window.addEventListener('keydown', async (e) => {
+      window.addEventListener('keydown', (e) => {
         const isMod = e.metaKey || e.ctrlKey;
-        if (!isMod) return;
+        if (!isMod || e.altKey) return;
         const key = e.key ? e.key.toLowerCase() : '';
-        const ed = getActiveAceEditor();
+        if (key !== 'c' && key !== 'x' && key !== 'v') return;
+        const ed = getActiveAceEditor(false);
         if (!ed) return;
 
+        const triggeredAt = Date.now();
         if (key === 'c') {
           const selectedText = ed.getCopyText();
-          if (selectedText && navigator.clipboard && navigator.clipboard.writeText) {
-            try { await navigator.clipboard.writeText(selectedText); } catch (_) {}
-          }
+          if (!selectedText) return;
+          setTimeout(() => {
+            if (lastNativeCopyAt >= triggeredAt - 20) return;
+            writeClipboardText(selectedText);
+          }, 35);
         } else if (key === 'x') {
           const selectedText = ed.getCopyText();
-          if (selectedText && navigator.clipboard && navigator.clipboard.writeText) {
-            try {
-              await navigator.clipboard.writeText(selectedText);
-              ed.insert('');
-            } catch (_) {}
-          }
+          if (!selectedText) return;
+          setTimeout(async () => {
+            if (lastNativeCutAt >= triggeredAt - 20) return;
+            if (await writeClipboardText(selectedText)) {
+              if (lastNativeCutAt < triggeredAt - 20) {
+                ed.insert('');
+              }
+            }
+          }, 35);
+        } else if (key === 'v') {
+          setTimeout(async () => {
+            if (lastNativePasteAt >= triggeredAt - 20) return;
+            const text = await readClipboardText();
+            if (typeof text === 'string' && text.length > 0 && lastNativePasteAt < triggeredAt - 20) {
+              ed.insert(text);
+            }
+          }, 35);
         }
       });
     }

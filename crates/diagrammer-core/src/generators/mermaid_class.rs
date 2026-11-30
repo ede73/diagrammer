@@ -10,7 +10,7 @@ impl Generator for MermaidClass {
         let mut formatter = OutputFormatter::new();
         formatter.lout("classDiagram", Some(true));
 
-        if canvas.direction.as_deref() == Some("landscape") {
+        if crate::ast::is_landscape_direction(canvas.direction.as_deref()) {
             formatter.lout("direction LR", None);
         }
 

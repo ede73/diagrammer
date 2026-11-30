@@ -12,7 +12,7 @@ theme {
 }
 
 layout {
-    direction: lr;
-    nodesep: 25;
+    direction lr
+    node-separation 25
 }
 

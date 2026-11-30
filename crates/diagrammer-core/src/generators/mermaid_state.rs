@@ -8,7 +8,7 @@ impl Generator for MermaidState {
         let mut formatter = OutputFormatter::new();
         formatter.lout("stateDiagram-v2", Some(true));
 
-        if canvas.direction.as_deref() == Some("landscape") {
+        if crate::ast::is_landscape_direction(canvas.direction.as_deref()) {
             formatter.lout("direction LR", None);
         }
 

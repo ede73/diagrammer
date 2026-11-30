@@ -591,8 +591,8 @@ impl LayoutConfig {
             "engine" | "visualizer" | "layout" => self.engine.as_deref(),
             "direction" | "dir" | "orientation" => self.direction.as_deref(),
             "padding" | "node-padding" | "nodepadding" => self.padding.as_deref(),
-            "nodesep" | "node-sep" | "nodeseparation" => self.nodesep.as_deref(),
-            "ranksep" | "rank-sep" | "rankseparation" => self.ranksep.as_deref(),
+            "nodesep" | "node-sep" | "nodeseparation" | "node-separation" => self.nodesep.as_deref(),
+            "ranksep" | "rank-sep" | "rankseparation" | "rank-separation" => self.ranksep.as_deref(),
             "edgesize" | "edge-size" | "edgewidth" | "edge-width" => self.edgesize.as_deref(),
             "margin" => self.margin.as_deref(),
             other => self.properties.get(other).map(|s| s.as_str()),
@@ -605,8 +605,8 @@ impl LayoutConfig {
             "engine" | "visualizer" | "layout" => self.engine = Some(v),
             "direction" | "dir" | "orientation" => self.direction = Some(v),
             "padding" | "node-padding" | "nodepadding" => self.padding = Some(v),
-            "nodesep" | "node-sep" | "nodeseparation" => self.nodesep = Some(v),
-            "ranksep" | "rank-sep" | "rankseparation" => self.ranksep = Some(v),
+            "nodesep" | "node-sep" | "nodeseparation" | "node-separation" => self.nodesep = Some(v),
+            "ranksep" | "rank-sep" | "rankseparation" | "rank-separation" => self.ranksep = Some(v),
             "edgesize" | "edge-size" | "edgewidth" | "edge-width" => self.edgesize = Some(v),
             "margin" => self.margin = Some(v),
             _ => {
@@ -614,6 +614,14 @@ impl LayoutConfig {
             }
         }
     }
+}
+
+/// Returns true if a direction string denotes a horizontal / left-to-right flow.
+pub fn is_landscape_direction(dir: Option<&str>) -> bool {
+    matches!(
+        dir.map(|s| s.trim().to_lowercase()).as_deref(),
+        Some("landscape") | Some("lr") | Some("left-right") | Some("horizontal")
+    )
 }
 
 /// Parsing context state captured during parse

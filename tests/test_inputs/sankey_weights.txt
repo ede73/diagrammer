@@ -1,0 +1,28 @@
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+enter > (ad 700, search 200, linkclick 100)
+
+// 57% (of ads), 25% (of search), 75% (of linkclick)
+mobile < (ad 57%, search 25%, linkclick 75%)
+// 43% (of ads), 75% (of search), 25% (of linkclick)
+desktop < (ad 43%, search 75%, linkclick 25%)
+
+// 476 (75%, 25%) & 524 (75%, 25%)
+desktop > (browse 75%, exit 25%)
+mobile > (browse 75%, exit 25%)
+
+// 750 users total (10%, 70%, 20%)
+browse > (addcart 10%, anotherproduct 70%, exit 20%)
+
+// 8%, 20%, 72%
+addcart > (clearcart 8%, timeout 20%, checkout 72%)
+
+// 50%, 50%
+checkout > (exit 50%, purchase 50%)
+

@@ -1,0 +1,38 @@
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    csv {
+        from,to,users
+        enter,ad,700
+        enter,search,200
+        enter,linkclick,100
+        ad,mobile,399
+        search,mobile,50
+        linkclick,mobile,75
+        ad,desktop,301
+        search,desktop,150
+        linkclick,desktop,25
+        desktop,browse,357
+        desktop,exit,119
+        mobile,browse,393
+        mobile,exit,131
+        browse,addcart,75
+        browse,anotherproduct,525
+        browse,exit,150
+        addcart,clearcart,6
+        addcart,timeout,15
+        addcart,checkout,54
+        checkout,exit,27
+        checkout,purchase,27
+    }
+    map from  "from"
+    map to    "to"
+    map value "users"
+}
+

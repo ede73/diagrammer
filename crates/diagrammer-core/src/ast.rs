@@ -31,7 +31,7 @@ pub enum CompassPoint {
 }
 
 /// Compact representation of a vertex reference in edges and root vertices
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VertexRef {
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -48,6 +48,10 @@ pub struct VertexRef {
     pub textcolor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_is_percent: Option<bool>,
 }
 
 impl VertexRef {
@@ -61,6 +65,8 @@ impl VertexRef {
             color: None,
             textcolor: None,
             url: None,
+            weight: None,
+            weight_is_percent: None,
         }
     }
 }
@@ -74,7 +80,7 @@ pub enum ArrowType {
 }
 
 /// Compact edge reference
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EdgeRef {
     #[serde(rename = "edgeType")]
     pub edge_type: String,
@@ -86,6 +92,10 @@ pub struct EdgeRef {
     pub tail_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head_label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_is_percent: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -119,6 +129,8 @@ impl EdgeRef {
             label: None,
             tail_label: None,
             head_label: None,
+            weight: None,
+            weight_is_percent: None,
             color: None,
             textcolor: None,
             url: None,
@@ -264,6 +276,24 @@ impl GraphObject {
         }
     }
 
+    pub fn get_weight(&self) -> Option<f64> {
+        match self {
+            GraphObject::Vertex(v) => v.weight,
+            GraphObject::VertexRef { vertex } => vertex.weight,
+            GraphObject::Edge { edge } => edge.weight,
+            _ => None,
+        }
+    }
+
+    pub fn get_weight_is_percent(&self) -> bool {
+        match self {
+            GraphObject::Vertex(v) => v.weight_is_percent.unwrap_or(false),
+            GraphObject::VertexRef { vertex } => vertex.weight_is_percent.unwrap_or(false),
+            GraphObject::Edge { edge } => edge.weight_is_percent.unwrap_or(false),
+            _ => false,
+        }
+    }
+
     pub fn is_group(&self) -> bool {
         matches!(self, GraphObject::Group(_))
     }
@@ -282,7 +312,7 @@ impl GraphObject {
 }
 
 /// Canonical GraphVertex representation
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GraphVertex {
     #[serde(rename = "__PSEUDOTYPE")]
     pub pseudo_type: String,
@@ -301,6 +331,10 @@ pub struct GraphVertex {
     pub textcolor: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_is_percent: Option<bool>,
 }
 
 impl GraphVertex {
@@ -315,6 +349,8 @@ impl GraphVertex {
             color: None,
             textcolor: None,
             url: None,
+            weight: None,
+            weight_is_percent: None,
         }
     }
 }

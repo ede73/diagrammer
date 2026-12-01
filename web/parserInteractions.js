@@ -27,9 +27,57 @@ if (typeof window !== 'undefined') {
     loadWasm().catch(() => { });
 }
 
+const remoteDataCache = new Map();
+const remoteDataPending = new Set();
+
+function extractDataLoadTargets(diagrammerCode) {
+    const targets = [];
+    const blockRe = /\bdata\s*\{([\s\S]*?)\}/gi;
+    let m;
+    while ((m = blockRe.exec(diagrammerCode)) !== null) {
+        const body = m[1];
+        const loadRe = /^\s*load\s+(?:"([^"]+)"|'([^']+)'|(\S+))/gim;
+        let lm;
+        while ((lm = loadRe.exec(body)) !== null) {
+            const target = (lm[1] || lm[2] || lm[3] || '').trim();
+            if (target) targets.push(target);
+        }
+    }
+    return targets;
+}
+
+function getMergedLogicalFiles(diagrammerCode, onFetched) {
+    const files = Object.assign({}, getLogicalFiles());
+    const targets = extractDataLoadTargets(diagrammerCode || '');
+    for (const target of targets) {
+        if (files[target] !== undefined) continue;
+        if (remoteDataCache.has(target)) {
+            files[target] = remoteDataCache.get(target);
+        } else if (typeof fetch === 'function' && !remoteDataPending.has(target) && (/^https?:\/\//i.test(target) || /\.(json|csv|xml)$/i.test(target))) {
+            remoteDataPending.add(target);
+            fetch(target)
+                .then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+                .then(text => {
+                    remoteDataCache.set(target, text);
+                    remoteDataPending.delete(target);
+                    if (typeof onFetched === 'function') onFetched();
+                })
+                .catch(err => {
+                    console.warn(`Failed loading external data '${target}':`, err);
+                    remoteDataPending.delete(target);
+                });
+        }
+    }
+    return files;
+}
+
 export async function generateForVisualizer(input, visualizer) {
     const wasm = await loadWasm();
     if (wasm) {
+        if (wasm.wasm_parse_and_generate_with_files) {
+            const filesJson = JSON.stringify(getMergedLogicalFiles(input));
+            return wasm.wasm_parse_and_generate_with_files(input, visualizer, filesJson);
+        }
         return wasm.wasm_parse_and_generate(input, visualizer);
     }
     return new Promise((resolve, reject) => {
@@ -58,7 +106,9 @@ export function parse(diagrammerCode, successCallback, failureCallback, preferSc
     }
     if (wasmModule) {
         try {
-            const filesJson = JSON.stringify(getLogicalFiles());
+            const filesJson = JSON.stringify(getMergedLogicalFiles(diagrammerCode, () => {
+                parse(diagrammerCode, successCallback, failureCallback, false, filename);
+            }));
             const result = wasmModule.wasm_parse_and_generate_with_files
                 ? wasmModule.wasm_parse_and_generate_with_files(diagrammerCode, visualizer, filesJson)
                 : wasmModule.wasm_parse_and_generate(diagrammerCode, visualizer);

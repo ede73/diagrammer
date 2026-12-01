@@ -14,6 +14,7 @@ COMPASS_DIR = @{
 COMPASS = @{ ":" ~ COMPASS_DIR }
 LABEL = @{ ";" ~ (!"\n" ~ ANY)* }
 IMAGE = @{ "/" ~ ASCII_ALPHANUMERIC+ ~ ".png" }
+WEIGHT = @{ "@"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? ~ "%"? }
 NUMBER = @{ ASCII_DIGIT+ }
 
 SHAPES = @{
@@ -81,7 +82,12 @@ until_stmt = { UNTIL_KW ~ LINE_REST }
 
 THEME_KW = @{ ^"theme" ~ !(ASCII_ALPHANUMERIC | "_") }
 LAYOUT_KW = @{ ^"layout" ~ !(ASCII_ALPHANUMERIC | "_") }
+DATA_KW = @{ ^"data" ~ !(ASCII_ALPHANUMERIC | "_") }
 INCLUDE_KW = @{ ^"include" ~ !(ASCII_ALPHANUMERIC | "_") }
+
+data_nested_braces = @{ "{" ~ (data_nested_braces | (!("{" | "}") ~ ANY))* ~ "}" }
+data_body = @{ (data_nested_braces | (!("{" | "}") ~ ANY))* }
+data_block = { DATA_KW ~ "{" ~ data_body ~ "}" }
 
 theme_key = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
 theme_value = @{ INLINE_STRING | COLOR | VARIABLE | (!(";" | "\n" | "}" | "\r" | "//") ~ ANY)+ }
@@ -183,8 +189,7 @@ vertex_name_spec = ${
 
 vertex_attrs = {
     vertex_name_spec
-    ~ (COMPASS ~ color_or_variable? | color_or_variable ~ COMPASS?)?
-    ~ IMAGE?
+    ~ (COMPASS | color_or_variable | IMAGE | WEIGHT)*
 }
 
 list_item = { INLINE_STRING? ~ vertex_attrs }
@@ -198,7 +203,7 @@ vertex_target = {
   | list_item
 }
 
-edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ color_or_variable? ~ INLINE_STRING? }
+edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ color_or_variable? ~ WEIGHT? ~ INLINE_STRING? }
 
 event_chain = {
     vertex_target ~ (edge_connector ~ vertex_target)+ ~ LABEL?
@@ -228,6 +233,7 @@ statement = {
   | until_stmt
   | theme_block
   | layout_block
+  | data_block
   | include_block
   | include_stmt
   | define_operator_block

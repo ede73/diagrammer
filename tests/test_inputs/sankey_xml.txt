@@ -1,0 +1,40 @@
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    xml {
+        <flows>
+            <flow from="enter" to="ad" users="700" />
+            <flow from="enter" to="search" users="200" />
+            <flow from="enter" to="linkclick" users="100" />
+            <flow from="ad" to="mobile" users="399" />
+            <flow from="search" to="mobile" users="50" />
+            <flow from="linkclick" to="mobile" users="75" />
+            <flow from="ad" to="desktop" users="301" />
+            <flow from="search" to="desktop" users="150" />
+            <flow from="linkclick" to="desktop" users="25" />
+            <flow from="desktop" to="browse" users="357" />
+            <flow from="desktop" to="exit" users="119" />
+            <flow from="mobile" to="browse" users="393" />
+            <flow from="mobile" to="exit" users="131" />
+            <flow from="browse" to="addcart" users="75" />
+            <flow from="browse" to="anotherproduct" users="525" />
+            <flow from="browse" to="exit" users="150" />
+            <flow from="addcart" to="clearcart" users="6" />
+            <flow from="addcart" to="timeout" users="15" />
+            <flow from="addcart" to="checkout" users="54" />
+            <flow from="checkout" to="exit" users="27" />
+            <flow from="checkout" to="purchase" users="27" />
+        </flows>
+    }
+    rows /flows/flow
+    map from  @from
+    map to    @to
+    map value @users
+}
+

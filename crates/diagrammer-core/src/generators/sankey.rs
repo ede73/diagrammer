@@ -44,6 +44,9 @@ fn is_right_pointing(edge: &GraphEdge) -> bool {
 }
 
 fn get_value_and_percentage(edge: &GraphEdge) -> (f64, bool, bool) {
+    if let Some(w) = edge.weight {
+        return (w, true, edge.weight_is_percent.unwrap_or(false));
+    }
     if let Some(ref label) = edge.label {
         let trimmed = label.trim();
         let mut num_str = String::new();
@@ -100,8 +103,11 @@ impl Generator for Sankey {
         let mut nodes = Vec::new();
 
         let mut index = 0;
-        for vertex in canvas.get_objects(false) {
+        for vertex in canvas.get_flattened_vertices() {
             let name = vertex.get_name();
+            if vertex_indexes.contains_key(name) {
+                continue;
+            }
             let label = vertex.get_label();
             vertex_indexes.insert(name.to_string(), index);
             index += 1;

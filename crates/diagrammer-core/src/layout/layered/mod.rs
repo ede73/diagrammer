@@ -489,6 +489,27 @@ impl LayeredGraph {
                         } else {
                             let mut member_ids = Vec::new();
                             collect_cluster_group_vertices(grp, canvas, &mut nodes, &mut member_ids);
+                            if !grp.is_inner_graph {
+                                let label = grp.label.clone().unwrap_or_else(|| grp.name.clone());
+                                groups.push(LayeredGroup {
+                                    name: grp.name.clone(),
+                                    label,
+                                    color: grp.color.clone(),
+                                    textcolor: grp.textcolor.clone(),
+                                    member_ids,
+                                    x: 0.0,
+                                    y: 0.0,
+                                    width: 0.0,
+                                    height: 0.0,
+                                });
+                            }
+                        }
+                    } else {
+                        // Cluster group container: extract members and register group
+                        // (Skip anonymous parenthesized lists like `a > (b, c, d)` where is_inner_graph == true)
+                        let mut member_ids = Vec::new();
+                        collect_cluster_group_vertices(grp, canvas, &mut nodes, &mut member_ids);
+                        if !grp.is_inner_graph {
                             let label = grp.label.clone().unwrap_or_else(|| grp.name.clone());
                             groups.push(LayeredGroup {
                                 name: grp.name.clone(),
@@ -502,22 +523,6 @@ impl LayeredGraph {
                                 height: 0.0,
                             });
                         }
-                    } else {
-                        // Cluster group container: extract members and register group
-                        let mut member_ids = Vec::new();
-                        collect_cluster_group_vertices(grp, canvas, &mut nodes, &mut member_ids);
-                        let label = grp.label.clone().unwrap_or_else(|| grp.name.clone());
-                        groups.push(LayeredGroup {
-                            name: grp.name.clone(),
-                            label,
-                            color: grp.color.clone(),
-                            textcolor: grp.textcolor.clone(),
-                            member_ids,
-                            x: 0.0,
-                            y: 0.0,
-                            width: 0.0,
-                            height: 0.0,
-                        });
                     }
                 }
                 _ => {
@@ -1245,7 +1250,7 @@ impl LayeredGraph {
                             _ => (u.x + u.width / 2.0, u.y + u.height),
                         }
                     } else if let Some(v) = nodes.get(&edge.to).filter(|v| v.layer == u.layer) {
-                        // Same-rank edge: connect directly side-to-side
+                        // Same-rank edge: exit directly toward facing side
                         if !is_lr {
                             if u.x <= v.x {
                                 (u.x + u.width, u.y + u.height / 2.0)
@@ -1256,6 +1261,15 @@ impl LayeredGraph {
                             (u.x + u.width / 2.0, u.y + u.height)
                         } else {
                             (u.x + u.width / 2.0, u.y)
+                        }
+                    } else if let Some(v) = nodes.get(&edge.to).filter(|v| v.layer < u.layer) {
+                        // Backward / upward edge: exit from NORTH (TD) or WEST (LR) facing target
+                        let _ = v;
+                        let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
+                        if !is_lr {
+                            (u.x + u.width * frac, u.y)
+                        } else {
+                            (u.x, u.y + u.height * frac)
                         }
                     } else if !is_lr {
                         let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
@@ -1317,6 +1331,15 @@ impl LayeredGraph {
                             (v.x + v.width / 2.0, v.y)
                         } else {
                             (v.x + v.width / 2.0, v.y + v.height)
+                        }
+                    } else if let Some(u) = nodes.get(&edge.from).filter(|u| u.layer > v.layer) {
+                        // Incoming backward / upward edge: enter on SOUTH (TD) or EAST (LR) facing source
+                        let _ = u;
+                        let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
+                        if !is_lr {
+                            (v.x + v.width * frac, v.y + v.height)
+                        } else {
+                            (v.x + v.width, v.y + v.height * frac)
                         }
                     } else if !is_lr {
                         let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
@@ -1597,8 +1620,13 @@ impl LayeredGraph {
                                 if l_top > l_bot { (l_bot + l_top) / 2.0 } else { l_bot + 24.0 }
                             };
 
-                            candidates.push(vec![exit, (exit.0, top_ch), (gutter_l, top_ch), (gutter_l, bot_ch), (entry.0, bot_ch), entry]);
-                            candidates.push(vec![exit, (exit.0, top_ch), (gutter_r, top_ch), (gutter_r, bot_ch), (entry.0, bot_ch), entry]);
+                            let (exit_ch, entry_ch) = if u.layer < v.layer {
+                                (top_ch, bot_ch)
+                            } else {
+                                (bot_ch, top_ch)
+                            };
+                            candidates.push(vec![exit, (exit.0, exit_ch), (gutter_l, exit_ch), (gutter_l, entry_ch), (entry.0, entry_ch), entry]);
+                            candidates.push(vec![exit, (exit.0, exit_ch), (gutter_r, exit_ch), (gutter_r, entry_ch), (entry.0, entry_ch), entry]);
                         } else {
                             let y_below = (u.y + u.height).max(v.y + v.height) + 24.0 + clamped_offset.abs();
                             let y_above = (u.y.min(v.y) - 24.0 - clamped_offset.abs()).max(16.0);
@@ -1638,8 +1666,13 @@ impl LayeredGraph {
                                 if l_left > l_right { (l_right + l_left) / 2.0 } else { l_right + 24.0 }
                             };
 
-                            candidates.push(vec![exit, (left_ch, exit.1), (left_ch, gutter_t), (right_ch, gutter_t), (right_ch, entry.1), entry]);
-                            candidates.push(vec![exit, (left_ch, exit.1), (left_ch, gutter_b), (right_ch, gutter_b), (right_ch, entry.1), entry]);
+                            let (exit_ch, entry_ch) = if u.layer < v.layer {
+                                (left_ch, right_ch)
+                            } else {
+                                (right_ch, left_ch)
+                            };
+                            candidates.push(vec![exit, (exit_ch, exit.1), (exit_ch, gutter_t), (entry_ch, gutter_t), (entry_ch, entry.1), entry]);
+                            candidates.push(vec![exit, (exit_ch, exit.1), (exit_ch, gutter_b), (entry_ch, gutter_b), (entry_ch, entry.1), entry]);
                         } else {
                             let x_right = (u.x + u.width).max(v.x + v.width) + 24.0 + clamped_offset.abs();
                             let x_left = (u.x.min(v.x) - 24.0 - clamped_offset.abs()).max(16.0);
@@ -2709,5 +2742,71 @@ layout {
         assert!(a.x > min_bc_x, "east a must sit on the east wall right of the leftmost mid node");
         // d must sit at the bottom
         assert!(a.y < b.y && b.y < d.y, "bottom d must sit below b/c and a above b/c");
+    }
+
+    #[test]
+    fn test_layered_dag_upward_and_side_edge_ports_match_layout() {
+        let input = r#"
+visualizer layered
+define dude(width=80, height=60) {
+  rectangle(x=0, y=0, w=80, h=60)
+}
+define auto(width=60, height=32) {
+  rectangle(x=0, y=0, w=60, h=32)
+}
+dude Alice > dude Bob; Calls auto
+auto Taxi > auto Bus
+Alice > Taxi; Takes ride
+layout {
+    adjacent Taxi, Bob
+    south Alice
+    adjacent Bus, Taxi
+}
+"#;
+        let canvas = AstBuilder::new().build(input).unwrap();
+        let graph = LayeredGraph::build(&canvas);
+
+        let alice = &graph.nodes["Alice"];
+        let taxi = &graph.nodes["Taxi"];
+        let bob = &graph.nodes["Bob"];
+        let bus = &graph.nodes["Bus"];
+
+        // Alice is south (below Taxi & Bob)
+        assert!(alice.y > taxi.y && alice.y > bob.y);
+
+        // Edge Alice -> Taxi must exit Alice's NORTH side and enter Taxi's SOUTH side
+        let e_at = graph.edges.iter().find(|e| e.from == "Alice" && e.to == "Taxi").expect("Alice->Taxi");
+        let start_at = e_at.points.first().unwrap();
+        let end_at = e_at.points.last().unwrap();
+        assert!((start_at.1 - alice.y).abs() < 0.5, "Alice->Taxi must exit Alice NORTH side: got {:?} vs alice.y={}", start_at, alice.y);
+        assert!((end_at.1 - (taxi.y + taxi.height)).abs() < 0.5, "Alice->Taxi must enter Taxi SOUTH side: got {:?} vs taxi.bottom={}", end_at, taxi.y + taxi.height);
+
+        // Edge Alice -> Bob must exit Alice's NORTH side, enter Bob's SOUTH side, and keep clean label "Calls auto"
+        let e_ab = graph.edges.iter().find(|e| e.from == "Alice" && e.to == "Bob").expect("Alice->Bob");
+        assert_eq!(e_ab.label.as_deref(), Some("Calls auto"), "Unquoted '; Calls auto' must not rewrite custom shape name");
+        let start_ab = e_ab.points.first().unwrap();
+        let end_ab = e_ab.points.last().unwrap();
+        assert!((start_ab.1 - alice.y).abs() < 0.5, "Alice->Bob must exit Alice NORTH side");
+        assert!((end_ab.1 - (bob.y + bob.height)).abs() < 0.5, "Alice->Bob must enter Bob SOUTH side");
+
+        // Edge Taxi -> Bus (same rank, Bus left of Taxi) must exit Taxi WEST side and enter Bus EAST side
+        let e_tb = graph.edges.iter().find(|e| e.from == "Taxi" && e.to == "Bus").expect("Taxi->Bus");
+        let start_tb = e_tb.points.first().unwrap();
+        let end_tb = e_tb.points.last().unwrap();
+        assert!((start_tb.0 - taxi.x).abs() < 0.5, "Taxi->Bus must exit Taxi WEST side");
+        assert!((end_tb.0 - (bus.x + bus.width)).abs() < 0.5, "Taxi->Bus must enter Bus EAST side");
+    }
+
+    #[test]
+    fn test_layered_dag_parenthesized_list_does_not_create_visible_group() {
+        let canvas = AstBuilder::new().build("a > (b, c, d)").unwrap();
+        let graph = LayeredGraph::build(&canvas);
+        assert!(
+            graph.groups.is_empty(),
+            "Parenthesized list a > (b, c, d) must NOT create a visible group box, got: {:?}",
+            graph.groups.iter().map(|g| &g.name).collect::<Vec<_>>()
+        );
+        assert_eq!(graph.nodes.len(), 4);
+        assert_eq!(graph.edges.len(), 3);
     }
 }

@@ -47,7 +47,7 @@ impl Default for AstBuilder {
     }
 }
 
-fn preprocess_custom_shapes(input: &str) -> String {
+pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
     let mut custom_shapes = HashSet::new();
     for line in input.lines() {
         let trimmed = line.trim();
@@ -71,14 +71,21 @@ fn preprocess_custom_shapes(input: &str) -> String {
 
     let mut output = String::with_capacity(input.len());
     let mut in_define_block = false;
-    for line in input.lines() {
+    for line_with_nl in input.split_inclusive('\n') {
+        let (line, nl) = if let Some(s) = line_with_nl.strip_suffix("\r\n") {
+            (s, "\r\n")
+        } else if let Some(s) = line_with_nl.strip_suffix('\n') {
+            (s, "\n")
+        } else {
+            (line_with_nl, "")
+        };
         let trimmed = line.trim();
         if trimmed.starts_with("define ") {
             in_define_block = true;
         }
         if in_define_block {
             output.push_str(line);
-            output.push('\n');
+            output.push_str(nl);
             if trimmed.contains('}') {
                 in_define_block = false;
             }
@@ -87,7 +94,7 @@ fn preprocess_custom_shapes(input: &str) -> String {
 
         let modified_line = rewrite_custom_shapes_in_line(line, &custom_shapes);
         output.push_str(&modified_line);
-        output.push('\n');
+        output.push_str(nl);
     }
 
     output
@@ -133,6 +140,12 @@ fn rewrite_custom_shapes_in_line(line: &str, custom_shapes: &HashSet<String>) ->
 
         // Comment check: if "//" outside quotes, the rest of line is comment
         if b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
+            result.push_str(&line[i..]);
+            break;
+        }
+
+        // Unquoted ';' label check: rest of line is display label text, never shape keywords
+        if b == b';' {
             result.push_str(&line[i..]);
             break;
         }
@@ -1167,7 +1180,7 @@ impl AstBuilder {
                     });
 
                     let existing_pos = target_list.iter().position(|obj| match obj {
-                        GraphObject::Group(g) => g.name == group.name,
+                        GraphObject::Group(g) => !g.is_inner_graph && g.name == group.name,
                         _ => false,
                     });
 

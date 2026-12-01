@@ -15,23 +15,17 @@ Diagrammer can run **multiple interconnected visualization engines inside a sing
 
 <!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=640 -->
 
-## 2. ISO 5807 Flowcharts (`if / elseif / else`, `while`, `do ... until`)
+## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
 
 <!-- @diagrammer id=flowchart_deploy src=tests/test_inputs/flowchart_deploy.txt vis=flowchart width=480 -->
 
-<!-- @diagrammer id=flowchart_loops src=tests/test_inputs/flowchart_loops.txt vis=flowchart width=440 -->
-
-<!-- @diagrammer id=state_conditionals src=tests/test_inputs/state_conditionals.txt vis=flowchart width=520 -->
-
-## 3. Native Sequence Diagrams (Full Feature Showcase)
+## 3. Native Sequence Diagram (Full Feature Showcase)
 
 Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators:
 
 <!-- @diagrammer id=sequence_showcase src=tests/test_inputs/sequence_showcase.txt vis=native_sequence width=660 -->
-
-<!-- @diagrammer id=sequence_control_flow src=tests/test_inputs/sequence_control_flow.txt vis=native_sequence width=620 -->
 
 ## 4. Layered DAG, Architecture & Declarative Layout Hints
 
@@ -147,27 +141,6 @@ visualizer swimlane
 
 <!-- @diagrammer id=tree_dendrogram src=tests/test_inputs/tree_dendrogram.txt vis=tree width=640 -->
 
-<!-- @diagrammer id=tree_hierarchy vis=tree width=620 -->
-```diagrammer
-visualizer tree
-
-theme {
-    background: transparent
-}
-
-root[Diagrammer Core] #2563eb > (
-    parser[Pest PEG
-Parser] #7c3aed,
-    cst[Tier 1
-Verbatim CST] #059669,
-    engines[Native SVG
-Engines] #d97706
-)
-
-engines > (layered[Layered DAG], flowchart[Flowchart], pie[Pie / Sunburst], venn[Venn], chord[Chord])
-```
-<!-- @end -->
-
 ## 9. Network Bus & Multi-Homed Enterprise Topology
 
 <!-- @diagrammer id=network_bus src=tests/test_inputs/nwdiag2.txt vis=grid width=640 -->
@@ -210,8 +183,6 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 
 <!-- @diagrammer id=pie_donut src=tests/test_inputs/pie_donut.txt vis=donut width=540 -->
 
-<!-- @diagrammer id=pie_multilevel src=tests/test_inputs/pie_multilevel.txt vis=multipie width=500 -->
-
 <!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=540 -->
 
 ## 14. Relationship Matrix, RACI & Data-Driven Heatmap
@@ -222,11 +193,9 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 
 <!-- @diagrammer id=matrix_heatmap src=tests/test_inputs/matrix_heatmap.txt vis=heatmap width=560 -->
 
-## 15. 2-Set, 3-Set & 4-Set Venn Diagrams (Zero New Syntax)
+## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
 <!-- @diagrammer id=venn_4set src=tests/test_inputs/venn_4set.txt vis=venn width=620 -->
-
-<!-- @diagrammer id=venn_3set src=tests/test_inputs/venn_3set.txt vis=venn width=520 -->
 
 <!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=520 -->
 

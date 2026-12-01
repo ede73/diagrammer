@@ -24,98 +24,98 @@
 
   <!-- Edges -->
   <g class="dt-edges">
-    <path d="M 1150.0 158.0 C 1150.0 185.0, 1040.0 185.0, 1040.0 212.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 1150.0 158.0 C 1150.0 185.0, 1150.0 185.0, 1150.0 212.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 1150.0 158.0 C 1150.0 185.0, 1260.0 185.0, 1260.0 212.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 105.0 248.0 C 105.0 275.0, 50.0 275.0, 50.0 302.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 105.0 248.0 C 105.0 275.0, 160.0 275.0, 160.0 302.0" class="dt-edge" stroke="#64748b" />
     <path d="M 251.7 158.0 C 251.7 185.0, 105.0 185.0, 105.0 212.0" class="dt-edge" stroke="#64748b" />
     <path d="M 251.7 158.0 C 251.7 185.0, 270.0 185.0, 270.0 212.0" class="dt-edge" stroke="#64748b" />
     <path d="M 251.7 158.0 C 251.7 185.0, 380.0 185.0, 380.0 212.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 105.0 248.0 C 105.0 275.0, 50.0 275.0, 50.0 302.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 105.0 248.0 C 105.0 275.0, 160.0 275.0, 160.0 302.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 820.0 248.0 C 820.0 275.0, 710.0 275.0, 710.0 302.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 820.0 248.0 C 820.0 275.0, 820.0 275.0, 820.0 302.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 820.0 248.0 C 820.0 275.0, 930.0 275.0, 930.0 302.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 679.4 68.0 C 679.4 95.0, 251.7 95.0, 251.7 122.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 679.4 68.0 C 679.4 95.0, 636.7 95.0, 636.7 122.0" class="dt-edge" stroke="#64748b" />
-    <path d="M 679.4 68.0 C 679.4 95.0, 1150.0 95.0, 1150.0 122.0" class="dt-edge" stroke="#64748b" />
     <path d="M 636.7 158.0 C 636.7 185.0, 490.0 185.0, 490.0 212.0" class="dt-edge" stroke="#64748b" />
     <path d="M 636.7 158.0 C 636.7 185.0, 600.0 185.0, 600.0 212.0" class="dt-edge" stroke="#64748b" />
     <path d="M 636.7 158.0 C 636.7 185.0, 820.0 185.0, 820.0 212.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 1150.0 158.0 C 1150.0 185.0, 1040.0 185.0, 1040.0 212.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 1150.0 158.0 C 1150.0 185.0, 1150.0 185.0, 1150.0 212.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 1150.0 158.0 C 1150.0 185.0, 1260.0 185.0, 1260.0 212.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 679.4 68.0 C 679.4 95.0, 251.7 95.0, 251.7 122.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 679.4 68.0 C 679.4 95.0, 636.7 95.0, 636.7 122.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 679.4 68.0 C 679.4 95.0, 1150.0 95.0, 1150.0 122.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 820.0 248.0 C 820.0 275.0, 710.0 275.0, 710.0 302.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 820.0 248.0 C 820.0 275.0, 820.0 275.0, 820.0 302.0" class="dt-edge" stroke="#64748b" />
+    <path d="M 820.0 248.0 C 820.0 275.0, 930.0 275.0, 930.0 302.0" class="dt-edge" stroke="#64748b" />
   </g>
 
   <!-- Nodes -->
   <g class="dt-nodes">
-    <g class="dl-node" id="node-Lexer" filter="url(#dt-shadow)">
-      <rect x="10.0" y="302.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="50.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Lexer</text>
-    </g>
-    <g class="dl-node" id="node-UI" filter="url(#dt-shadow)">
-      <rect x="780.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="820.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">UI</text>
+    <g class="dl-node" id="node-Files" filter="url(#dt-shadow)">
+      <rect x="1220.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="1260.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Files</text>
     </g>
     <g class="dl-node" id="node-Network" filter="url(#dt-shadow)">
       <rect x="558.0" y="212.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
       <text x="600.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Network</text>
     </g>
-    <g class="dl-node" id="node-AST" filter="url(#dt-shadow)">
-      <rect x="230.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="270.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">AST</text>
-    </g>
-    <g class="dl-node" id="node-Theme" filter="url(#dt-shadow)">
-      <rect x="890.0" y="302.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="930.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Theme</text>
-    </g>
     <g class="dl-node" id="node-Layout" filter="url(#dt-shadow)">
       <rect x="780.0" y="302.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
       <text x="820.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Layout</text>
-    </g>
-    <g class="dl-node" id="node-Modules" filter="url(#dt-shadow)">
-      <rect x="594.7" y="122.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="636.7" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Modules</text>
-    </g>
-    <g class="dl-node" id="node-Disk" filter="url(#dt-shadow)">
-      <rect x="1000.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="1040.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Disk</text>
-    </g>
-    <g class="dl-node" id="node-Grammar" filter="url(#dt-shadow)">
-      <rect x="118.0" y="302.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="160.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Grammar</text>
-    </g>
-    <g class="dl-node" id="node-Storage" filter="url(#dt-shadow)">
-      <rect x="1108.0" y="122.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="1150.0" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Storage</text>
-    </g>
-    <g class="dl-node" id="node-Files" filter="url(#dt-shadow)">
-      <rect x="1220.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="1260.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Files</text>
-    </g>
-    <g class="dl-node" id="node-Cache" filter="url(#dt-shadow)">
-      <rect x="1110.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="1150.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Cache</text>
-    </g>
-    <g class="dl-node" id="node-Parser" filter="url(#dt-shadow)">
-      <rect x="65.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="105.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Parser</text>
-    </g>
-    <g class="dl-node" id="node-Root" filter="url(#dt-shadow)">
-      <rect x="639.4" y="32.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="679.4" y="50.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Root</text>
-    </g>
-    <g class="dl-node" id="node-Generator" filter="url(#dt-shadow)">
-      <rect x="330.0" y="212.0" width="100.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
-      <text x="380.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Generator</text>
     </g>
     <g class="dl-node" id="node-Auth" filter="url(#dt-shadow)">
       <rect x="450.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
       <text x="490.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth</text>
     </g>
+    <g class="dl-node" id="node-Modules" filter="url(#dt-shadow)">
+      <rect x="594.7" y="122.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="636.7" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Modules</text>
+    </g>
     <g class="dl-node" id="node-Components" filter="url(#dt-shadow)">
       <rect x="656.0" y="302.0" width="108.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
       <text x="710.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Components</text>
     </g>
+    <g class="dl-node" id="node-Generator" filter="url(#dt-shadow)">
+      <rect x="330.0" y="212.0" width="100.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="380.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Generator</text>
+    </g>
+    <g class="dl-node" id="node-Root" filter="url(#dt-shadow)">
+      <rect x="639.4" y="32.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="679.4" y="50.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Root</text>
+    </g>
+    <g class="dl-node" id="node-UI" filter="url(#dt-shadow)">
+      <rect x="780.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="820.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">UI</text>
+    </g>
+    <g class="dl-node" id="node-Theme" filter="url(#dt-shadow)">
+      <rect x="890.0" y="302.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="930.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Theme</text>
+    </g>
+    <g class="dl-node" id="node-Grammar" filter="url(#dt-shadow)">
+      <rect x="118.0" y="302.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="160.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Grammar</text>
+    </g>
+    <g class="dl-node" id="node-Cache" filter="url(#dt-shadow)">
+      <rect x="1110.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="1150.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Cache</text>
+    </g>
+    <g class="dl-node" id="node-AST" filter="url(#dt-shadow)">
+      <rect x="230.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="270.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">AST</text>
+    </g>
+    <g class="dl-node" id="node-Disk" filter="url(#dt-shadow)">
+      <rect x="1000.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="1040.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Disk</text>
+    </g>
     <g class="dl-node" id="node-Core" filter="url(#dt-shadow)">
       <rect x="211.7" y="122.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
       <text x="251.7" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Core</text>
+    </g>
+    <g class="dl-node" id="node-Parser" filter="url(#dt-shadow)">
+      <rect x="65.0" y="212.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="105.0" y="230.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Parser</text>
+    </g>
+    <g class="dl-node" id="node-Lexer" filter="url(#dt-shadow)">
+      <rect x="10.0" y="302.0" width="80.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="50.0" y="320.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Lexer</text>
+    </g>
+    <g class="dl-node" id="node-Storage" filter="url(#dt-shadow)">
+      <rect x="1108.0" y="122.0" width="84.0" height="36.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#475569" stroke-width="1.5" />
+      <text x="1150.0" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Storage</text>
     </g>
   </g>
 </svg>

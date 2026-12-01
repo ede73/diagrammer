@@ -81,7 +81,7 @@ AbortFlyaway > LostContact
 
 </details>
 
-## 2. ISO 5807 Flowcharts (`if / elseif / else`, `while`, `do ... until`)
+## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
 
@@ -112,66 +112,7 @@ end if
 
 </details>
 
-<p align="center">
-  <img src="images/generated/flowchart_loops.svg" alt="flowchart_loops" width="440" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/flowchart_loops.txt`)</summary>
-
-```diagrammer
-visualizer flowchart
-
-// Structured Flowchart: pre-test `while`, post-test `do ... until`, and `if / else`
-while happy
-    clap[Clap Hands]
-end while
-
-do
-    clapmore[Clap More]
-until exhausted
-
-if energy remaining then
-    encore[Take a Bow] #059669
-else
-    rest[Rest & Hydrate] #334155
-end if
-```
-
-</details>
-
-<p align="center">
-  <img src="images/generated/state_conditionals.svg" alt="state_conditionals" width="520" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/state_conditionals.txt`)</summary>
-
-```diagrammer
-visualizer flowchart
-
-q;tamakin
-w;on
-
-q>w
-//should link
-if something would happend then
-  a1>b1
-elseif something probably would not happen then
- a2>b2
-elseif or if i see a flying bird then
- a3>b3
-else
-  a4>b4
-endif
-
-//should link
-outside>end
-```
-
-</details>
-
-## 3. Native Sequence Diagrams (Full Feature Showcase)
+## 3. Native Sequence Diagram (Full Feature Showcase)
 
 Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators:
 
@@ -223,31 +164,6 @@ if token valid then
     worker > #22c55e client; webhook: jobComplete()
 else
     auth /> #ef4444 client; 401 Lost / Rejected
-endif
-```
-
-</details>
-
-<p align="center">
-  <img src="images/generated/sequence_control_flow.svg" alt="sequence_control_flow" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/sequence_control_flow.txt`)</summary>
-
-```diagrammer
-visualizer native_sequence
-
-Client > "LoginRequest" AuthServer
-if valid_credentials then
-  AuthServer > "IssueToken" Client
-  Client > "FetchData(token)" APIGateway
-  while poll_job_status do
-    Client > "CheckProgress" Worker
-    Worker > "ProgressReport" Client
-  endwhile
-else
-  AuthServer > "Error401(Unauthorized)" Client
 endif
 ```
 
@@ -573,34 +489,6 @@ UI > (Components, Layout, Theme)
 
 </details>
 
-<p align="center">
-  <img src="images/generated/tree_hierarchy.svg" alt="tree_hierarchy" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer tree
-
-theme {
-    background: transparent
-}
-
-root[Diagrammer Core] #2563eb > (
-    parser[Pest PEG
-Parser] #7c3aed,
-    cst[Tier 1
-Verbatim CST] #059669,
-    engines[Native SVG
-Engines] #d97706
-)
-
-engines > (layered[Layered DAG], flowchart[Flowchart], pie[Pie / Sunburst], venn[Venn], chord[Chord])
-```
-
-</details>
-
 ## 9. Network Bus & Multi-Homed Enterprise Topology
 
 <p align="center">
@@ -872,27 +760,6 @@ data {
 </details>
 
 <p align="center">
-  <img src="images/generated/pie_multilevel.svg" alt="pie_multilevel" width="500" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/pie_multilevel.txt`)</summary>
-
-```diagrammer
-visualizer multipie
-
-// Multi-level Pie Chart with automatic remainder calculation:
-// C = 38% (B automatically gets remaining 62%)
-// D = 65% of C (E automatically gets remaining 35%)
-// F, G, H specify shares of B; I automatically gets the rest!
-A #166534 > (C 38% #052e16, B #15803d)
-C > (D 65%, E)
-B > (F 20%, G 32%, H 26%, I)
-```
-
-</details>
-
-<p align="center">
   <img src="images/generated/pie_budget.svg" alt="pie_budget" width="540" />
 </p>
 
@@ -1008,7 +875,7 @@ data {
 
 </details>
 
-## 15. 2-Set, 3-Set & 4-Set Venn Diagrams (Zero New Syntax)
+## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
 <p align="center">
   <img src="images/generated/venn_4set.svg" alt="venn_4set" width="620" />
@@ -1054,30 +921,6 @@ sketch]
 // 4-way center
 (info, story, goal, visual) > [successful
 visualization]
-```
-
-</details>
-
-<p align="center">
-  <img src="images/generated/venn_3set.svg" alt="venn_3set" width="520" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/venn_3set.txt`)</summary>
-
-```diagrammer
-visualizer venn
-
-// 3-Set Classic Venn Diagram
-eng[Engineering] #38bdf8
-design[Design] #ec4899
-product[Product] #22c55e
-
-(eng, design)  > [UI Systems]
-(design, product) > [UX Strategy]
-(eng, product) > [Architecture]
-(eng, design, product) > [Great
-Software]
 ```
 
 </details>

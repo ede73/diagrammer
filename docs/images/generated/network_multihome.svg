@@ -75,27 +75,27 @@
 
   <!-- Edges & Drop Taps -->
   <g class="dg-edges">
-    <path d="M 670.0 280.0 L 670.0 339.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 670.0 440.0 L 670.0 381.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 390.0 120.0 L 390.0 419.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 390.0 440.0 L 390.0 461.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 390.0 760.0 L 390.0 461.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 950.0 440.0 L 950.0 499.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 950.0 600.0 L 950.0 541.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1230.0 440.0 L 1230.0 499.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1230.0 600.0 L 1230.0 541.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 530.0 280.0 L 530.0 339.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 530.0 440.0 L 530.0 381.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 1090.0 440.0 L 1090.0 499.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 1090.0 600.0 L 1090.0 541.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1370.0 600.0 L 1370.0 659.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1370.0 760.0 L 1370.0 701.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 530.0 280.0 L 530.0 339.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 530.0 440.0 L 530.0 381.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 670.0 280.0 L 670.0 339.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 670.0 440.0 L 670.0 381.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 810.0 280.0 L 810.0 324.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1510.0 600.0 L 1510.0 659.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1510.0 760.0 L 1510.0 701.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 810.0 280.0 L 810.0 324.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 1650.0 600.0 L 1650.0 644.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 250.0 120.0 L 250.0 179.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 250.0 280.0 L 250.0 221.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 1090.0 440.0 L 1090.0 499.0" stroke="#38bdf8" class="dg-tap" fill="none" />
-    <path d="M 1090.0 600.0 L 1090.0 541.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 390.0 120.0 L 390.0 419.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 390.0 440.0 L 390.0 461.0" stroke="#38bdf8" class="dg-tap" fill="none" />
+    <path d="M 390.0 760.0 L 390.0 461.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 110.0 120.0 L 110.0 419.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 110.0 280.0 L 110.0 419.0" stroke="#38bdf8" class="dg-tap" fill="none" />
     <path d="M 110.0 760.0 L 110.0 461.0" stroke="#38bdf8" class="dg-tap" fill="none" />
@@ -107,33 +107,29 @@
       <rect x="1040.0" y="499.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#10b981" stroke="#475569" stroke-width="1.5" />
       <text x="1090.0" y="520.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">billing_svc</text>
     </g>
-    <g class="dl-node" id="node-edge_router" filter="url(#dg-shadow)">
-      <rect x="60.0" y="419.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#38bdf8" stroke="#475569" stroke-width="1.5" />
-      <text x="110.0" y="440.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">edge_router</text>
-    </g>
-    <g class="dl-node" id="node-bastion_host" filter="url(#dg-shadow)">
-      <rect x="340.0" y="419.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#f43f5e" stroke="#475569" stroke-width="1.5" />
-      <text x="390.0" y="440.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">bastion_host</text>
+    <g class="dl-node" id="node-order_svc" filter="url(#dg-shadow)">
+      <rect x="900.0" y="499.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#10b981" stroke="#475569" stroke-width="1.5" />
+      <text x="950.0" y="520.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">order_svc</text>
     </g>
     <g class="dl-node" id="node-api_gateway_02" filter="url(#dg-shadow)">
       <rect x="620.0" y="339.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#06b6d4" stroke="#475569" stroke-width="1.5" />
       <text x="670.0" y="360.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">api_gateway_02</text>
     </g>
+    <g class="dl-node" id="node-postgres_replica" filter="url(#dg-shadow)">
+      <rect x="1460.0" y="659.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#f59e0b" stroke="#475569" stroke-width="1.5" />
+      <text x="1510.0" y="680.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">postgres_replica</text>
+    </g>
     <g class="dl-node" id="node-auth_service" filter="url(#dg-shadow)">
       <rect x="760.0" y="324.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#a855f7" stroke="#475569" stroke-width="1.5" />
       <text x="810.0" y="345.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">auth_service</text>
     </g>
-    <g class="dl-node" id="node-api_gateway_01" filter="url(#dg-shadow)">
-      <rect x="480.0" y="339.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#06b6d4" stroke="#475569" stroke-width="1.5" />
-      <text x="530.0" y="360.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">api_gateway_01</text>
+    <g class="dl-node" id="node-bastion_host" filter="url(#dg-shadow)">
+      <rect x="340.0" y="419.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#f43f5e" stroke="#475569" stroke-width="1.5" />
+      <text x="390.0" y="440.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">bastion_host</text>
     </g>
-    <g class="dl-node" id="node-order_svc" filter="url(#dg-shadow)">
-      <rect x="900.0" y="499.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#10b981" stroke="#475569" stroke-width="1.5" />
-      <text x="950.0" y="520.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">order_svc</text>
-    </g>
-    <g class="dl-node" id="node-postgres_replica" filter="url(#dg-shadow)">
-      <rect x="1460.0" y="659.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#f59e0b" stroke="#475569" stroke-width="1.5" />
-      <text x="1510.0" y="680.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">postgres_replica</text>
+    <g class="dl-node" id="node-inventory_svc" filter="url(#dg-shadow)">
+      <rect x="1180.0" y="499.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#10b981" stroke="#475569" stroke-width="1.5" />
+      <text x="1230.0" y="520.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">inventory_svc</text>
     </g>
     <g class="dl-node" id="node-redis_cluster" filter="url(#dg-shadow)">
       <rect x="1600.0" y="644.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#ec4899" stroke="#475569" stroke-width="1.5" />
@@ -143,13 +139,17 @@
       <rect x="1320.0" y="659.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#f59e0b" stroke="#475569" stroke-width="1.5" />
       <text x="1370.0" y="680.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">postgres_primary</text>
     </g>
+    <g class="dl-node" id="node-edge_router" filter="url(#dg-shadow)">
+      <rect x="60.0" y="419.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#38bdf8" stroke="#475569" stroke-width="1.5" />
+      <text x="110.0" y="440.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">edge_router</text>
+    </g>
     <g class="dl-node" id="node-waf_gateway" filter="url(#dg-shadow)">
       <rect x="200.0" y="179.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#38bdf8" stroke="#475569" stroke-width="1.5" />
       <text x="250.0" y="200.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">waf_gateway</text>
     </g>
-    <g class="dl-node" id="node-inventory_svc" filter="url(#dg-shadow)">
-      <rect x="1180.0" y="499.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#10b981" stroke="#475569" stroke-width="1.5" />
-      <text x="1230.0" y="520.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">inventory_svc</text>
+    <g class="dl-node" id="node-api_gateway_01" filter="url(#dg-shadow)">
+      <rect x="480.0" y="339.0" width="100.0" height="42.0" rx="8.0" ry="8.0" fill="#06b6d4" stroke="#475569" stroke-width="1.5" />
+      <text x="530.0" y="360.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">api_gateway_01</text>
     </g>
   </g>
 </svg>

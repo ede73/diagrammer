@@ -174,20 +174,20 @@
 <text x="30.0" y="244.0" font-size="10" font-weight="700" font-family="monospace" fill="#ec4899">group: Services [24.0, 230.0, 360.0, 184.0]</text>
     <rect x="54.8" y="330.0" width="227.2" height="184.0" fill="none" stroke="#ec4899" stroke-width="2.0" stroke-dasharray="6,4" />
 <text x="60.8" y="344.0" font-size="10" font-weight="700" font-family="monospace" fill="#ec4899">group: Data [54.8, 330.0, 227.2, 184.0]</text>
-    <rect x="133.2" y="40.0" width="141.6" height="58.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="137.2" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: client [133.2, 40.0, 141.6, 58.0]</text>
-    <rect x="239.6" y="358.0" width="97.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="243.6" y="354.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: billing [239.6, 358.0, 97.6, 40.0]</text>
-    <rect x="137.6" y="158.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="141.6" y="154.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: gw [137.6, 158.0, 132.8, 40.0]</text>
-    <rect x="40.0" y="258.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="44.0" y="254.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [40.0, 258.0, 141.6, 40.0]</text>
-    <rect x="217.6" y="258.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="221.6" y="254.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: orders [217.6, 258.0, 150.4, 40.0]</text>
     <rect x="142.0" y="458.0" width="124.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="146.0" y="454.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: pg [142.0, 458.0, 124.0, 40.0]</text>
+    <rect x="217.6" y="258.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="221.6" y="254.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: orders [217.6, 258.0, 150.4, 40.0]</text>
+    <rect x="137.6" y="158.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="141.6" y="154.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: gw [137.6, 158.0, 132.8, 40.0]</text>
+    <rect x="239.6" y="358.0" width="97.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="243.6" y="354.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: billing [239.6, 358.0, 97.6, 40.0]</text>
+    <rect x="133.2" y="40.0" width="141.6" height="58.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="137.2" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: client [133.2, 40.0, 141.6, 58.0]</text>
     <rect x="70.8" y="358.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="74.8" y="354.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: redis [70.8, 358.0, 132.8, 40.0]</text>
+    <rect x="40.0" y="258.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="254.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [40.0, 258.0, 141.6, 40.0]</text>
   </g>
 
 </svg>

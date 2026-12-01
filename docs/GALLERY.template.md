@@ -13,7 +13,29 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 
 ## 2. State Machine
 
-<!-- @diagrammer id=state_machine src=tests/test_inputs/state_tcp.txt vis=state width=620 -->
+<!-- @diagrammer id=state_machine vis=state width=620 -->
+```diagrammer
+visualizer state
+
+theme {
+    background: transparent
+}
+
+idle[Idle] #334155
+auth[Authenticating] #2563eb
+active[Active
+Session] #059669
+locked[Locked] #d97706
+closed[Closed] #dc2626
+
+idle > "login()" auth
+auth > "verified" active
+auth > "3x failed" locked
+locked > "reset()" idle
+active > "timeout" idle
+active > "logout()" closed
+```
+<!-- @end -->
 
 ## 3. Native Sequence Diagram
 

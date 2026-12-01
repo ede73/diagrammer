@@ -254,7 +254,7 @@ def render_sankey_svg(code: str) -> str:
         in_sum[lk["target"]] += val
     node_val = [max(in_sum[i], out_sum[i], 1.0) for i in range(n)]
 
-    W, H = 780.0, 380.0
+    W, H = 920.0, 380.0
     pad_x, pad_y = 24.0, 26.0
     node_w = 16.0
     gap_y = 12.0

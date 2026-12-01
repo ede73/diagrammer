@@ -192,7 +192,7 @@ Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-i
 All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel.
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
-<!-- @diagrammer-sankey id=sankey_flow srcs=tests/test_inputs/sankey_weights.txt:1. Inline Numeric Weights,tests/test_inputs/sankey_csv.txt:2. Inline CSV Data Block,tests/test_inputs/sankey_json.txt:3. Inline JSON + JSONPath,tests/test_inputs/sankey_xml.txt:4. Inline XML + XPath width=740 -->
+<!-- @diagrammer-sankey id=sankey_flow srcs="tests/test_inputs/sankey_weights.txt:1. Inline Numeric Weights,tests/test_inputs/sankey_csv.txt:2. Inline CSV Data Block,tests/test_inputs/sankey_json.txt:3. Inline JSON + JSONPath,tests/test_inputs/sankey_xml.txt:4. Inline XML + XPath" width=820 -->
 
 ## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
 

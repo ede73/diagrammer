@@ -747,11 +747,11 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <p align="center">
-  <img src="images/generated/sankey_flow.svg" alt="sankey_flow" width="740" />
+  <img src="images/generated/sankey_flow.svg" alt="sankey_flow" width="820" />
 </p>
 
 <details>
-<summary>1. (<code>tests/test_inputs/sankey_weights.txt</code>)</summary>
+<summary>1. Inline Numeric Weights (<code>tests/test_inputs/sankey_weights.txt</code>)</summary>
 
 ```diagrammer
 visualizer sankey
@@ -781,6 +781,142 @@ addcart > (clearcart 8%, timeout 20%, checkout 72%)
 
 // 50%, 50%
 checkout > (exit 50%, purchase 50%)
+```
+
+</details>
+<details>
+<summary>2. Inline CSV Data Block (<code>tests/test_inputs/sankey_csv.txt</code>)</summary>
+
+```diagrammer
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    csv {
+        from,to,users
+        enter,ad,700
+        enter,search,200
+        enter,linkclick,100
+        ad,mobile,399
+        search,mobile,50
+        linkclick,mobile,75
+        ad,desktop,301
+        search,desktop,150
+        linkclick,desktop,25
+        desktop,browse,357
+        desktop,exit,119
+        mobile,browse,393
+        mobile,exit,131
+        browse,addcart,75
+        browse,anotherproduct,525
+        browse,exit,150
+        addcart,clearcart,6
+        addcart,timeout,15
+        addcart,checkout,54
+        checkout,exit,27
+        checkout,purchase,27
+    }
+    map from  "from"
+    map to    "to"
+    map value "users"
+}
+```
+
+</details>
+<details>
+<summary>3. Inline JSON + JSONPath (<code>tests/test_inputs/sankey_json.txt</code>)</summary>
+
+```diagrammer
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    json {
+        "flows": [
+            { "source": "enter", "target": "ad", "users": 700 },
+            { "source": "enter", "target": "search", "users": 200 },
+            { "source": "enter", "target": "linkclick", "users": 100 },
+            { "source": "ad", "target": "mobile", "users": 399 },
+            { "source": "search", "target": "mobile", "users": 50 },
+            { "source": "linkclick", "target": "mobile", "users": 75 },
+            { "source": "ad", "target": "desktop", "users": 301 },
+            { "source": "search", "target": "desktop", "users": 150 },
+            { "source": "linkclick", "target": "desktop", "users": 25 },
+            { "source": "desktop", "target": "browse", "users": 357 },
+            { "source": "desktop", "target": "exit", "users": 119 },
+            { "source": "mobile", "target": "browse", "users": 393 },
+            { "source": "mobile", "target": "exit", "users": 131 },
+            { "source": "browse", "target": "addcart", "users": 75 },
+            { "source": "browse", "target": "anotherproduct", "users": 525 },
+            { "source": "browse", "target": "exit", "users": 150 },
+            { "source": "addcart", "target": "clearcart", "users": 6 },
+            { "source": "addcart", "target": "timeout", "users": 15 },
+            { "source": "addcart", "target": "checkout", "users": 54 },
+            { "source": "checkout", "target": "exit", "users": 27 },
+            { "source": "checkout", "target": "purchase", "users": 27 }
+        ]
+    }
+    rows $.flows[*]
+    map from  $.source
+    map to    $.target
+    map value $.users
+}
+```
+
+</details>
+<details>
+<summary>4. Inline XML + XPath (<code>tests/test_inputs/sankey_xml.txt</code>)</summary>
+
+```diagrammer
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    xml {
+        <flows>
+            <flow from="enter" to="ad" users="700" />
+            <flow from="enter" to="search" users="200" />
+            <flow from="enter" to="linkclick" users="100" />
+            <flow from="ad" to="mobile" users="399" />
+            <flow from="search" to="mobile" users="50" />
+            <flow from="linkclick" to="mobile" users="75" />
+            <flow from="ad" to="desktop" users="301" />
+            <flow from="search" to="desktop" users="150" />
+            <flow from="linkclick" to="desktop" users="25" />
+            <flow from="desktop" to="browse" users="357" />
+            <flow from="desktop" to="exit" users="119" />
+            <flow from="mobile" to="browse" users="393" />
+            <flow from="mobile" to="exit" users="131" />
+            <flow from="browse" to="addcart" users="75" />
+            <flow from="browse" to="anotherproduct" users="525" />
+            <flow from="browse" to="exit" users="150" />
+            <flow from="addcart" to="clearcart" users="6" />
+            <flow from="addcart" to="timeout" users="15" />
+            <flow from="addcart" to="checkout" users="54" />
+            <flow from="checkout" to="exit" users="27" />
+            <flow from="checkout" to="purchase" users="27" />
+        </flows>
+    }
+    rows /flows/flow
+    map from  @from
+    map to    @to
+    map value @users
+}
 ```
 
 </details>

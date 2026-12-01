@@ -1,4 +1,4 @@
-# Diagrammer Visual Gallery
+ et# Diagrammer Visual Gallery
 
 Every diagram below is **auto-rendered directly by `./diagrammer`** from real Diagrammer source — never screenshots, never out of sync.
 Click **Diagrammer Source** under any diagram to see the exact code that produced it.
@@ -91,38 +91,116 @@ visualizer swimlane
 ```
 <!-- @end -->
 
-## 5. Donut Chart (Inline CSV Data)
+## 5. Network Bus / Architecture
+
+<!-- @diagrammer id=network_bus src=tests/test_inputs/nwdiag2.txt vis=grid width=640 -->
+
+## 6. Tree / Hierarchy
+
+<!-- @diagrammer id=tree_hierarchy vis=tree width=620 -->
+```diagrammer
+visualizer tree
+
+theme {
+    background: transparent
+}
+
+root[Diagrammer Core] #2563eb > (
+    parser[Pest PEG
+Parser] #7c3aed,
+    cst[Tier 1
+Verbatim CST] #059669,
+    engines[Native SVG
+Engines] #d97706
+)
+
+engines > (layered[Layered DAG], state[State], pie[Pie / Sunburst], venn[Venn], chord[Chord])
+```
+<!-- @end -->
+
+## 7. Force-Directed Physics Network
+
+<!-- @diagrammer id=force_mesh vis=force width=580 -->
+```diagrammer
+visualizer force
+
+theme {
+    background: transparent
+}
+
+hub[API Mesh] #2563eb > (svc1[Auth] #7c3aed, svc2[Users] #059669, svc3[Billing] #d97706, svc4[Search] #0ea5e9, svc5[Notify] #ec4899)
+svc1 > svc2
+svc2 > svc3
+svc3 > svc5
+svc4 > svc2
+```
+<!-- @end -->
+
+## 8. Poly-Diagramming (Multiple Visualizers in One Graph)
+
+<!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=640 -->
+
+## 9. Edge Tail, Head & Center Labels (UML / ER Cardinality)
+
+<!-- @diagrammer id=edge_tail_head vis=layered width=560 -->
+```diagrammer
+visualizer layered
+
+theme {
+    background: transparent
+}
+
+Order[Customer Order] #2563eb "1" > "0..*" LineItem[Order Line] #059669; contains
+Order "1" > "1" Payment[Payment] #7c3aed; settled by
+gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
+```
+<!-- @end -->
+
+## 10. Donut Chart (Inline CSV Data)
 
 <!-- @diagrammer id=pie_donut src=tests/test_inputs/pie_donut.txt vis=donut width=540 -->
 
-## 6. Multi-Level Pie / Sunburst (Auto-Remainder)
+## 11. Multi-Level Pie / Sunburst (Auto-Remainder)
+
+<!-- @diagrammer id=pie_multilevel src=tests/test_inputs/pie_multilevel.txt vis=multipie width=500 -->
 
 <!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=540 -->
 
-## 7. Relationship Matrix (`>` Filled, `.>` Hollow)
+## 12. Relationship Matrix (`>` Filled, `.>` Hollow)
 
 <!-- @diagrammer id=matrix_relationship src=tests/test_inputs/matrix_relationship.txt vis=matrix width=360 -->
 
-## 8. RACI Responsibility Matrix
+## 13. RACI Responsibility Matrix
 
 <!-- @diagrammer id=matrix_raci src=tests/test_inputs/matrix_raci.txt vis=matrix width=520 -->
 
-## 9. Data-Driven Heatmap (Inline CSV)
+## 14. Data-Driven Heatmap (Inline CSV)
 
 <!-- @diagrammer id=matrix_heatmap src=tests/test_inputs/matrix_heatmap.txt vis=heatmap width=560 -->
 
-## 10. 4-Set Venn Diagram (Zero New Syntax!)
+## 15. 4-Set Venn Diagram (Zero New Syntax!)
 
 <!-- @diagrammer id=venn_4set src=tests/test_inputs/venn_4set.txt vis=venn width=620 -->
 
-## 11. 2-Set Area-Proportional Venn
+## 16. 3-Set & 2-Set Area-Proportional Venn
+
+<!-- @diagrammer id=venn_3set src=tests/test_inputs/venn_3set.txt vis=venn width=520 -->
 
 <!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=520 -->
 
-## 12. Weighted Chord Diagram (Inline CSV)
+## 17. Weighted Chord Diagram (Inline CSV)
 
 <!-- @diagrammer id=chord_flows src=tests/test_inputs/chord_flows.txt vis=chord width=560 -->
 
-## 13. Grouped Circular Ecosystem (Hierarchical Edge Bundling)
+## 18. Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 <!-- @diagrammer id=chord_ecosystem src=tests/test_inputs/chord_ecosystem.txt vis=chord width=640 -->
+
+## 19. Sankey Flow Diagrams (4 Equivalent Data Styles in Browser D3.js)
+
+Sankey renders interactively in the web UI (`./diagrammer serve 8000`) and supports **all 4 data-binding styles** on the exact same funnel:
+- **Inline Weights**: [`tests/test_inputs/sankey_weights.txt`](../tests/test_inputs/sankey_weights.txt) (`enter > (ad 700, search 200, linkclick 100)`)
+- **Inline CSV**: [`tests/test_inputs/sankey_csv.txt`](../tests/test_inputs/sankey_csv.txt) (`data { csv { ... } map from "from" ... }`)
+- **Inline JSON + JSONPath**: [`tests/test_inputs/sankey_json.txt`](../tests/test_inputs/sankey_json.txt) (`data { json { ... } rows $.flows[*] ... }`)
+- **Inline XML + XPath**: [`tests/test_inputs/sankey_xml.txt`](../tests/test_inputs/sankey_xml.txt) (`data { xml { ... } rows /flows/flow ... }`)
+

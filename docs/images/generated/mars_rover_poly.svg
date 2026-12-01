@@ -50,73 +50,9 @@
 
   <!-- States -->
   <g class="ds-nodes">
-    <!-- Composite State: SurfaceOperations -->
-    <g class="dl-node ds-composite-node" id="node-SurfaceOperations">
-      <rect x="321.8" y="811.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
-      <line x1="321.8" y1="847.0" x2="1009.2" y2="847.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
-      <text x="339.8" y="834.0" font-size="13" font-weight="700" fill="#38bdf8">SurfaceOperations</text>
-      <text x="494.2" y="834.0" font-size="12" font-weight="500" fill="#94a3b8">[Scientific Exploration Pipeline]</text>
-      <g class="ds-sub-task" id="subtask-SurfaceOperations-DeploySolarPanels">
-        <rect x="341.8" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="386.8" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DeploySolarPanels</text>
-      </g>
-      <path d="M 431.8 887.0 L 481.1 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SurfaceOperations-CalibrateSpectrometer">
-        <rect x="481.1" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="526.1" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">CalibrateSpectrometer</text>
-      </g>
-      <path d="M 571.1 887.0 L 620.5 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SurfaceOperations-DrillSample">
-        <rect x="620.5" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="665.5" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DrillSample</text>
-      </g>
-      <path d="M 710.5 887.0 L 759.9 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SurfaceOperations-RamanAnalysis">
-        <rect x="759.9" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="804.9" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">RamanAnalysis</text>
-      </g>
-      <path d="M 849.9 887.0 L 899.2 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SurfaceOperations-TransmitToEarth">
-        <rect x="899.2" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="944.2" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">TransmitToEarth</text>
-      </g>
-    </g>
     <g class="dl-node" id="node-AbortFlyaway" filter="url(#ds-shadow)">
       <rect x="159.8" y="811.0" width="138.0" height="44.0" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
       <text x="228.8" y="833.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">AbortFlyaway</text>
-    </g>
-    <g class="dl-node" id="node-LostContact" filter="url(#ds-shadow)">
-      <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
-      <text x="584.5" y="1175.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">LostContact</text>
-    </g>
-    <g class="dl-node" id="node-AtmosphericEntry" filter="url(#ds-shadow)">
-      <rect x="498.5" y="149.0" width="172.0" height="44.0" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
-      <text x="584.5" y="171.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">AtmosphericEntry</text>
-    </g>
-    <g class="dl-node" id="node-MissionAccomplished" filter="url(#ds-shadow)">
-      <rect x="130.0" y="982.0" width="197.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
-      <text x="228.8" y="1004.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">MissionAccomplished</text>
-    </g>
-    <!-- Composite State: SafeMode -->
-    <g class="dl-node ds-composite-node" id="node-SafeMode">
-      <rect x="351.5" y="982.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
-      <line x1="351.5" y1="1018.0" x2="1039.0" y2="1018.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
-      <text x="369.5" y="1005.0" font-size="13" font-weight="700" fill="#38bdf8">SafeMode</text>
-      <text x="447.5" y="1005.0" font-size="12" font-weight="500" fill="#94a3b8">[Emergency Autonomy Fallback]</text>
-      <g class="ds-sub-task" id="subtask-SafeMode-KillNonCriticalBus">
-        <rect x="371.5" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="416.5" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">KillNonCriticalBus</text>
-      </g>
-      <path d="M 461.5 1058.0 L 650.2 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SafeMode-ReorientSolarToSun">
-        <rect x="650.2" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="695.2" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">ReorientSolarToSun</text>
-      </g>
-      <path d="M 740.2 1058.0 L 929.0 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
-      <g class="ds-sub-task" id="subtask-SafeMode-BeaconDeepSpaceNet">
-        <rect x="929.0" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
-        <text x="974.0" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">BeaconDeepSpaceNet</text>
-      </g>
     </g>
     <!-- Composite State: PoweredTerminalDescent -->
     <g class="dl-node ds-composite-node" id="node-PoweredTerminalDescent">
@@ -337,30 +273,94 @@
 
       </g>
     </g>
+    <g class="dl-node" id="node-AtmosphericEntry" filter="url(#ds-shadow)">
+      <rect x="498.5" y="149.0" width="172.0" height="44.0" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="584.5" y="171.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">AtmosphericEntry</text>
+    </g>
+    <g class="dl-node" id="node-LostContact" filter="url(#ds-shadow)">
+      <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
+      <text x="584.5" y="1175.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">LostContact</text>
+    </g>
     <g class="dl-node" id="node-OrbitalCruise" filter="url(#ds-shadow)">
       <rect x="511.2" y="50.0" width="146.5" height="44.0" fill="#1e293b" stroke="#10b981" stroke-width="1.5" />
       <text x="584.5" y="72.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">OrbitalCruise</text>
+    </g>
+    <g class="dl-node" id="node-MissionAccomplished" filter="url(#ds-shadow)">
+      <rect x="130.0" y="982.0" width="197.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
+      <text x="228.8" y="1004.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">MissionAccomplished</text>
+    </g>
+    <!-- Composite State: SafeMode -->
+    <g class="dl-node ds-composite-node" id="node-SafeMode">
+      <rect x="351.5" y="982.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
+      <line x1="351.5" y1="1018.0" x2="1039.0" y2="1018.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
+      <text x="369.5" y="1005.0" font-size="13" font-weight="700" fill="#38bdf8">SafeMode</text>
+      <text x="447.5" y="1005.0" font-size="12" font-weight="500" fill="#94a3b8">[Emergency Autonomy Fallback]</text>
+      <g class="ds-sub-task" id="subtask-SafeMode-KillNonCriticalBus">
+        <rect x="371.5" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="416.5" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">KillNonCriticalBus</text>
+      </g>
+      <path d="M 461.5 1058.0 L 650.2 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SafeMode-ReorientSolarToSun">
+        <rect x="650.2" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="695.2" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">ReorientSolarToSun</text>
+      </g>
+      <path d="M 740.2 1058.0 L 929.0 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SafeMode-BeaconDeepSpaceNet">
+        <rect x="929.0" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="974.0" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">BeaconDeepSpaceNet</text>
+      </g>
+    </g>
+    <!-- Composite State: SurfaceOperations -->
+    <g class="dl-node ds-composite-node" id="node-SurfaceOperations">
+      <rect x="321.8" y="811.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
+      <line x1="321.8" y1="847.0" x2="1009.2" y2="847.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
+      <text x="339.8" y="834.0" font-size="13" font-weight="700" fill="#38bdf8">SurfaceOperations</text>
+      <text x="494.2" y="834.0" font-size="12" font-weight="500" fill="#94a3b8">[Scientific Exploration Pipeline]</text>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-DeploySolarPanels">
+        <rect x="341.8" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="386.8" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DeploySolarPanels</text>
+      </g>
+      <path d="M 431.8 887.0 L 481.1 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-CalibrateSpectrometer">
+        <rect x="481.1" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="526.1" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">CalibrateSpectrometer</text>
+      </g>
+      <path d="M 571.1 887.0 L 620.5 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-DrillSample">
+        <rect x="620.5" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="665.5" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DrillSample</text>
+      </g>
+      <path d="M 710.5 887.0 L 759.9 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-RamanAnalysis">
+        <rect x="759.9" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="804.9" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">RamanAnalysis</text>
+      </g>
+      <path d="M 849.9 887.0 L 899.2 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-TransmitToEarth">
+        <rect x="899.2" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="944.2" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">TransmitToEarth</text>
+      </g>
     </g>
   </g>
 
   <!-- Debug Bounding Boxes Overlay -->
   <g class="diagrammer-debug-bounding-boxes ds-debug-bounding-boxes" style="display: none; pointer-events: none;">
-    <rect x="321.8" y="811.0" width="687.5" height="116.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="325.8" y="807.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SurfaceOperations [321.8, 811.0, 687.5, 116.0]</text>
     <rect x="159.8" y="811.0" width="138.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="163.8" y="807.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AbortFlyaway [159.8, 811.0, 138.0, 44.0]</text>
-    <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="523.8" y="1149.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: LostContact [519.8, 1153.0, 129.5, 44.0]</text>
+    <rect x="240.8" y="248.0" width="687.5" height="508.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="244.8" y="244.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: PoweredTerminalDescent [240.8, 248.0, 687.5, 508.0]</text>
     <rect x="498.5" y="149.0" width="172.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="502.5" y="145.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AtmosphericEntry [498.5, 149.0, 172.0, 44.0]</text>
+    <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="523.8" y="1149.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: LostContact [519.8, 1153.0, 129.5, 44.0]</text>
+    <rect x="511.2" y="50.0" width="146.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="515.2" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: OrbitalCruise [511.2, 50.0, 146.5, 44.0]</text>
     <rect x="130.0" y="982.0" width="197.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="134.0" y="978.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: MissionAccomplished [130.0, 982.0, 197.5, 44.0]</text>
     <rect x="351.5" y="982.0" width="687.5" height="116.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="355.5" y="978.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SafeMode [351.5, 982.0, 687.5, 116.0]</text>
-    <rect x="240.8" y="248.0" width="687.5" height="508.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="244.8" y="244.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: PoweredTerminalDescent [240.8, 248.0, 687.5, 508.0]</text>
-    <rect x="511.2" y="50.0" width="146.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="515.2" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: OrbitalCruise [511.2, 50.0, 146.5, 44.0]</text>
+    <rect x="321.8" y="811.0" width="687.5" height="116.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="325.8" y="807.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SurfaceOperations [321.8, 811.0, 687.5, 116.0]</text>
   </g>
 
 </svg>

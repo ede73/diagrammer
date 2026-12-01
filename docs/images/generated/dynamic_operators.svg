@@ -13,6 +13,14 @@
     <marker id="dl-arrow-inheritance" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
       <polygon points="0,1 12,6 0,11" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
     </marker>
+    <marker id="dl-op-tilde_gt_" viewBox="0 0 60.0 32.0" refX="54.0" refY="16.0" markerWidth="16.0" markerHeight="12.0" orient="auto-start-reverse">
+      <g fill="#10b981" stroke="#10b981">
+        <rect x="0" y="8" width="60" height="18" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
+        <polygon points="12,8 20,0 42,0 50,8" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
+        <circle cx="15" cy="26" r="6" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
+        <circle cx="45" cy="26" r="6" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
+      </g>
+    </marker>
     <marker id="dl-op-lt_gt_" viewBox="0 0 80.0 60.0" refX="72.0" refY="30.0" markerWidth="14.0" markerHeight="14.0" orient="auto-start-reverse">
       <g fill="#94a3b8" stroke="#94a3b8">
         <circle cx="40" cy="22" r="14" fill="#38bdf8" />
@@ -21,14 +29,6 @@
     </marker>
     <marker id="dl-op-lt_tilde_gt_" viewBox="0 0 12.0 12.0" refX="6.0" refY="6.0" markerWidth="12.0" markerHeight="12.0" orient="auto-start-reverse">
       <polygon points="6.0,1 11.0,6.0 6.0,11.0 1,6.0" fill="#94a3b8" stroke="#94a3b8" stroke-width="1.2" />
-    </marker>
-    <marker id="dl-op-tilde_gt_" viewBox="0 0 60.0 32.0" refX="54.0" refY="16.0" markerWidth="16.0" markerHeight="12.0" orient="auto-start-reverse">
-      <g fill="#10b981" stroke="#10b981">
-        <rect x="0" y="8" width="60" height="18" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
-        <polygon points="12,8 20,0 42,0 50,8" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
-        <circle cx="15" cy="26" r="6" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
-        <circle cx="45" cy="26" r="6" fill="#10b981" stroke="#10b981" stroke-width="1.2" />
-      </g>
     </marker>
   </defs>
 
@@ -173,14 +173,14 @@
 
   <!-- Debug Bounding Boxes Overlay -->
   <g class="diagrammer-debug-bounding-boxes dl-debug-bounding-boxes" style="display: none; pointer-events: none;">
-    <rect x="40.0" y="160.0" width="80.0" height="60.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="44.0" y="156.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Bob [40.0, 160.0, 80.0, 60.0]</text>
     <rect x="88.0" y="40.0" width="80.0" height="60.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="92.0" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Alice [88.0, 40.0, 80.0, 60.0]</text>
-    <rect x="98.0" y="280.0" width="60.0" height="32.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="102.0" y="276.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Bus [98.0, 280.0, 60.0, 32.0]</text>
     <rect x="156.0" y="160.0" width="60.0" height="32.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="160.0" y="156.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Taxi [156.0, 160.0, 60.0, 32.0]</text>
+    <rect x="98.0" y="280.0" width="60.0" height="32.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="102.0" y="276.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Bus [98.0, 280.0, 60.0, 32.0]</text>
+    <rect x="40.0" y="160.0" width="80.0" height="60.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="156.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Bob [40.0, 160.0, 80.0, 60.0]</text>
   </g>
 
 </svg>

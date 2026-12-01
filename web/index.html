@@ -183,7 +183,7 @@
     <button id="diagrammer-toggle-toolbars" type="button" class="collapse-toggle-btn is-active" onclick="toggleTopToolbars();return false;" title="Expand Shape & Connector Toolbars [Alt+T]">
       <span id="diagrammer-toggle-toolbars-icon">▼</span> <span id="diagrammer-toggle-toolbars-text">Toolbars</span>
     </button>
-    <a id="diagrammer-help-top" class="collapse-toggle-btn" href="https://github.com/ede73/diagrammer/blob/main/README.md#interactive-web-ui-code--visual-editing" target="_blank" rel="noopener noreferrer" title="Open Diagrammer Web UI Documentation on GitHub" style="text-decoration: none;">Help</a>
+    <a id="diagrammer-help-top" class="collapse-toggle-btn" href="https://github.com/ede73/diagrammer/blob/main/README.md#interactive-web-ui-code--visual-editing" target="_blank" rel="noopener noreferrer" onclick="return openDocLink(this.href);" title="Open Diagrammer Web UI Documentation on GitHub" style="text-decoration: none;">Help</a>
 
     <div id="diagrammer-error"></div>
 
@@ -345,8 +345,8 @@
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2px;">
                   <button type="button" id="diagrammer-editor-copy" class="zoom-btn" onclick="editorCopyToClipboard();return false;" title="Copy selected code (or all code if no selection)" style="padding: 1px 6px; font-size: 11px; line-height: 1.3;">Copy</button>
                   <button type="button" id="diagrammer-editor-paste" class="zoom-btn" onclick="editorPasteFromClipboard();return false;" title="Paste from clipboard into editor" style="padding: 1px 6px; font-size: 11px; line-height: 1.3;">Paste</button>
-                  <a id="diagrammer-help-code" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/LANGUAGE_REFERENCE.md" target="_blank" rel="noopener noreferrer" title="Diagrammer Language Reference (EBNF Syntax & Examples)" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Help</a>
-                  <a id="diagrammer-help-visualizer" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/LAYOUT_ENGINES.md#layered" target="_blank" rel="noopener noreferrer" title="Open documentation & hints for the currently selected visualizer" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Vis Help</a>
+                  <a id="diagrammer-help-code" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/LANGUAGE_REFERENCE.md" target="_blank" rel="noopener noreferrer" onclick="return openDocLink(this.href);" title="Diagrammer Language Reference (EBNF Syntax & Examples)" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Help</a>
+                  <a id="diagrammer-help-visualizer" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/LAYOUT_ENGINES.md#layered" target="_blank" rel="noopener noreferrer" onclick="return openDocLink(this.href);" title="Open documentation & hints for the currently selected visualizer" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Vis Help</a>
                 </div>
                 <label for="diagrammer-theme" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); cursor: default;">Use Theme:</label>
                 <select id="diagrammer-theme" name="theme" onChange="themeChanged()" style="background-color: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 3px 8px; font-size: 12px; outline: none; cursor: pointer;"></select>
@@ -400,7 +400,7 @@
               </div>
               <div style="display: grid; grid-template-columns: 1fr; gap: 2px;">
                 <button type="button" class="zoom-btn" id="diagrammer-debug-bbox-btn" onclick="toggleDebugBBoxes();return false;" title="Toggle Bounding Boxes Debug Overlay" style="padding: 1px 6px; font-size: 11px; line-height: 1.3;">BBoxes</button>
-                <a id="diagrammer-help-graph" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/GALLERY.md" target="_blank" rel="noopener noreferrer" title="Visual Gallery & Visual Editing Documentation" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Help</a>
+                <a id="diagrammer-help-graph" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/GALLERY.md" target="_blank" rel="noopener noreferrer" onclick="return openDocLink(this.href);" title="Visual Gallery & Visual Editing Documentation" style="text-decoration: none; text-align: center; padding: 1px 6px; font-size: 11px; line-height: 1.3;">Help</a>
               </div>
             </div>
           </div>
@@ -432,6 +432,28 @@
     window.showTooltip = showTooltip;
     window.hideTooltip = hideTooltip;
     window.initContextHelper = initContextHelper;
+
+    window.openDocLink = function (url) {
+      const w = window.open(url, '_blank', 'noopener,noreferrer');
+      if (w) return false;
+      // Sandboxed embedded webviews (e.g. IDE Simple Browser) block popups:
+      // copy the URL to clipboard and show a brief toast so the user isn't met with silence.
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      let toast = document.getElementById('diagrammer-doc-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'diagrammer-doc-toast';
+        toast.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:99999;background:#1e293b;color:#f8fafc;border:1px solid #38bdf8;border-radius:8px;padding:10px 14px;font-size:12px;max-width:440px;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `<div style="font-weight:600;margin-bottom:4px;">Embedded preview blocked popup — URL copied:</div><div style="word-break:break-all;color:#38bdf8;user-select:all;">${url}</div>`;
+      toast.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.style.display = 'none'; }, 6000);
+      return false;
+    };
 
     initGlobalTooltips();
     initContextHelper();

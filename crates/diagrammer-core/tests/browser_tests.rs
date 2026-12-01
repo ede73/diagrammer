@@ -4106,6 +4106,66 @@ fn test_pure_rust_browser_venn_examples() {
     println!("Pure Rust browser test passed: ALL 3 Venn examples (4-set, 3-set, 2-set proportional) rendered cleanly in live Chrome!");
 }
 
+#[test]
+fn test_pure_rust_browser_chord_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/chord_flows.txt",
+                "test_inputs/chord_ecosystem.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 700));
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-chord-svg");
+                const arcCount = svg ? svg.querySelectorAll("g.dc-arc").length : 0;
+                const ribbonCount = svg ? svg.querySelectorAll(".dc-ribbon").length : 0;
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, arcCount, ribbonCount, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating chord examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("CHORD EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let flows = val.get("test_inputs/chord_flows.txt").unwrap();
+    assert_eq!(flows.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(flows.get("arcCount").and_then(|v| v.as_u64()), Some(4));
+    assert_eq!(flows.get("ribbonCount").and_then(|v| v.as_u64()), Some(12));
+    assert_eq!(flows.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let eco = val.get("test_inputs/chord_ecosystem.txt").unwrap();
+    assert_eq!(eco.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(eco.get("arcCount").and_then(|v| v.as_u64()), Some(5));
+    assert!(eco.get("ribbonCount").and_then(|v| v.as_u64()).unwrap_or(0) >= 15);
+    assert_eq!(eco.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    println!("Pure Rust browser test passed: ALL 2 Chord & Grouped Circular Bundling examples rendered cleanly in live Chrome!");
+}
+
+
 
 
 

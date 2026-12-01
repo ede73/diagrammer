@@ -1,4 +1,5 @@
 pub mod ast_record;
+pub mod chord;
 pub mod dendrogram;
 pub mod diagrammer;
 pub mod digraph;
@@ -151,6 +152,7 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "swimlane" | "swimlanes" => Some(Box::new(swimlane::SwimlaneGenerator)),
         "tree" | "radial" | "native_tree" | "fan" => Some(Box::new(tree::TreeGenerator)),
         "venn" => Some(Box::new(venn::VennGenerator)),
+        "chord" => Some(Box::new(chord::ChordGenerator)),
         _ => None,
     }
 }

@@ -1,0 +1,47 @@
+visualizer chord
+
+// Grouped Circular Ecosystem Map (Hierarchical Edge Bundling)
+{TRAFFIC #0ea5e9; TRAFFIC SOURCES
+    seo[SEO]
+    paid[Paid Search]
+    social[Social Media]
+    email[Email]
+}
+
+{CHANNELS #f59e0b; RETAIL CHANNELS
+    web[Web Store]
+    mobile[Mobile App]
+    pos[Retail POS]
+}
+
+{TOOLS #ef4444; BUSINESS TOOLS
+    crm[CRM]
+    analytics[Analytics]
+    erp[ERP]
+    cms[CMS]
+}
+
+{PAYMENT #22c55e; PAYMENT
+    gateway[Payment Gateway]
+    fraud[Fraud Detection]
+    loyalty[Loyalty]
+}
+
+{FULFILLMENT #8b5cf6; FULFILLMENT
+    wms[Warehouse WMS]
+    shipping[Shipping]
+    returns[Returns]
+}
+
+seo > web
+paid > (web, mobile)
+social > mobile
+email > (web, loyalty)
+web > (gateway, analytics, cms)
+mobile > (gateway, crm)
+pos > (gateway, erp)
+gateway > (fraud, erp)
+fraud > wms
+wms > (shipping, erp)
+returns > (crm, wms)
+

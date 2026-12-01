@@ -149,8 +149,8 @@
   <g class="ds-activations-group">
     <rect x="581.0" y="258.0" width="12.0" height="62.0" class="ds-activation" />
     <rect x="256.5" y="96.0" width="12.0" height="278.0" class="ds-activation" />
-    <rect x="97.0" y="150.0" width="12.0" height="54.0" class="ds-activation" />
     <rect x="421.5" y="204.0" width="12.0" height="54.0" class="ds-activation" />
+    <rect x="97.0" y="150.0" width="12.0" height="54.0" class="ds-activation" />
   </g>
 
   <!-- Sequence Steps -->

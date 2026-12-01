@@ -49,9 +49,9 @@ COMPASS = @{ ":" ~ COMPASS_DIR }
 /// Semicolon label extending to the end of the line. Applies to the vertex on standalone declarations, to the edge(s) on edge chains, or to the group on `{Name; Label`.
 LABEL = @{ ";" ~ (!"\n" ~ ANY)* }
 /// @section Lexical Tokens
-/// @title Icon Image (Legacy PNG)
-/// @example server /server.png
-/// Attaches a legacy local `.png` icon to a node. Prefer crisp scalable inline SVGs via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`).
+/// @title Local Icon Image (PNG) vs. Inline SVG
+/// @example server/server.png
+/// Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output.
 IMAGE = @{ "/" ~ ASCII_ALPHANUMERIC+ ~ ".png" }
 /// @section Weights & Data
 /// @title Numeric & Percentage Weight
@@ -110,13 +110,9 @@ landscape = @{ (^"landscape" | ^"horizontal" | ^"left-right" | ^"lr") ~ !(ASCII_
 portrait = @{ (^"portrait" | ^"vertical" | ^"top-down" | ^"td") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
 VISUALIZER_KW = @{ ^"visualizer" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Directives
-/// @title Visualizer Directive
-/// @example visualizer layered
-/// Selects the target layout engine (`layered`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be scoped inside a `{Group}` for poly-diagramming.
-/// @section Directives
-/// @title Visualizer Directive
-/// @example visualizer layered
-/// Selects the target layout engine (`layered`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be scoped inside a `{Group}` for poly-diagramming.
+/// @title Visualizer Directive & Polymorphic Multi-Engine Composition
+/// @example visualizer layered\n{Auth; Handshake\n    visualizer native_sequence\n    Client > "SYN" Server\n}
+/// Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming).
 visualizer = { VISUALIZER_KW ~ NAME }
 DEBUG_KW = @{ ^"debug" ~ !(ASCII_ALPHANUMERIC | "_") }
 debug_stmt = @{ DEBUG_KW ~ ( (":" | "=" | " " | "\t")* ~ (ASCII_ALPHANUMERIC | "_" | "-" | "#")+ )? ~ ";"? }
@@ -262,9 +258,9 @@ custom_shape = @{ "__custom_shape__" ~ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")*
 SAME_LINE_SPACE = _{ " " | "\t" }
 GROUP_KW = @{ ^"group" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Groups & Scoping
-/// @title Group Block
-/// @example {Backend #1e293b; Backend Services\n    api > db\n}
-/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, anonymous+labeled `{; Label`, plus scoped `{!ClassName` for private member namespaces.
+/// @title Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`)
+/// @example {!Person; Person\n    name; +String\n}\n{!Course; Course\n    name; +String\n}\nCourse!name > Person!name
+/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`.
 group_start = ${ (GROUP_KW | "{") ~ SAME_LINE_SPACE* ~ "!"? ~ SAME_LINE_SPACE* ~ NAME? ~ SAME_LINE_SPACE* ~ color_or_variable? ~ SAME_LINE_SPACE* ~ LABEL? }
 group_end = { GROUP_KW ~ ^"end" | "}" }
 

@@ -54,29 +54,29 @@
 
   <!-- Nodes -->
   <g class="dforce-nodes">
-    <g class="dl-node" id="node-svc1" filter="url(#dforce-shadow)">
-      <rect x="252.1" y="455.0" width="76.0" height="38.0" rx="8.0" ry="8.0" fill="#7c3aed" stroke="#475569" stroke-width="1.5" />
-      <text x="290.1" y="474.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth</text>
+    <g class="dl-node" id="node-svc3" filter="url(#dforce-shadow)">
+      <rect x="70.0" y="205.3" width="91.5" height="38.0" rx="8.0" ry="8.0" fill="#d97706" stroke="#475569" stroke-width="1.5" />
+      <text x="115.8" y="224.3" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Billing</text>
     </g>
     <g class="dl-node" id="node-hub" filter="url(#dforce-shadow)">
       <rect x="212.8" y="237.4" width="100.0" height="38.0" rx="8.0" ry="8.0" fill="#2563eb" stroke="#475569" stroke-width="1.5" />
       <text x="262.8" y="256.4" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">API Mesh</text>
     </g>
+    <g class="dl-node" id="node-svc1" filter="url(#dforce-shadow)">
+      <rect x="252.1" y="455.0" width="76.0" height="38.0" rx="8.0" ry="8.0" fill="#7c3aed" stroke="#475569" stroke-width="1.5" />
+      <text x="290.1" y="474.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth</text>
+    </g>
     <g class="dl-node" id="node-svc4" filter="url(#dforce-shadow)">
       <rect x="366.6" y="252.7" width="83.0" height="38.0" rx="8.0" ry="8.0" fill="#0ea5e9" stroke="#475569" stroke-width="1.5" />
       <text x="408.1" y="271.7" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Search</text>
     </g>
-    <g class="dl-node" id="node-svc5" filter="url(#dforce-shadow)">
-      <rect x="149.3" y="70.0" width="83.0" height="38.0" rx="8.0" ry="8.0" fill="#ec4899" stroke="#475569" stroke-width="1.5" />
-      <text x="190.8" y="89.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Notify</text>
-    </g>
-    <g class="dl-node" id="node-svc3" filter="url(#dforce-shadow)">
-      <rect x="70.0" y="205.3" width="91.5" height="38.0" rx="8.0" ry="8.0" fill="#d97706" stroke="#475569" stroke-width="1.5" />
-      <text x="115.8" y="224.3" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Billing</text>
-    </g>
     <g class="dl-node" id="node-svc2" filter="url(#dforce-shadow)">
       <rect x="202.5" y="339.5" width="76.0" height="38.0" rx="8.0" ry="8.0" fill="#059669" stroke="#475569" stroke-width="1.5" />
       <text x="240.5" y="358.5" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Users</text>
+    </g>
+    <g class="dl-node" id="node-svc5" filter="url(#dforce-shadow)">
+      <rect x="149.3" y="70.0" width="83.0" height="38.0" rx="8.0" ry="8.0" fill="#ec4899" stroke="#475569" stroke-width="1.5" />
+      <text x="190.8" y="89.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Notify</text>
     </g>
   </g>
 </svg>

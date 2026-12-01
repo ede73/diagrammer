@@ -192,9 +192,9 @@ data {
 
 ## Groups & Scoping
 
-### Group Block (`group_start`)
+### Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`) (`group_start`)
 
-Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, anonymous+labeled `{; Label`, plus scoped `{!ClassName` for private member namespaces.
+Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`.
 
 ```ebnf
 group_start ::=
@@ -203,9 +203,13 @@ group_start ::=
 ```
 
 ```diagrammer
-{Backend #1e293b; Backend Services
-    api > db
+{!Person; Person
+    name; +String
 }
+{!Course; Course
+    name; +String
+}
+Course!name > Person!name
 ```
 
 ## Theme & Layout
@@ -276,9 +280,9 @@ define operator ==> {
 
 ## Directives
 
-### Visualizer Directive (`visualizer`)
+### Visualizer Directive & Polymorphic Multi-Engine Composition (`visualizer`)
 
-Selects the target layout engine (`layered`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be scoped inside a `{Group}` for poly-diagramming. Selects the target layout engine (`layered`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be scoped inside a `{Group}` for poly-diagramming.
+Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming).
 
 ```ebnf
 visualizer ::= VISUALIZER_KW , NAME ;
@@ -286,10 +290,10 @@ visualizer ::= VISUALIZER_KW , NAME ;
 
 ```diagrammer
 visualizer layered
-```
-
-```diagrammer
-visualizer layered
+{Auth; Handshake
+    visualizer native_sequence
+    Client > "SYN" Server
+}
 ```
 
 ### Include File or Preset (`include_stmt`)
@@ -356,16 +360,16 @@ COMPASS ::= ":" , COMPASS_DIR ;
 a:e > :w b
 ```
 
-### Icon Image (Legacy PNG) (`IMAGE`)
+### Local Icon Image (PNG) vs. Inline SVG (`IMAGE`)
 
-Attaches a legacy local `.png` icon to a node. Prefer crisp scalable inline SVGs via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`).
+Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output.
 
 ```ebnf
 IMAGE ::= "/" , ASCII_ALPHANUMERIC+ , ".png" ;
 ```
 
 ```diagrammer
-server /server.png
+server/server.png
 ```
 
 ### Identifier (`NAME`)

@@ -427,36 +427,36 @@
 <text x="198.8" y="26.0" font-size="10" font-weight="700" font-family="monospace" fill="#ec4899">group: SafeMode [192.8, 12.0, 525.8, 284.0]</text>
     <rect x="734.2" y="40.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="738.2" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: OrbitalCruise [734.2, 40.0, 150.4, 40.0]</text>
-    <rect x="649.8" y="2754.0" width="106.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="653.8" y="2750.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SafeMode [649.8, 2754.0, 106.4, 40.0]</text>
-    <rect x="439.2" y="240.0" width="687.5" height="514.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="443.2" y="236.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: PoweredTerminalDescent [439.2, 240.0, 687.5, 514.0]</text>
-    <rect x="575.0" y="2854.0" width="185.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="579.0" y="2850.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SurfaceOperations [575.0, 2854.0, 185.6, 40.0]</text>
-    <rect x="251.4" y="140.0" width="220.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="255.4" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: CalibrateSpectrometer [251.4, 140.0, 220.8, 40.0]</text>
-    <rect x="419.4" y="814.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="423.4" y="810.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: RamanAnalysis [419.4, 814.0, 150.4, 40.0]</text>
-    <rect x="738.6" y="140.0" width="176.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="742.6" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AtmosphericEntry [738.6, 140.0, 176.8, 40.0]</text>
     <rect x="508.2" y="140.0" width="194.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="512.2" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: ReorientSolarToSun [508.2, 140.0, 194.4, 40.0]</text>
-    <rect x="282.2" y="40.0" width="185.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="286.2" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: DeploySolarPanels [282.2, 40.0, 185.6, 40.0]</text>
-    <rect x="410.6" y="2754.0" width="203.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="414.6" y="2750.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: MissionAccomplished [410.6, 2754.0, 203.2, 40.0]</text>
+    <rect x="419.4" y="814.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="423.4" y="810.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: RamanAnalysis [419.4, 814.0, 150.4, 40.0]</text>
     <rect x="503.8" y="40.0" width="194.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="507.8" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: KillNonCriticalBus [503.8, 40.0, 194.4, 40.0]</text>
-    <rect x="208.8" y="240.0" width="194.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="212.8" y="236.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: BeaconDeepSpaceNet [208.8, 240.0, 194.4, 40.0]</text>
-    <rect x="605.8" y="814.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="609.8" y="810.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AbortFlyaway [605.8, 814.0, 141.6, 40.0]</text>
     <rect x="406.1" y="2854.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="410.1" y="2850.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: LostContact [406.1, 2854.0, 132.8, 40.0]</text>
+    <rect x="575.0" y="2854.0" width="185.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="579.0" y="2850.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SurfaceOperations [575.0, 2854.0, 185.6, 40.0]</text>
+    <rect x="649.8" y="2754.0" width="106.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="653.8" y="2750.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SafeMode [649.8, 2754.0, 106.4, 40.0]</text>
+    <rect x="605.8" y="814.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="609.8" y="810.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AbortFlyaway [605.8, 814.0, 141.6, 40.0]</text>
     <rect x="40.0" y="240.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="44.0" y="236.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: DrillSample [40.0, 240.0, 132.8, 40.0]</text>
+    <rect x="208.8" y="240.0" width="194.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="212.8" y="236.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: BeaconDeepSpaceNet [208.8, 240.0, 194.4, 40.0]</text>
+    <rect x="410.6" y="2754.0" width="203.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="414.6" y="2750.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: MissionAccomplished [410.6, 2754.0, 203.2, 40.0]</text>
+    <rect x="439.2" y="240.0" width="687.5" height="514.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="443.2" y="236.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: PoweredTerminalDescent [439.2, 240.0, 687.5, 514.0]</text>
     <rect x="499.4" y="914.0" width="168.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="503.4" y="910.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: TransmitToEarth [499.4, 914.0, 168.0, 40.0]</text>
+    <rect x="282.2" y="40.0" width="185.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="286.2" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: DeploySolarPanels [282.2, 40.0, 185.6, 40.0]</text>
+    <rect x="251.4" y="140.0" width="220.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="255.4" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: CalibrateSpectrometer [251.4, 140.0, 220.8, 40.0]</text>
+    <rect x="738.6" y="140.0" width="176.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="742.6" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AtmosphericEntry [738.6, 140.0, 176.8, 40.0]</text>
   </g>
 
 </svg>

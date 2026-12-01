@@ -1,0 +1,281 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 845.0 574.0" width="845.0" height="574.0" class="diagrammer-layered-svg">
+  <defs>
+    <filter id="dl-shadow" x="-8%" y="-8%" width="120%" height="125%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.25" flood-color="#000000" />
+    </filter>
+    <!-- Arrowhead markers -->
+    <marker id="dl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+    </marker>
+    <marker id="dl-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+    </marker>
+    <marker id="dl-arrow-inheritance" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <polygon points="0,1 12,6 0,11" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    </marker>
+  </defs>
+
+  <style>
+    .dl-bg { fill: #1e1e2e; }
+    .dl-node { cursor: pointer; transition: transform 0.15s ease; }
+    .dl-node:hover { filter: brightness(1.08); }
+    .dl-node-box {
+      stroke-width: 1.5;
+      rx: 6px;
+      ry: 6px;
+    }
+    .dl-class-box {
+      stroke-width: 1.5;
+      rx: 4px;
+      ry: 4px;
+    }
+    .dl-class-header {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-class-member {
+      font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+      font-size: 11px;
+      fill: #cbd5e1;
+      dominant-baseline: central;
+    }
+    .dl-node-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-group {
+      cursor: pointer;
+    }
+    .dl-group:hover .dl-group-box {
+      stroke: #38bdf8;
+      stroke-width: 2.0;
+    }
+    .dl-group-box {
+      fill: rgba(30, 41, 59, 0.35);
+      stroke-width: 1.5;
+      stroke-dasharray: 5,4;
+      transition: stroke 0.15s ease, stroke-width 0.15s ease;
+    }
+    .dl-group-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .dl-edge-path {
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: stroke-width 0.2s ease, stroke 0.2s ease;
+    }
+    .dl-edge-path:hover {
+      stroke-width: 3.5px !important;
+      stroke: #38bdf8 !important;
+      marker-end: url(#dl-arrow-active) !important;
+    }
+    .dl-edge-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      fill: #cbd5e1;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke fill;
+      stroke: #1e1e2e;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" class="dl-bg" />
+
+  <!-- Edges -->
+  <g class="dl-edges-group">
+    <path d="M 715.0 150.0 L 715.0 394.0 L 449.7 394.0 L 449.7 424.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <path d="M 422.5 364.0 L 422.5 394.0 L 395.3 394.0 L 395.3 424.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <path d="M 443.8 216.0 L 443.8 246.0 L 422.5 246.0 L 422.5 276.0" class="dl-edge-path" stroke="#94a3b8" stroke-dasharray="2,4" />
+  </g>
+
+  <!-- Nodes -->
+  <g class="dl-nodes-group">
+    <g class="dl-node dl-class-node" id="node-BankAccount" filter="url(#dl-shadow)">
+      <rect x="40.0" y="40.0" width="222.5" height="32.0" fill="none" opacity="0.0" />
+      <rect x="40.0" y="40.0" width="222.5" height="132.0" class="dl-class-box" fill="#0f172a" stroke="#64748b" />
+      <!-- Class Title Header -->
+      <path d="M 40.0 72.0 L 40.0 44.0 Q 40.0 40.0 44.0 40.0 L 258.5 40.0 Q 262.5 40.0 262.5 44.0 Z" fill="#3b82f6" />
+      <text x="151.2" y="56.0" class="dl-class-header" fill="#ffffff">BankAccount</text>
+      <!-- Separator Line -->
+      <line x1="40.0" y1="72.0" x2="262.5" y2="72.0" stroke="#64748b" stroke-width="1" />
+      <g class="dl-node dl-class-member-node" id="node-owner">
+        <rect x="48.0" y="73.0" width="126.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="55.0" y="83.0" class="dl-class-member">+ owner: String</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-balance">
+        <rect x="48.0" y="95.0" width="171.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="55.0" y="105.0" class="dl-class-member">+ balance: Currency=0</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-deposit">
+        <rect x="48.0" y="117.0" width="156.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="55.0" y="127.0" class="dl-class-member">+(amount: Currency)</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-withdraw">
+        <rect x="48.0" y="139.0" width="156.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="55.0" y="149.0" class="dl-class-member">+(amount: Currency)</text>
+      </g>
+    </g>
+    <g class="dl-node dl-class-node" id="node-Course" filter="url(#dl-shadow)">
+      <rect x="298.5" y="40.0" width="290.5" height="32.0" fill="none" opacity="0.0" />
+      <rect x="298.5" y="40.0" width="290.5" height="176.0" class="dl-class-box" fill="#0f172a" stroke="#64748b" />
+      <!-- Class Title Header -->
+      <path d="M 298.5 72.0 L 298.5 44.0 Q 298.5 40.0 302.5 40.0 L 585.0 40.0 Q 589.0 40.0 589.0 44.0 Z" fill="#3b82f6" />
+      <text x="443.8" y="56.0" class="dl-class-header" fill="#ffffff">Course</text>
+      <!-- Separator Line -->
+      <line x1="298.5" y1="72.0" x2="589.0" y2="72.0" stroke="#64748b" stroke-width="1" />
+      <g class="dl-node dl-class-member-node" id="node-description">
+        <rect x="306.5" y="73.0" width="171.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="83.0" class="dl-class-member">+ description: String</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-professor1">
+        <rect x="306.5" y="95.0" width="171.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="105.0" class="dl-class-member">+professor: Professor</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-location">
+        <rect x="306.5" y="117.0" width="149.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="127.0" class="dl-class-member">+ location: String</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-times">
+        <rect x="306.5" y="139.0" width="156.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="149.0" class="dl-class-member">+ times: List&lt;Time&gt;</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-prerequisites">
+        <rect x="306.5" y="161.0" width="231.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="171.0" class="dl-class-member">+ prerequisites: List&lt;Course&gt;</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-students">
+        <rect x="306.5" y="183.0" width="201.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="313.5" y="193.0" class="dl-class-member">+ students: List&lt;Student&gt;</text>
+      </g>
+    </g>
+    <g class="dl-node dl-class-node" id="node-Student" filter="url(#dl-shadow)">
+      <rect x="625.0" y="40.0" width="180.0" height="32.0" fill="none" opacity="0.0" />
+      <rect x="625.0" y="40.0" width="180.0" height="110.0" class="dl-class-box" fill="#0f172a" stroke="#64748b" />
+      <!-- Class Title Header -->
+      <path d="M 625.0 72.0 L 625.0 44.0 Q 625.0 40.0 629.0 40.0 L 801.0 40.0 Q 805.0 40.0 805.0 44.0 Z" fill="#3b82f6" />
+      <text x="715.0" y="56.0" class="dl-class-header" fill="#ffffff">Student</text>
+      <!-- Separator Line -->
+      <line x1="625.0" y1="72.0" x2="805.0" y2="72.0" stroke="#64748b" stroke-width="1" />
+      <g class="dl-node dl-class-member-node" id="node-classes">
+        <rect x="633.0" y="73.0" width="104.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="640.0" y="83.0" class="dl-class-member">_List&lt;Class&gt;</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-attend">
+        <rect x="633.0" y="95.0" width="134.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="640.0" y="105.0" class="dl-class-member">-(class: Course)</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-sleep">
+        <rect x="633.0" y="117.0" width="48.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="640.0" y="127.0" class="dl-class-member">-()</text>
+      </g>
+    </g>
+    <g class="dl-node dl-class-node" id="node-Professor" filter="url(#dl-shadow)">
+      <rect x="311.2" y="276.0" width="222.5" height="32.0" fill="none" opacity="0.0" />
+      <rect x="311.2" y="276.0" width="222.5" height="88.0" class="dl-class-box" fill="#0f172a" stroke="#64748b" />
+      <!-- Class Title Header -->
+      <path d="M 311.2 308.0 L 311.2 280.0 Q 311.2 276.0 315.2 276.0 L 529.8 276.0 Q 533.8 276.0 533.8 280.0 Z" fill="#3b82f6" />
+      <text x="422.5" y="292.0" class="dl-class-header" fill="#ffffff">Professor</text>
+      <!-- Separator Line -->
+      <line x1="311.2" y1="308.0" x2="533.8" y2="308.0" stroke="#64748b" stroke-width="1" />
+      <g class="dl-node dl-class-member-node" id="node-classes1">
+        <rect x="319.2" y="309.0" width="171.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="326.2" y="319.0" class="dl-class-member">+classes: List&lt;Class&gt;</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-teach">
+        <rect x="319.2" y="331.0" width="171.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="326.2" y="341.0" class="dl-class-member">-teach(class: Course)</text>
+      </g>
+    </g>
+    <g class="dl-node dl-class-node" id="node-Person" filter="url(#dl-shadow)">
+      <rect x="341.0" y="424.0" width="163.0" height="32.0" fill="none" opacity="0.0" />
+      <rect x="341.0" y="424.0" width="163.0" height="110.0" class="dl-class-box" fill="#0f172a" stroke="#64748b" />
+      <!-- Class Title Header -->
+      <path d="M 341.0 456.0 L 341.0 428.0 Q 341.0 424.0 345.0 424.0 L 500.0 424.0 Q 504.0 424.0 504.0 428.0 Z" fill="#3b82f6" />
+      <text x="422.5" y="440.0" class="dl-class-header" fill="#ffffff">Person</text>
+      <!-- Separator Line -->
+      <line x1="341.0" y1="456.0" x2="504.0" y2="456.0" stroke="#64748b" stroke-width="1" />
+      <g class="dl-node dl-class-member-node" id="node-name">
+        <rect x="349.0" y="457.0" width="119.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="356.0" y="467.0" class="dl-class-member">+ name: String</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-birth">
+        <rect x="349.0" y="479.0" width="111.5" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="356.0" y="489.0" class="dl-class-member"># birth: Date</text>
+      </g>
+      <g class="dl-node dl-class-member-node" id="node-getCurrentAge">
+        <rect x="349.0" y="501.0" width="74.0" height="20.0" rx="4.0" ry="4.0" fill="rgba(30, 41, 59, 0.7)" stroke="#334155" stroke-width="1" />
+        <text x="356.0" y="511.0" class="dl-class-member">+(): int</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Debug Bounding Boxes Overlay -->
+  <g class="diagrammer-debug-bounding-boxes dl-debug-bounding-boxes" style="display: none; pointer-events: none;">
+    <rect x="311.2" y="276.0" width="222.5" height="88.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="315.2" y="272.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Professor [311.2, 276.0, 222.5, 88.0]</text>
+    <rect x="319.2" y="309.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="321.2" y="317.0" font-size="8" font-family="monospace" fill="#10b981">port: classes1</text>
+    <rect x="319.2" y="331.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="321.2" y="339.0" font-size="8" font-family="monospace" fill="#10b981">port: teach</text>
+    <rect x="40.0" y="40.0" width="222.5" height="132.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: BankAccount [40.0, 40.0, 222.5, 132.0]</text>
+    <rect x="48.0" y="73.0" width="126.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="81.0" font-size="8" font-family="monospace" fill="#10b981">port: owner</text>
+    <rect x="48.0" y="95.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: balance</text>
+    <rect x="48.0" y="117.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: deposit</text>
+    <rect x="48.0" y="139.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="147.0" font-size="8" font-family="monospace" fill="#10b981">port: withdraw</text>
+    <rect x="625.0" y="40.0" width="180.0" height="110.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="629.0" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Student [625.0, 40.0, 180.0, 110.0]</text>
+    <rect x="633.0" y="73.0" width="104.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="635.0" y="81.0" font-size="8" font-family="monospace" fill="#10b981">port: classes</text>
+    <rect x="633.0" y="95.0" width="134.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="635.0" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: attend</text>
+    <rect x="633.0" y="117.0" width="48.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="635.0" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: sleep</text>
+    <rect x="298.5" y="40.0" width="290.5" height="176.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="302.5" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Course [298.5, 40.0, 290.5, 176.0]</text>
+    <rect x="306.5" y="73.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="81.0" font-size="8" font-family="monospace" fill="#10b981">port: description</text>
+    <rect x="306.5" y="95.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: professor1</text>
+    <rect x="306.5" y="117.0" width="149.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: location</text>
+    <rect x="306.5" y="139.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="147.0" font-size="8" font-family="monospace" fill="#10b981">port: times</text>
+    <rect x="306.5" y="161.0" width="231.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="169.0" font-size="8" font-family="monospace" fill="#10b981">port: prerequisites</text>
+    <rect x="306.5" y="183.0" width="201.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="308.5" y="191.0" font-size="8" font-family="monospace" fill="#10b981">port: students</text>
+    <rect x="341.0" y="424.0" width="163.0" height="110.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="345.0" y="420.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Person [341.0, 424.0, 163.0, 110.0]</text>
+    <rect x="349.0" y="457.0" width="119.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="465.0" font-size="8" font-family="monospace" fill="#10b981">port: name</text>
+    <rect x="349.0" y="479.0" width="111.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="487.0" font-size="8" font-family="monospace" fill="#10b981">port: birth</text>
+    <rect x="349.0" y="501.0" width="74.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="509.0" font-size="8" font-family="monospace" fill="#10b981">port: getCurrentAge</text>
+  </g>
+
+</svg>

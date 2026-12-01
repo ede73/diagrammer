@@ -2,246 +2,19 @@
 
 # Diagrammer Visual Gallery
 
-Every diagram below is **auto-rendered directly by `./diagrammer`** from real Diagrammer source — never screenshots, never out of sync.
+Every diagram below is **auto-rendered directly by `./diagrammer`** into **100% pure standalone vector SVG** from real Diagrammer source — never screenshots, never out of sync, zero runtime JavaScript required.
 Click **Diagrammer Source** under any diagram to see the exact code that produced it.
 
 > Want the full language syntax and EBNF grammar? See the **[Language Reference](LANGUAGE_REFERENCE.md)**.
 
 ---
 
-## 1. Layered DAG & Architecture
+## 1. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
+
+Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
 
 <p align="center">
-  <img src="images/generated/layered_chain.svg" alt="layered_chain" width="640" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer layered
-
-theme {
-    background: transparent
-}
-
-{Edge #1e3a8a; Edge Layer
-    client[Web / Mobile
-Client] #3b82f6
-    gw[API Gateway] #2563eb
-}
-
-{Services #1e293b; Core Services
-    auth[Auth Service] #7c3aed
-    orders[Order Service] #059669
-    billing[Billing] #0d9488
-}
-
-{Data #312e81; Storage
-    database pg[PostgreSQL] #4f46e5
-    database redis[Redis Cache] #e11d48
-}
-
-client > "HTTPS" gw
-gw > "JWT" auth
-gw > "gRPC" orders
-orders > "charge" billing
-(auth, orders) > redis
-(orders, billing) > pg
-```
-
-</details>
-
-## 2. State Machine
-
-<p align="center">
-  <img src="images/generated/state_machine.svg" alt="state_machine" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer state
-
-theme {
-    background: transparent
-}
-
-idle[Idle] #334155
-auth[Authenticating] #2563eb
-active[Active
-Session] #059669
-locked[Locked] #d97706
-closed[Closed] #dc2626
-
-idle > "login()" auth
-auth > "verified" active
-auth > "3x failed" locked
-locked > "reset()" idle
-active > "timeout" idle
-active > "logout()" closed
-```
-
-</details>
-
-## 3. Native Sequence Diagram
-
-<p align="center">
-  <img src="images/generated/native_sequence.svg" alt="native_sequence" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/native_sequence.txt`)</summary>
-
-```diagrammer
-visualizer native_sequence
-
-$(user:#38bdf8)
-$(auth:#a855f7)
-$(db:#34d399)
-$(gw:#f59e0b)
-$(be:#ec4899)
-
-User$(user)>"Login request :: HTTP POST /auth"AuthServer$(auth)
-AuthServer>"Lookup credentials"UserDB$(db)
-UserDB>"Credentials record"AuthServer
-
-AuthServer.AuthServer ; "Validate password hash"
-
-{ alt_auth; "alt Successful Authentication"
-  AuthServer>"Issue JWT token :: HMAC-SHA256"User
-}
-
-User>"Fetch profile data"APIGateway$(gw)
-APIGateway-APIGateway ; "Phase 2: Data retrieval"
-
-{ loop_retry; "loop Retry 3 times"
-  APIGateway>"Query microservice"Backend$(be)
-  Backend>"Service response"APIGateway
-}
-
-APIGateway>"Profile payload"User
-```
-
-</details>
-
-## 4. Swimlane Process
-
-<p align="center">
-  <img src="images/generated/swimlane_process.svg" alt="swimlane_process" width="640" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer swimlane
-
-{; Customer
-    order[Place Order] > pay[Submit Payment]
-}
-{; Backend API
-    pay > validate[Validate Card] > fulfill[Trigger Fulfillment]
-}
-{; Warehouse
-    fulfill > pack[Pack Box] > ship[Ship Parcel]
-}
-```
-
-</details>
-
-## 5. Network Bus / Architecture
-
-<p align="center">
-  <img src="images/generated/network_bus.svg" alt="network_bus" width="640" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/nwdiag2.txt`)</summary>
-
-```diagrammer
-visualizer network_bus
-
-shape cloud
-inet
-shape default
-
-{comcast;73.0.0.0/8
- cablemodem/wifi.png
- router;73.63.53.43
-}
-
-{ home;192.168.1.0/24
-	router/wifi.png;192.168.1.1
-	printer/printer.png;192.168.1.2
-	nas/harddisk.png;192.168.1.3
-}
-
-inet - cablemodem
-```
-
-</details>
-
-## 6. Tree / Hierarchy
-
-<p align="center">
-  <img src="images/generated/tree_hierarchy.svg" alt="tree_hierarchy" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer tree
-
-theme {
-    background: transparent
-}
-
-root[Diagrammer Core] #2563eb > (
-    parser[Pest PEG
-Parser] #7c3aed,
-    cst[Tier 1
-Verbatim CST] #059669,
-    engines[Native SVG
-Engines] #d97706
-)
-
-engines > (layered[Layered DAG], state[State], pie[Pie / Sunburst], venn[Venn], chord[Chord])
-```
-
-</details>
-
-## 7. Force-Directed Physics Network
-
-<p align="center">
-  <img src="images/generated/force_mesh.svg" alt="force_mesh" width="580" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer force
-
-theme {
-    background: transparent
-}
-
-hub[API Mesh] #2563eb > (svc1[Auth] #7c3aed, svc2[Users] #059669, svc3[Billing] #d97706, svc4[Search] #0ea5e9, svc5[Notify] #ec4899)
-svc1 > svc2
-svc2 > svc3
-svc3 > svc5
-svc4 > svc2
-```
-
-</details>
-
-## 8. Poly-Diagramming (Multiple Visualizers in One Graph)
-
-<p align="center">
-  <img src="images/generated/poly_diagram.svg" alt="poly_diagram" width="640" />
+  <img src="images/generated/poly_diagram.svg" alt="poly_diagram" width="540" />
 </p>
 
 <details>
@@ -308,7 +81,638 @@ AbortFlyaway > LostContact
 
 </details>
 
-## 9. Runtime Custom Shapes (`define`) & Custom Operators (`define operator`)
+## 2. ISO 5807 Flowcharts (`if / elseif / else`, `while`, `do ... until`)
+
+Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
+
+<p align="center">
+  <img src="images/generated/flowchart_deploy.svg" alt="flowchart_deploy" width="480" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/flowchart_deploy.txt`)</summary>
+
+```diagrammer
+visualizer flowchart
+
+// CI/CD Deployment Pipeline Flowchart with nested control flow
+build[Build & Package] #2563eb
+
+if unit tests pass then
+    stage[Deploy to Staging] #7c3aed
+    do
+        probe[Health Check] #0ea5e9
+    until healthy
+    prod[Promote to Prod] #059669
+else
+    notify[Alert Team] #dc2626
+    rollback[Keep Previous Build] #334155
+end if
+```
+
+</details>
+
+<p align="center">
+  <img src="images/generated/flowchart_loops.svg" alt="flowchart_loops" width="440" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/flowchart_loops.txt`)</summary>
+
+```diagrammer
+visualizer flowchart
+
+// Structured Flowchart: pre-test `while`, post-test `do ... until`, and `if / else`
+while happy
+    clap[Clap Hands]
+end while
+
+do
+    clapmore[Clap More]
+until exhausted
+
+if energy remaining then
+    encore[Take a Bow] #059669
+else
+    rest[Rest & Hydrate] #334155
+end if
+```
+
+</details>
+
+<p align="center">
+  <img src="images/generated/state_conditionals.svg" alt="state_conditionals" width="520" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/state_conditionals.txt`)</summary>
+
+```diagrammer
+visualizer flowchart
+
+q;tamakin
+w;on
+
+q>w
+//should link
+if something would happend then
+  a1>b1
+elseif something probably would not happen then
+ a2>b2
+elseif or if i see a flying bird then
+ a3>b3
+else
+  a4>b4
+endif
+
+//should link
+outside>end
+```
+
+</details>
+
+## 3. Native Sequence Diagrams (Full Feature Showcase)
+
+Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators:
+
+<p align="center">
+  <img src="images/generated/sequence_showcase.svg" alt="sequence_showcase" width="660" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/sequence_showcase.txt`)</summary>
+
+```diagrammer
+visualizer native_sequence
+
+theme {
+    background: transparent
+}
+
+client[Web Client] #2563eb
+gw[API Gateway] #7c3aed
+auth[Auth Service] #059669
+worker[Job Worker] #d97706
+
+// Broadcast & Auto-Return
+client <> client; Broadcast: session_init
+client <> gw; GET /health (auto-return)
+
+// Phase Divider Banner
+client -$(b:#1e3a8a) client; Phase 1: Authentication
+
+// Sync Call with Inline Note & Self-Call
+client > "POST /login::Verifies credentials & MFA" auth
+auth > auth; verifySignature()
+
+// Conditional Alt Frame (if / else)
+if token valid then
+    auth .> #22c55e client; 200 OK (JWT)
+    client > "POST /jobs (JWT)" gw
+    gw > "enqueue(jobId)" worker
+
+    // Time-gap separator
+    client .$(r:#64748b) client; Async Job Polling
+
+    // Loop Frame (while)
+    while job running do
+        gw > "pollStatus()" worker
+        worker .> gw; progress(75%)
+    endwhile
+
+    worker > #22c55e client; webhook: jobComplete()
+else
+    auth /> #ef4444 client; 401 Lost / Rejected
+endif
+```
+
+</details>
+
+<p align="center">
+  <img src="images/generated/sequence_control_flow.svg" alt="sequence_control_flow" width="620" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/sequence_control_flow.txt`)</summary>
+
+```diagrammer
+visualizer native_sequence
+
+Client > "LoginRequest" AuthServer
+if valid_credentials then
+  AuthServer > "IssueToken" Client
+  Client > "FetchData(token)" APIGateway
+  while poll_job_status do
+    Client > "CheckProgress" Worker
+    Worker > "ProgressReport" Client
+  endwhile
+else
+  AuthServer > "Error401(Unauthorized)" Client
+endif
+```
+
+</details>
+
+## 4. Layered DAG, Architecture & Declarative Layout Hints
+
+<p align="center">
+  <img src="images/generated/layered_chain.svg" alt="layered_chain" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer layered
+
+theme {
+    background: transparent
+}
+
+{Edge #1e3a8a; Edge Layer
+    client[Web / Mobile
+Client] #3b82f6
+    gw[API Gateway] #2563eb
+}
+
+{Services #1e293b; Core Services
+    auth[Auth Service] #7c3aed
+    orders[Order Service] #059669
+    billing[Billing] #0d9488
+}
+
+{Data #312e81; Storage
+    database pg[PostgreSQL] #4f46e5
+    database redis[Redis Cache] #e11d48
+}
+
+client > "HTTPS" gw
+gw > "JWT" auth
+gw > "gRPC" orders
+orders > "charge" billing
+(auth, orders) > redis
+(orders, billing) > pg
+```
+
+</details>
+
+### Declarative Layout Hints (`layout { first, before, adjacent, north, south }`)
+
+<p align="center">
+  <img src="images/generated/layout_hints.svg" alt="layout_hints" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/layout_hints.txt`)</summary>
+
+```diagrammer
+visualizer layered
+
+layout {
+    direction left-right
+    rank-separation 65
+    node-separation 40
+
+    first gateway
+    last archive
+    auth before Services
+    Services before archive
+    north monitor
+    south logger
+}
+
+gateway; API Gateway
+auth; Auth Service
+monitor; Metrics Monitor
+logger; Audit Logger
+archive; Cold Archive
+
+{Services; Core Services
+    api; Core API
+    cache; Redis Cache
+    queue; Event Queue
+    billing; Billing Engine
+
+    api > billing
+    cache > billing
+    queue > billing
+
+    layout {
+        west api
+        adjacent api, cache, queue
+        api before billing
+    }
+}
+
+gateway > auth, monitor, logger
+auth > api, cache, queue
+billing > archive
+monitor > archive
+logger > archive
+```
+
+</details>
+
+### Edge Tail, Head & Center Labels (Cardinality)
+
+<p align="center">
+  <img src="images/generated/edge_tail_head.svg" alt="edge_tail_head" width="560" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer layered
+
+theme {
+    background: transparent
+}
+
+Order[Customer Order] #2563eb "1" > "0..*" LineItem[Order Line] #059669; contains
+Order "1" > "1" Payment[Payment] #7c3aed; settled by
+gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
+```
+
+</details>
+
+## 5. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
+
+Standard UML class boxes with fields, methods, inheritance, and associations:
+
+<p align="center">
+  <img src="images/generated/umlclass.svg" alt="umlclass" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/umlclass.txt`)</summary>
+
+```diagrammer
+visualizer layered
+
+{Person;Person
+name;+String
+birth;#Date
+getCurrentAge;+(): int
+}
+
+{Student;Student
+classes;_List<Class>
+attend;-(class: Course)
+sleep;-()
+}
+
+{Course;Course
+name;+String
+description;+String
+professor1;+professor: Professor
+location;+String
+times;+List<Time>
+prerequisites;+List<Course>
+students;+List<Student>
+}
+
+{Professor;Professor
+classes1;+classes: List<Class>
+teach;-teach(class: Course)
+}
+
+{BankAccount;BankAccount
+owner;+String
+balance;+Currency=0
+deposit;+(amount: Currency)
+withdraw;+(amount: Currency)
+}
+
+Student,Professor>Person
+Course.Professor
+```
+
+</details>
+
+Prefixing a group with `!` (`{!Person; Person ...}`) creates a **scoped namespace** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
+
+<p align="center">
+  <img src="images/generated/umlclass_scoped.svg" alt="umlclass_scoped" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/umlclass_scoped.txt`)</summary>
+
+```diagrammer
+visualizer layered
+
+{!Person;Person
+name;+String
+birth;#Date
+getCurrentAge;+(): int
+}
+
+{!Student;Student
+classes;_List<Class>
+attend;-(class: Course)
+sleep;-()
+}
+
+{!Course;Course
+name;+String
+description;+String
+professor1;+professor: Professor
+location;+String
+times;+List<Time>
+prerequisites;+List<Course>
+students;+List<Student>
+}
+
+{!Professor;Professor
+classes1;+classes: List<Class>
+teach;-teach(class: Course)
+}
+
+{!BankAccount;BankAccount
+owner;+String
+balance;+Currency=0
+deposit;+(amount: Currency)
+withdraw;+(amount: Currency)
+}
+
+Student,Professor>Person
+Course!professor1>Professor!teach
+Course!students>Student!classes
+Course!name>Person!name
+BankAccount!owner>Person!name
+```
+
+</details>
+
+## 6. State Machine
+
+<p align="center">
+  <img src="images/generated/state_machine.svg" alt="state_machine" width="620" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer state
+
+theme {
+    background: transparent
+}
+
+idle[Idle] #334155
+auth[Authenticating] #2563eb
+active[Active
+Session] #059669
+locked[Locked] #d97706
+closed[Closed] #dc2626
+
+idle > "login()" auth
+auth > "verified" active
+auth > "3x failed" locked
+locked > "reset()" idle
+active > "timeout" idle
+active > "logout()" closed
+```
+
+</details>
+
+## 7. Swimlane Process
+
+<p align="center">
+  <img src="images/generated/swimlane_process.svg" alt="swimlane_process" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer swimlane
+
+{; Customer
+    order[Place Order] > pay[Submit Payment]
+}
+{; Backend API
+    pay > validate[Validate Card] > fulfill[Trigger Fulfillment]
+}
+{; Warehouse
+    fulfill > pack[Pack Box] > ship[Ship Parcel]
+}
+```
+
+</details>
+
+## 8. Tree / Dendrogram
+
+<p align="center">
+  <img src="images/generated/tree_dendrogram.svg" alt="tree_dendrogram" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/tree_dendrogram.txt`)</summary>
+
+```diagrammer
+visualizer tree
+
+{ System;Root
+  Core
+  Modules
+  Storage
+}
+
+Root > (Core, Modules, Storage)
+
+Core > (Parser, AST, Generator)
+Modules > (Auth, Network, UI)
+Storage > (Disk, Cache, Files)
+
+Parser > (Lexer, Grammar)
+UI > (Components, Layout, Theme)
+```
+
+</details>
+
+<p align="center">
+  <img src="images/generated/tree_hierarchy.svg" alt="tree_hierarchy" width="620" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer tree
+
+theme {
+    background: transparent
+}
+
+root[Diagrammer Core] #2563eb > (
+    parser[Pest PEG
+Parser] #7c3aed,
+    cst[Tier 1
+Verbatim CST] #059669,
+    engines[Native SVG
+Engines] #d97706
+)
+
+engines > (layered[Layered DAG], flowchart[Flowchart], pie[Pie / Sunburst], venn[Venn], chord[Chord])
+```
+
+</details>
+
+## 9. Network Bus & Multi-Homed Enterprise Topology
+
+<p align="center">
+  <img src="images/generated/network_bus.svg" alt="network_bus" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/nwdiag2.txt`)</summary>
+
+```diagrammer
+visualizer network_bus
+
+shape cloud
+inet
+shape default
+
+{comcast;73.0.0.0/8
+ cablemodem/wifi.png
+ router;73.63.53.43
+}
+
+{ home;192.168.1.0/24
+	router/wifi.png;192.168.1.1
+	printer/printer.png;192.168.1.2
+	nas/harddisk.png;192.168.1.3
+}
+
+inet - cablemodem
+```
+
+</details>
+
+<p align="center">
+  <img src="images/generated/network_multihome.svg" alt="network_multihome" width="640" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/network_multihome_enterprise.txt`)</summary>
+
+```diagrammer
+visualizer network_bus
+
+{ public_wan; Public Edge (WAN 198.51.100.0/24)
+    edge_router#38bdf8
+    waf_gateway#38bdf8
+    bastion_host#f43f5e
+}
+
+{ dmz_network; Demilitarized Zone (DMZ 10.0.1.0/24)
+    edge_router
+    waf_gateway
+    api_gateway_01#06b6d4
+    api_gateway_02#06b6d4
+    auth_service#a855f7
+}
+
+{ app_cluster; Microservices Mesh (VPC 10.0.10.0/24)
+    api_gateway_01
+    api_gateway_02
+    order_svc#10b981
+    billing_svc#10b981
+    inventory_svc#10b981
+    bastion_host
+}
+
+{ data_fabric; Secure Storage Fabric (SAN 10.0.20.0/24)
+    order_svc
+    billing_svc
+    inventory_svc
+    postgres_primary#f59e0b
+    postgres_replica#f59e0b
+    redis_cluster#ec4899
+}
+
+{ oob_mgmt; Out-of-Band Management (OOB 172.16.0.0/24)
+    bastion_host
+    edge_router
+    postgres_primary
+    postgres_replica
+}
+```
+
+</details>
+
+## 10. Force-Directed Physics Network
+
+<p align="center">
+  <img src="images/generated/force_mesh.svg" alt="force_mesh" width="580" />
+</p>
+
+<details>
+<summary>Diagrammer Source</summary>
+
+```diagrammer
+visualizer force
+
+theme {
+    background: transparent
+}
+
+hub[API Mesh] #2563eb > (svc1[Auth] #7c3aed, svc2[Users] #059669, svc3[Billing] #d97706, svc4[Search] #0ea5e9, svc5[Notify] #ec4899)
+svc1 > svc2
+svc2 > svc3
+svc3 > svc5
+svc4 > svc2
+```
+
+</details>
+
+## 11. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
+
+Diagrammer supports attaching local `.png` icons (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
 
 <p align="center">
   <img src="images/generated/dynamic_shapes.svg" alt="dynamic_shapes" width="620" />
@@ -395,223 +799,50 @@ Alice ~> Taxi; "Hails cab"
 
 </details>
 
-## 10. UML Class Diagrams & Scoped Inter-Class Routing
+## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
+
+All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel:
 
 <p align="center">
-  <img src="images/generated/umlclass_scoped.svg" alt="umlclass_scoped" width="640" />
+  <img src="images/generated/sankey_flow.svg" alt="sankey_flow" width="740" />
 </p>
 
 <details>
-<summary>Diagrammer Source (`tests/test_inputs/umlclass_scoped.txt`)</summary>
+<summary>1. (<code>tests/test_inputs/sankey_weights.txt</code>)</summary>
 
 ```diagrammer
-visualizer layered
+visualizer sankey
 
-{!Person;Person
-name;+String
-birth;#Date
-getCurrentAge;+(): int
-}
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
 
-{!Student;Student
-classes;_List<Class>
-attend;-(class: Course)
-sleep;-()
-}
+enter > (ad 700, search 200, linkclick 100)
 
-{!Course;Course
-name;+String
-description;+String
-professor1;+professor: Professor
-location;+String
-times;+List<Time>
-prerequisites;+List<Course>
-students;+List<Student>
-}
+// 57% (of ads), 25% (of search), 75% (of linkclick)
+mobile < (ad 57%, search 25%, linkclick 75%)
+// 43% (of ads), 75% (of search), 25% (of linkclick)
+desktop < (ad 43%, search 75%, linkclick 25%)
 
-{!Professor;Professor
-classes1;+classes: List<Class>
-teach;-teach(class: Course)
-}
+// 476 (75%, 25%) & 524 (75%, 25%)
+desktop > (browse 75%, exit 25%)
+mobile > (browse 75%, exit 25%)
 
-{!BankAccount;BankAccount
-owner;+String
-balance;+Currency=0
-deposit;+(amount: Currency)
-withdraw;+(amount: Currency)
-}
+// 750 users total (10%, 70%, 20%)
+browse > (addcart 10%, anotherproduct 70%, exit 20%)
 
-Student,Professor>Person
-Course!professor1>Professor!teach
-Course!students>Student!classes
-Course!name>Person!name
-BankAccount!owner>Person!name
+// 8%, 20%, 72%
+addcart > (clearcart 8%, timeout 20%, checkout 72%)
+
+// 50%, 50%
+checkout > (exit 50%, purchase 50%)
 ```
 
 </details>
 
-## 11. Declarative Layout Hints (`layout { first, before, adjacent, east }`)
-
-<p align="center">
-  <img src="images/generated/layout_hints.svg" alt="layout_hints" width="620" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/layout_hints.txt`)</summary>
-
-```diagrammer
-visualizer layered
-
-layout {
-    direction left-right
-    rank-separation 65
-    node-separation 40
-
-    first gateway
-    last archive
-    auth before Services
-    Services before archive
-    north monitor
-    south logger
-}
-
-gateway; API Gateway
-auth; Auth Service
-monitor; Metrics Monitor
-logger; Audit Logger
-archive; Cold Archive
-
-{Services; Core Services
-    api; Core API
-    cache; Redis Cache
-    queue; Event Queue
-    billing; Billing Engine
-
-    api > billing
-    cache > billing
-    queue > billing
-
-    layout {
-        west api
-        adjacent api, cache, queue
-        api before billing
-    }
-}
-
-gateway > auth, monitor, logger
-auth > api, cache, queue
-billing > archive
-monitor > archive
-logger > archive
-```
-
-</details>
-
-## 12. Sequence Control Flow (`if / else / while`)
-
-<p align="center">
-  <img src="images/generated/sequence_control_flow.svg" alt="sequence_control_flow" width="640" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/sequence_control_flow.txt`)</summary>
-
-```diagrammer
-visualizer native_sequence
-
-Client > "LoginRequest" AuthServer
-if valid_credentials then
-  AuthServer > "IssueToken" Client
-  Client > "FetchData(token)" APIGateway
-  while poll_job_status do
-    Client > "CheckProgress" Worker
-    Worker > "ProgressReport" Client
-  endwhile
-else
-  AuthServer > "Error401(Unauthorized)" Client
-endif
-```
-
-</details>
-
-## 13. Enterprise Multi-Homed Network Bus
-
-<p align="center">
-  <img src="images/generated/network_multihome.svg" alt="network_multihome" width="640" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/network_multihome_enterprise.txt`)</summary>
-
-```diagrammer
-visualizer network_bus
-
-{ public_wan; Public Edge (WAN 198.51.100.0/24)
-    edge_router#38bdf8
-    waf_gateway#38bdf8
-    bastion_host#f43f5e
-}
-
-{ dmz_network; Demilitarized Zone (DMZ 10.0.1.0/24)
-    edge_router
-    waf_gateway
-    api_gateway_01#06b6d4
-    api_gateway_02#06b6d4
-    auth_service#a855f7
-}
-
-{ app_cluster; Microservices Mesh (VPC 10.0.10.0/24)
-    api_gateway_01
-    api_gateway_02
-    order_svc#10b981
-    billing_svc#10b981
-    inventory_svc#10b981
-    bastion_host
-}
-
-{ data_fabric; Secure Storage Fabric (SAN 10.0.20.0/24)
-    order_svc
-    billing_svc
-    inventory_svc
-    postgres_primary#f59e0b
-    postgres_replica#f59e0b
-    redis_cluster#ec4899
-}
-
-{ oob_mgmt; Out-of-Band Management (OOB 172.16.0.0/24)
-    bastion_host
-    edge_router
-    postgres_primary
-    postgres_replica
-}
-```
-
-</details>
-
-## 14. Edge Tail, Head & Center Labels (UML / ER Cardinality)
-
-<p align="center">
-  <img src="images/generated/edge_tail_head.svg" alt="edge_tail_head" width="560" />
-</p>
-
-<details>
-<summary>Diagrammer Source</summary>
-
-```diagrammer
-visualizer layered
-
-theme {
-    background: transparent
-}
-
-Order[Customer Order] #2563eb "1" > "0..*" LineItem[Order Line] #059669; contains
-Order "1" > "1" Payment[Payment] #7c3aed; settled by
-gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
-```
-
-</details>
-
-## 10. Donut Chart (Inline CSV Data)
+## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
 
 <p align="center">
   <img src="images/generated/pie_donut.svg" alt="pie_donut" width="540" />
@@ -639,8 +870,6 @@ data {
 ```
 
 </details>
-
-## 11. Multi-Level Pie / Sunburst (Auto-Remainder)
 
 <p align="center">
   <img src="images/generated/pie_multilevel.svg" alt="pie_multilevel" width="500" />
@@ -694,7 +923,7 @@ ops > (security[Security] 50%, support[Support])
 
 </details>
 
-## 12. Relationship Matrix (`>` Filled, `.>` Hollow)
+## 14. Relationship Matrix, RACI & Data-Driven Heatmap
 
 <p align="center">
   <img src="images/generated/matrix_relationship.svg" alt="matrix_relationship" width="360" />
@@ -717,8 +946,6 @@ C .> [1]
 
 </details>
 
-## 13. RACI Responsibility Matrix
-
 <p align="center">
   <img src="images/generated/matrix_raci.svg" alt="matrix_raci" width="520" />
 </p>
@@ -737,8 +964,6 @@ visualizer matrix
 ```
 
 </details>
-
-## 14. Data-Driven Heatmap (Inline CSV)
 
 <p align="center">
   <img src="images/generated/matrix_heatmap.svg" alt="matrix_heatmap" width="560" />
@@ -783,7 +1008,7 @@ data {
 
 </details>
 
-## 15. 4-Set Venn Diagram (Zero New Syntax!)
+## 15. 2-Set, 3-Set & 4-Set Venn Diagrams (Zero New Syntax)
 
 <p align="center">
   <img src="images/generated/venn_4set.svg" alt="venn_4set" width="620" />
@@ -833,8 +1058,6 @@ visualization]
 
 </details>
 
-## 16. 3-Set & 2-Set Area-Proportional Venn
-
 <p align="center">
   <img src="images/generated/venn_3set.svg" alt="venn_3set" width="520" />
 </p>
@@ -878,7 +1101,7 @@ rs[Rust] 80 #f97316
 
 </details>
 
-## 17. Weighted Chord Diagram (Inline CSV)
+## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 <p align="center">
   <img src="images/generated/chord_flows.svg" alt="chord_flows" width="560" />
@@ -919,8 +1142,6 @@ data {
 ```
 
 </details>
-
-## 18. Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 <p align="center">
   <img src="images/generated/chord_ecosystem.svg" alt="chord_ecosystem" width="640" />
@@ -979,12 +1200,3 @@ returns > (crm, wms)
 ```
 
 </details>
-
-## 19. Sankey Flow Diagrams (4 Equivalent Data Styles in Browser D3.js)
-
-Sankey renders interactively in the web UI (`./diagrammer serve 8000`) and supports **all 4 data-binding styles** on the exact same funnel:
-- **Inline Weights**: [`tests/test_inputs/sankey_weights.txt`](../tests/test_inputs/sankey_weights.txt) (`enter > (ad 700, search 200, linkclick 100)`)
-- **Inline CSV**: [`tests/test_inputs/sankey_csv.txt`](../tests/test_inputs/sankey_csv.txt) (`data { csv { ... } map from "from" ... }`)
-- **Inline JSON + JSONPath**: [`tests/test_inputs/sankey_json.txt`](../tests/test_inputs/sankey_json.txt) (`data { json { ... } rows $.flows[*] ... }`)
-- **Inline XML + XPath**: [`tests/test_inputs/sankey_xml.txt`](../tests/test_inputs/sankey_xml.txt) (`data { xml { ... } rows /flows/flow ... }`)
-

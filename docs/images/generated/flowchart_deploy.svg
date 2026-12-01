@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 544 800" width="544" height="800" class="diagrammer-flowchart-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <defs>
+    <marker id="df-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+    </marker>
+  </defs>
+  <style>
+    .df-step, .df-diamond { transition: filter 0.15s ease; cursor: pointer; }
+    .df-step:hover, .df-diamond:hover { filter: brightness(1.12); }
+  </style>
+  <g class="df-step" data-node-id="__flow_start">
+    <title>Start</title>
+    <rect x="216.0" y="32.0" width="132.0" height="44.0" rx="22.0" fill="#059669" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="282.0" y="54.0" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Start</text>
+  </g>
+  <path d="M 282.0 76.0 L 282.0 114.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-step" data-node-id="build">
+    <title>Build &amp; Package</title>
+    <rect x="202.0" y="114.0" width="160.0" height="44.0" rx="8.0" fill="#2563eb" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="282.0" y="136.0" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Build &amp; Package</text>
+  </g>
+  <path d="M 282.0 158.0 L 282.0 196.0" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-diamond">
+    <title>unit tests pass?</title>
+    <polygon points="282.0,196.0 381.8,237.9 282.0,279.8 182.2,237.9" fill="#78350f" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" />
+    <text x="282.0" y="237.9" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">unit tests pass?</text>
+  </g>
+  <path d="M 182.2 237.9 L 164.0 237.9 L 164.0 317.8" fill="none" stroke="#22c55e" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <rect x="156.3" y="216.9" width="33.6" height="18" rx="4" fill="#0f172a" stroke="#22c55e" stroke-width="1" />
+  <text x="173.1" y="225.9" fill="#22c55e" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" class="df-edge-label">Yes</text>
+  <g class="df-step" data-node-id="stage">
+    <title>Deploy to Staging</title>
+    <rect x="75.6" y="317.8" width="176.8" height="44.0" rx="8.0" fill="#7c3aed" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="164.0" y="339.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Deploy to Staging</text>
+  </g>
+  <path d="M 164.0 361.8 L 164.0 399.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <circle cx="164.0" cy="403.8" r="3.5" fill="#94a3b8" />
+  <path d="M 164.0 403.8 L 164.0 421.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-step" data-node-id="probe">
+    <title>Health Check</title>
+    <rect x="96.6" y="421.8" width="134.8" height="44.0" rx="8.0" fill="#0ea5e9" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="164.0" y="443.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Health Check</text>
+  </g>
+  <path d="M 164.0 465.8 L 164.0 503.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-diamond">
+    <title>healthy?</title>
+    <polygon points="164.0,503.8 238.0,536.8 164.0,569.8 90.0,536.8" fill="#78350f" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" />
+    <text x="164.0" y="536.8" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">healthy?</text>
+  </g>
+  <path d="M 90.0 536.8 L 58.0 536.8 L 58.0 403.8 L 160.0 403.8" fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <rect x="54.8" y="515.8" width="26.4" height="18" rx="4" fill="#0f172a" stroke="#f97316" stroke-width="1" />
+  <text x="68.0" y="524.8" fill="#f97316" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" class="df-edge-label">No</text>
+  <text x="172.0" y="584.8" fill="#22c55e" font-size="11" font-weight="700" text-anchor="start">Yes</text>
+  <path d="M 164.0 569.8 L 164.0 607.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-step" data-node-id="prod">
+    <title>Promote to Prod</title>
+    <rect x="84.0" y="607.8" width="160.0" height="44.0" rx="8.0" fill="#059669" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="164.0" y="629.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Promote to Prod</text>
+  </g>
+  <path d="M 164.0 651.8 L 164.0 685.8 L 278.0 685.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <path d="M 381.8 237.9 L 402.8 237.9 L 402.8 317.8" fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <rect x="379.1" y="216.9" width="26.4" height="18" rx="4" fill="#0f172a" stroke="#f97316" stroke-width="1" />
+  <text x="392.3" y="225.9" fill="#f97316" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" class="df-edge-label">No</text>
+  <g class="df-step" data-node-id="notify">
+    <title>Alert Team</title>
+    <rect x="336.8" y="317.8" width="132.0" height="44.0" rx="8.0" fill="#dc2626" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="402.8" y="339.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Alert Team</text>
+  </g>
+  <path d="M 402.8 361.8 L 402.8 399.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-step" data-node-id="rollback">
+    <title>Keep Previous Build</title>
+    <rect x="306.0" y="399.8" width="193.6" height="44.0" rx="8.0" fill="#334155" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="402.8" y="421.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">Keep Previous Build</text>
+  </g>
+  <path d="M 402.8 443.8 L 402.8 685.8 L 286.0 685.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <circle cx="282.0" cy="685.8" r="3.5" fill="#94a3b8" />
+  <path d="M 282.0 685.8 L 282.0 723.8" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" marker-end="url(#df-arrow)" class="df-edge" />
+  <g class="df-step" data-node-id="__flow_end">
+    <title>End</title>
+    <rect x="216.0" y="723.8" width="132.0" height="44.0" rx="22.0" fill="#dc2626" stroke="#38bdf8" stroke-width="1.8" />
+    <text x="282.0" y="745.8" fill="#ffffff" font-size="13.0" font-weight="600" text-anchor="middle" dominant-baseline="central">End</text>
+  </g>
+</svg>

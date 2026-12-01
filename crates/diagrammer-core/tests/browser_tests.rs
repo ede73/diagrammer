@@ -3149,6 +3149,123 @@ fn test_pure_rust_browser_visual_layout_editor_group_aware() {
     println!("Pure Rust browser test passed: Group-aware Visual Layout Editor verified!");
 }
 
+#[test]
+fn test_pure_rust_browser_drag_to_layout_heuristic() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed to create browser tab");
+    tab.navigate_to(&get_test_url()).expect("Failed to navigate to Diagrammer");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-code").expect("Code editor not found");
+
+    let script = r##"
+        (async () => {
+            window.setGraphText("visualizer layered\nAlice > Bob\nTaxi > Bus\nAlice > Taxi\n");
+            window.setVisualizer('layered');
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const busEl = document.querySelector('[data-node-name="Bus"], #node-Bus');
+            const taxiEl = document.querySelector('[data-node-name="Taxi"], #node-Taxi');
+            if (!busEl || !taxiEl) return JSON.stringify({ error: 'Bus or Taxi SVG not found' });
+
+            const busRect = busEl.getBoundingClientRect();
+            const taxiRect = taxiEl.getBoundingClientRect();
+            const startX = busRect.left + busRect.width / 2;
+            const startY = busRect.top + busRect.height / 2;
+            // Drop Bus directly to the right of Taxi on the same row -> should synthesize `adjacent Taxi, Bus`
+            const dropX = taxiRect.right + 45;
+            const dropY = taxiRect.top + taxiRect.height / 2;
+
+            busEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: startX, clientY: startY }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: startX + 18, clientY: startY }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: dropX, clientY: dropY }));
+            await new Promise(r => setTimeout(r, 80));
+
+            const pillText = document.getElementById('visual-drag-hint-pill')?.textContent || '';
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: dropX, clientY: dropY }));
+            await new Promise(r => setTimeout(r, 550));
+
+            const codeAfterDrag = window.editor.getValue();
+            const newTaxi = document.querySelector('[data-node-name="Taxi"], #node-Taxi')?.getBoundingClientRect();
+            const newBus = document.querySelector('[data-node-name="Bus"], #node-Bus')?.getBoundingClientRect();
+
+            // Verify group-scoped drag: dragging 'billing' beside 'api' inside {Services} writes inside Services layout!
+            window.setGraphText("visualizer layered\n{Services\n    api > billing\n    cache > billing\n}\ngateway > api\n");
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const billingEl = document.querySelector('[data-node-name="billing"], #node-billing');
+            const apiEl = document.querySelector('[data-node-name="api"], #node-api');
+            if (!billingEl || !apiEl) return JSON.stringify({ error: 'billing or api SVG not found' });
+
+            const br = billingEl.getBoundingClientRect();
+            const ar = apiEl.getBoundingClientRect();
+            const bx = br.left + br.width / 2;
+            const by = br.top + br.height / 2;
+            const dropGx = ar.left - 45;
+            const dropGy = ar.top + ar.height / 2;
+
+            billingEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: bx, clientY: by }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: bx + 16, clientY: by }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: dropGx, clientY: dropGy }));
+            await new Promise(r => setTimeout(r, 80));
+            const groupPillText = document.getElementById('visual-drag-hint-pill')?.textContent || '';
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: dropGx, clientY: dropGy }));
+            await new Promise(r => setTimeout(r, 550));
+
+            const codeAfterGroupDrag = window.editor.getValue();
+
+            return JSON.stringify({
+                pillText,
+                codeAfterDrag,
+                taxiLeft: newTaxi ? newTaxi.left : null,
+                busLeft: newBus ? newBus.left : null,
+                taxiY: newTaxi ? newTaxi.top : null,
+                busY: newBus ? newBus.top : null,
+                groupPillText,
+                codeAfterGroupDrag
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating drag-to-layout test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("DRAG TO LAYOUT JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let pill = val.get("pillText").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(pill.contains("adjacent Taxi, Bus"), "Expected live preview pill 'adjacent Taxi, Bus', got: {}", pill);
+
+    let code_after = val.get("codeAfterDrag").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_after.contains("adjacent Taxi, Bus"), "Expected 'adjacent Taxi, Bus' in regenerated DSL:\n{}", code_after);
+
+    let taxi_left = val.get("taxiLeft").and_then(|v| v.as_f64()).expect("taxiLeft");
+    let bus_left = val.get("busLeft").and_then(|v| v.as_f64()).expect("busLeft");
+    let taxi_y = val.get("taxiY").and_then(|v| v.as_f64()).expect("taxiY");
+    let bus_y = val.get("busY").and_then(|v| v.as_f64()).expect("busY");
+    assert!(taxi_left < bus_left, "Bus must move to the right of Taxi after drop");
+    assert!((taxi_y - bus_y).abs() < 20.0, "Bus and Taxi must share the same row after adjacent drop");
+
+    let group_pill = val.get("groupPillText").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(group_pill.contains("Group: Services"), "Expected group-aware pill for Services, got: {}", group_pill);
+    let code_group = val.get("codeAfterGroupDrag").and_then(|v| v.as_str()).unwrap_or("");
+    let svc_idx = code_group.find("{Services").expect("{Services block missing");
+    let adj_idx = code_group.find("adjacent billing, api").expect("adjacent billing, api missing inside Services");
+    assert!(adj_idx > svc_idx, "Group drag must synthesize hint INSIDE Services layout, not root:\n{}", code_group);
+
+    println!("Pure Rust browser test passed: Group-aware Drag-to-Layout heuristic verified!");
+}
+
 
 
 

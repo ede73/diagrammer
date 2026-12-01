@@ -2112,6 +2112,65 @@ g.cluster.visual-selected-group polygon {
     color: #ffffff;
 }
 
+/* =============================================================================
+ * Drag-to-Layout Heuristic Ghost & Live Hint Preview
+ * ============================================================================= */
+.visual-dragging-source {
+    opacity: 0.3 !important;
+}
+
+.visual-drag-target-sibling rect,
+.visual-drag-target-sibling polygon,
+.visual-drag-target-sibling ellipse,
+.visual-drag-target-sibling circle,
+.visual-drag-target-sibling .dl-group-box {
+    stroke: #34d399 !important;
+    stroke-width: 2.5px !important;
+    filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.55));
+}
+
+.visual-drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9990;
+    border: 2px dashed #38bdf8;
+    background: rgba(14, 165, 233, 0.18);
+    border-radius: 6px;
+    color: #e0f2fe;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+    backdrop-filter: blur(4px);
+    transform: translate(-50%, -50%);
+}
+
+.visual-drag-hint-pill {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9995;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid #38bdf8;
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+    transform: translate(-50%, -100%);
+    margin-top: -14px;
+}
+
+.visual-drag-hint-pill code {
+    color: #34d399;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+}
+
+
 
 
 

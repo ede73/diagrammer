@@ -1,4 +1,4 @@
- et# Diagrammer Visual Gallery
+# Diagrammer Visual Gallery
 
 Every diagram below is **auto-rendered directly by `./diagrammer`** from real Diagrammer source — never screenshots, never out of sync.
 Click **Diagrammer Source** under any diagram to see the exact code that produced it.
@@ -140,7 +140,31 @@ svc4 > svc2
 
 <!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=640 -->
 
-## 9. Edge Tail, Head & Center Labels (UML / ER Cardinality)
+<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=layered width=640 -->
+
+## 9. Runtime Custom Shapes (`define`) & Custom Operators (`define operator`)
+
+<!-- @diagrammer id=dynamic_shapes src=tests/test_inputs/dynamic_shapes.txt vis=layered width=620 -->
+
+<!-- @diagrammer id=dynamic_operators src=tests/test_inputs/dynamic_operators.txt vis=layered width=620 -->
+
+## 10. UML Class Diagrams & Scoped Inter-Class Routing
+
+<!-- @diagrammer id=umlclass_scoped src=tests/test_inputs/umlclass_scoped.txt vis=layered width=640 -->
+
+## 11. Declarative Layout Hints (`layout { first, before, adjacent, east }`)
+
+<!-- @diagrammer id=layout_hints src=tests/test_inputs/layout_hints.txt vis=layered width=620 -->
+
+## 12. Sequence Control Flow (`if / else / while`)
+
+<!-- @diagrammer id=sequence_control_flow src=tests/test_inputs/sequence_control_flow.txt vis=native_sequence width=640 -->
+
+## 13. Enterprise Multi-Homed Network Bus
+
+<!-- @diagrammer id=network_multihome src=tests/test_inputs/network_multihome_enterprise.txt vis=grid width=640 -->
+
+## 14. Edge Tail, Head & Center Labels (UML / ER Cardinality)
 
 <!-- @diagrammer id=edge_tail_head vis=layered width=560 -->
 ```diagrammer

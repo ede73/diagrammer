@@ -2069,6 +2069,7 @@ impl AstBuilder {
         struct ConnectorData {
             event_type: String,
             color: Option<String>,
+            tail_label: Option<String>,
             label: Option<String>,
             lcompass: Option<String>,
             rcompass: Option<String>,
@@ -2180,7 +2181,11 @@ impl AstBuilder {
                                     .strip_prefix('"')
                                     .and_then(|x| x.strip_suffix('"'))
                                     .unwrap_or(s);
-                                conn.label = Some(unquoted.to_string());
+                                if !seen_event {
+                                    conn.tail_label = Some(unquoted.to_string());
+                                } else {
+                                    conn.label = Some(unquoted.to_string());
+                                }
                             }
                             _ => {}
                         }
@@ -2266,9 +2271,31 @@ impl AstBuilder {
                     } else {
                         rhs.edge_label.clone()
                     };
-                    let raw_edge_lbl = edge_label
-                        .or_else(|| conn.label.clone())
-                        .or_else(|| common_chain_label.clone());
+                    // When an explicit tail string precedes the operator (e.g.
+                    // `Order "1" *> "0..*" LineItem; contains` or `a "" > "end" b; center`),
+                    // the leading string is `tail_label`, the trailing string after the
+                    // operator is `head_label`, and `; ...` is the center `label`.
+                    // When no leading tail string is present (`a > "edge" b`), the trailing
+                    // string remains the center `label` for full backward compatibility.
+                    let raw_edge_lbl = if conn.tail_label.is_some() {
+                        if let Some(ref tl) = conn.tail_label {
+                            let dest = self.destructure_label(tl);
+                            if let Some(t) = dest.label.filter(|s| !s.is_empty()) {
+                                edge.tail_label = Some(t);
+                            }
+                        }
+                        if let Some(ref hl) = conn.label {
+                            let dest = self.destructure_label(hl);
+                            if let Some(h) = dest.label.filter(|s| !s.is_empty()) {
+                                edge.head_label = Some(h);
+                            }
+                        }
+                        edge_label.or_else(|| common_chain_label.clone())
+                    } else {
+                        edge_label
+                            .or_else(|| conn.label.clone())
+                            .or_else(|| common_chain_label.clone())
+                    };
                     if let Some(raw) = raw_edge_lbl {
                         let dest = self.destructure_label(&raw);
                         edge.label = dest.label;

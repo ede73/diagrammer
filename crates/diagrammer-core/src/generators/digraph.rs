@@ -84,6 +84,13 @@ impl Generator for DiGraph {
                 }
             }
 
+            if let Some(ref tl) = edge.tail_label {
+                attrs.push(format!("taillabel=\"{}\"", tl.trim().replace('"', "\\\"")));
+            }
+            if let Some(ref hl) = edge.head_label {
+                attrs.push(format!("headlabel=\"{}\"", hl.trim().replace('"', "\\\"")));
+            }
+
             if let Some(ref c) = edge.color {
                 attrs.push(format!("color=\"{}\"", c));
             }

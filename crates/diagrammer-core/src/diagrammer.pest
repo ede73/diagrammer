@@ -198,7 +198,7 @@ vertex_target = {
   | list_item
 }
 
-edge_connector = { COMPASS? ~ EVENT ~ COMPASS? ~ color_or_variable? ~ INLINE_STRING? }
+edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ color_or_variable? ~ INLINE_STRING? }
 
 event_chain = {
     vertex_target ~ (edge_connector ~ vertex_target)+ ~ LABEL?

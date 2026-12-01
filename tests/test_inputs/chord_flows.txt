@@ -1,0 +1,29 @@
+visualizer chord
+
+// Weighted Chord Diagram — driven by inline CSV flow matrix
+Alfa #0072bc
+Bravo #a800b8
+Charlie #eb7800
+Delta #12a146
+
+data {
+    csv {
+        from,to,volume
+        Alfa,Bravo,42
+        Alfa,Charlie,18
+        Alfa,Delta,14
+        Bravo,Alfa,25
+        Bravo,Charlie,36
+        Bravo,Delta,30
+        Charlie,Alfa,12
+        Charlie,Bravo,22
+        Charlie,Delta,24
+        Delta,Alfa,32
+        Delta,Bravo,16
+        Delta,Charlie,20
+    }
+    map from  "from"
+    map to    "to"
+    map value "volume"
+}
+

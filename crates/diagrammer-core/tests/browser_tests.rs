@@ -4165,6 +4165,68 @@ fn test_pure_rust_browser_chord_examples() {
     println!("Pure Rust browser test passed: ALL 2 Chord & Grouped Circular Bundling examples rendered cleanly in live Chrome!");
 }
 
+#[test]
+fn test_pure_rust_browser_flowchart_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/flowchart_loops.txt",
+                "test_inputs/flowchart_deploy.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 700));
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-flowchart-svg");
+                const diamonds = svg ? svg.querySelectorAll("g.df-diamond").length : 0;
+                const steps = svg ? svg.querySelectorAll("g.df-step").length : 0;
+                const edges = svg ? svg.querySelectorAll("path.df-edge").length : 0;
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, diamonds, steps, edges, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating flowchart examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("FLOWCHART EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let loops = val.get("test_inputs/flowchart_loops.txt").unwrap();
+    assert_eq!(loops.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(loops.get("diamonds").and_then(|v| v.as_u64()), Some(3));
+    assert!(loops.get("steps").and_then(|v| v.as_u64()).unwrap_or(0) >= 6);
+    assert!(loops.get("edges").and_then(|v| v.as_u64()).unwrap_or(0) >= 10);
+    assert_eq!(loops.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let deploy = val.get("test_inputs/flowchart_deploy.txt").unwrap();
+    assert_eq!(deploy.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(deploy.get("diamonds").and_then(|v| v.as_u64()), Some(2));
+    assert!(deploy.get("steps").and_then(|v| v.as_u64()).unwrap_or(0) >= 7);
+    assert_eq!(deploy.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    println!("Pure Rust browser test passed: ALL 2 ISO 5807 Flowchart examples rendered cleanly in live Chrome!");
+}
+
+
 
 
 

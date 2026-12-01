@@ -1,0 +1,17 @@
+visualizer flowchart
+
+// Structured Flowchart: pre-test `while`, post-test `do ... until`, and `if / else`
+while happy
+    clap[Clap Hands]
+end while
+
+do
+    clapmore[Clap More]
+until exhausted
+
+if energy remaining then
+    encore[Take a Bow] #059669
+else
+    rest[Rest & Hydrate] #334155
+end if
+

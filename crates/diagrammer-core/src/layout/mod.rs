@@ -1,5 +1,6 @@
 pub mod chord;
 pub mod constraints;
+pub mod flowchart;
 pub mod force;
 pub mod grid;
 pub mod layered;

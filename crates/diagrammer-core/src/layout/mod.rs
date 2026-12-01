@@ -2,6 +2,7 @@ pub mod constraints;
 pub mod force;
 pub mod grid;
 pub mod layered;
+pub mod matrix;
 pub mod pie;
 pub mod poly;
 pub mod sequence;

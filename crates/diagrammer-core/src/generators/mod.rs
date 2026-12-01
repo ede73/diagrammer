@@ -5,6 +5,7 @@ pub mod digraph;
 pub mod force;
 pub mod grid;
 pub mod layered;
+pub mod matrix;
 pub mod mermaid_class;
 pub mod mermaid_er;
 pub mod mermaid_flowchart;
@@ -124,6 +125,8 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         }
         "force" | "organic" | "physics" => Some(Box::new(force::ForceGenerator)),
         "grid" | "block" | "network_bus" => Some(Box::new(grid::GridGenerator)),
+        "matrix" => Some(Box::new(matrix::MatrixGenerator { mode: crate::layout::matrix::MatrixMode::Matrix })),
+        "heatmap" => Some(Box::new(matrix::MatrixGenerator { mode: crate::layout::matrix::MatrixMode::Heatmap })),
         // Legacy GoJS generators (unmaintained)
         "layerbands" => Some(Box::new(layerbands::LayerBands)),
         "parsetree" => Some(Box::new(parsetree::ParseTree)),

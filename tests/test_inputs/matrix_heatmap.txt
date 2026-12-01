@@ -1,0 +1,31 @@
+visualizer heatmap
+
+// Weekly Service P95 Latency (ms) Heatmap — driven by inline CSV data
+data {
+    csv {
+        Service,Day,Latency
+        Auth API,Mon,18
+        Auth API,Tue,24
+        Auth API,Wed,42
+        Auth API,Thu,31
+        Auth API,Fri,15
+        Checkout,Mon,55
+        Checkout,Tue,72
+        Checkout,Wed,96
+        Checkout,Thu,81
+        Checkout,Fri,64
+        Search,Mon,12
+        Search,Tue,19
+        Search,Wed,28
+        Search,Thu,35
+        Search,Fri,22
+        Billing,Mon,40
+        Billing,Tue,48
+        Billing,Wed,62
+        Billing,Thu,79
+        Billing,Fri,91
+    }
+    map from  "Service"
+    map to    "Day"
+    map value "Latency"
+}

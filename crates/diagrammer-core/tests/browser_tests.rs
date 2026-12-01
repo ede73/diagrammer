@@ -3974,6 +3974,73 @@ fn test_pure_rust_browser_pie_donut_and_multipie_examples() {
     println!("Pure Rust browser test passed: ALL 3 Pie / Donut / Multi-level Pie examples rendered cleanly in live Chrome!");
 }
 
+#[test]
+fn test_pure_rust_browser_matrix_and_heatmap_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/matrix_relationship.txt",
+                "test_inputs/matrix_raci.txt",
+                "test_inputs/matrix_heatmap.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 700));
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-matrix-svg");
+                const dotCells = svg ? svg.querySelectorAll("g.dm-dot-cell").length : 0;
+                const badgeCells = svg ? svg.querySelectorAll("g.dm-badge-cell").length : 0;
+                const heatCells = svg ? svg.querySelectorAll("g.dm-heat-cell").length : 0;
+                const hasLegend = svg ? !!svg.querySelector("g.dm-heatmap-legend") : false;
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, dotCells, badgeCells, heatCells, hasLegend, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating matrix examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("MATRIX EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let rel = val.get("test_inputs/matrix_relationship.txt").unwrap();
+    assert_eq!(rel.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(rel.get("dotCells").and_then(|v| v.as_u64()), Some(5));
+    assert_eq!(rel.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let raci = val.get("test_inputs/matrix_raci.txt").unwrap();
+    assert_eq!(raci.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(raci.get("badgeCells").and_then(|v| v.as_u64()), Some(16));
+    assert_eq!(raci.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let heat = val.get("test_inputs/matrix_heatmap.txt").unwrap();
+    assert_eq!(heat.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(heat.get("heatCells").and_then(|v| v.as_u64()), Some(20));
+    assert_eq!(heat.get("hasLegend").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(heat.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    println!("Pure Rust browser test passed: ALL 3 Matrix / RACI / Heatmap examples rendered cleanly in live Chrome!");
+}
+
+
 
 
 

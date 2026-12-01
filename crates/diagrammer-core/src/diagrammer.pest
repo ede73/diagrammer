@@ -85,8 +85,9 @@ LAYOUT_KW = @{ ^"layout" ~ !(ASCII_ALPHANUMERIC | "_") }
 DATA_KW = @{ ^"data" ~ !(ASCII_ALPHANUMERIC | "_") }
 INCLUDE_KW = @{ ^"include" ~ !(ASCII_ALPHANUMERIC | "_") }
 
-data_line = @{ (!("\n" | "}" ) ~ ANY)+ }
-data_block = { DATA_KW ~ "{" ~ data_line* ~ "}" }
+data_nested_braces = @{ "{" ~ (data_nested_braces | (!("{" | "}") ~ ANY))* ~ "}" }
+data_body = @{ (data_nested_braces | (!("{" | "}") ~ ANY))* }
+data_block = { DATA_KW ~ "{" ~ data_body ~ "}" }
 
 theme_key = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
 theme_value = @{ INLINE_STRING | COLOR | VARIABLE | (!(";" | "\n" | "}" | "\r" | "//") ~ ANY)+ }

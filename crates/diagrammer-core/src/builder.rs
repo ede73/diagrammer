@@ -1614,21 +1614,34 @@ impl AstBuilder {
     }
 
     fn process_data_block(&mut self, pair: Pair<Rule>) -> Result<(), String> {
-        let mut raw_lines: Vec<&str> = Vec::new();
+        let mut body_str = "";
         for p in pair.into_inner() {
-            if p.as_rule() == Rule::data_line {
-                raw_lines.push(p.as_str());
+            if p.as_rule() == Rule::data_body {
+                body_str = p.as_str();
             }
         }
-        let directives = crate::data::parse_data_lines(&raw_lines);
+        let (directives, inline_payload) = crate::data::parse_data_block_body(body_str);
         let load_target = directives.iter().find_map(|d| match d {
             crate::data::DataDirective::Load(t) => Some(t.as_str()),
             _ => None,
         });
-        let loaded_string = load_target.and_then(|t| self.load_external_data_source(t));
-        let loaded_pair = match (load_target, loaded_string.as_deref()) {
-            (Some(t), Some(c)) => Some((t, c)),
-            _ => None,
+        let loaded_string = if inline_payload.is_none() {
+            load_target.and_then(|t| self.load_external_data_source(t))
+        } else {
+            None
+        };
+        let loaded_pair = if let Some((fmt, ref payload)) = inline_payload {
+            let ext = match fmt {
+                crate::data::InlineFormat::Json => "inline.json",
+                crate::data::InlineFormat::Csv => "inline.csv",
+                crate::data::InlineFormat::Xml => "inline.xml",
+            };
+            Some((ext, payload.as_str()))
+        } else {
+            match (load_target, loaded_string.as_deref()) {
+                (Some(t), Some(c)) => Some((t, c)),
+                _ => None,
+            }
         };
         let mutations = crate::data::evaluate_data_directives(&directives, loaded_pair);
         for m in mutations {

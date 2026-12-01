@@ -53,7 +53,7 @@ function getMergedLogicalFiles(diagrammerCode, onFetched) {
         if (files[target] !== undefined) continue;
         if (remoteDataCache.has(target)) {
             files[target] = remoteDataCache.get(target);
-        } else if (typeof fetch === 'function' && !remoteDataPending.has(target) && (/^https?:\/\//i.test(target) || /\.(json|csv)$/i.test(target))) {
+        } else if (typeof fetch === 'function' && !remoteDataPending.has(target) && (/^https?:\/\//i.test(target) || /\.(json|csv|xml)$/i.test(target))) {
             remoteDataPending.add(target);
             fetch(target)
                 .then(r => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))

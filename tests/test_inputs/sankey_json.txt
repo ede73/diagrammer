@@ -1,0 +1,40 @@
+visualizer sankey
+
+enter[Customer
+enter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
+
+data {
+    json {
+        "flows": [
+            { "source": "enter", "target": "ad", "users": 700 },
+            { "source": "enter", "target": "search", "users": 200 },
+            { "source": "enter", "target": "linkclick", "users": 100 },
+            { "source": "ad", "target": "mobile", "users": 399 },
+            { "source": "search", "target": "mobile", "users": 50 },
+            { "source": "linkclick", "target": "mobile", "users": 75 },
+            { "source": "ad", "target": "desktop", "users": 301 },
+            { "source": "search", "target": "desktop", "users": 150 },
+            { "source": "linkclick", "target": "desktop", "users": 25 },
+            { "source": "desktop", "target": "browse", "users": 357 },
+            { "source": "desktop", "target": "exit", "users": 119 },
+            { "source": "mobile", "target": "browse", "users": 393 },
+            { "source": "mobile", "target": "exit", "users": 131 },
+            { "source": "browse", "target": "addcart", "users": 75 },
+            { "source": "browse", "target": "anotherproduct", "users": 525 },
+            { "source": "browse", "target": "exit", "users": 150 },
+            { "source": "addcart", "target": "clearcart", "users": 6 },
+            { "source": "addcart", "target": "timeout", "users": 15 },
+            { "source": "addcart", "target": "checkout", "users": 54 },
+            { "source": "checkout", "target": "exit", "users": 27 },
+            { "source": "checkout", "target": "purchase", "users": 27 }
+        ]
+    }
+    rows $.flows[*]
+    map from  $.source
+    map to    $.target
+    map value $.users
+}
+

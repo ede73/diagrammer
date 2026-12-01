@@ -536,7 +536,273 @@ fn resolve_inline_node_ident(raw: &str) -> (String, Option<String>) {
     }
 }
 
-/// Executes parsed `DataDirective`s against loaded external content (JSON or CSV)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InlineFormat {
+    Json,
+    Csv,
+    Xml,
+}
+
+/// Extracts an optional inline `json { ... }`, `csv { ... }`, or `xml { ... }`
+/// sub-block from a `data { ... }` body, and parses all remaining lines into directives.
+pub fn parse_data_block_body(body: &str) -> (Vec<DataDirective>, Option<(InlineFormat, String)>) {
+    let mut inline_payload: Option<(InlineFormat, String)> = None;
+    let mut remaining = String::new();
+    let bytes = body.as_bytes();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        // Skip leading whitespace on each segment to detect `json {`, `csv {`, `xml {`
+        let line_start = i;
+        while i < bytes.len() && (bytes[i] == b' ' || bytes[i] == b'\t') {
+            i += 1;
+        }
+        let kw_start = i;
+        while i < bytes.len() && bytes[i].is_ascii_alphabetic() {
+            i += 1;
+        }
+        let kw = &body[kw_start..i];
+        let fmt_opt = match kw.to_ascii_lowercase().as_str() {
+            "json" => Some(InlineFormat::Json),
+            "csv" => Some(InlineFormat::Csv),
+            "xml" => Some(InlineFormat::Xml),
+            _ => None,
+        };
+
+        if let Some(fmt) = fmt_opt {
+            let mut j = i;
+            while j < bytes.len() && (bytes[j] == b' ' || bytes[j] == b'\t' || bytes[j] == b'\r' || bytes[j] == b'\n') {
+                j += 1;
+            }
+            if j < bytes.len() && bytes[j] == b'{' {
+                // Find matching closing `}`
+                let content_start = j + 1;
+                let mut depth = 1usize;
+                let mut k = content_start;
+                let mut in_str = false;
+                let mut escaped = false;
+                while k < bytes.len() && depth > 0 {
+                    let b = bytes[k];
+                    if fmt == InlineFormat::Json {
+                        if in_str {
+                            if escaped {
+                                escaped = false;
+                            } else if b == b'\\' {
+                                escaped = true;
+                            } else if b == b'"' {
+                                in_str = false;
+                            }
+                            k += 1;
+                            continue;
+                        } else if b == b'"' {
+                            in_str = true;
+                            k += 1;
+                            continue;
+                        }
+                    }
+                    if b == b'{' {
+                        depth += 1;
+                    } else if b == b'}' {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    k += 1;
+                }
+                if depth == 0 {
+                    let inner = body[content_start..k].trim().to_string();
+                    // For `json { "a": 1 }`, keep the outer `{ ... }` unless it already starts with `{` or `[`
+                    let payload = if fmt == InlineFormat::Json
+                        && !inner.starts_with('{')
+                        && !inner.starts_with('[')
+                    {
+                        format!("{{{}}}", inner)
+                    } else {
+                        inner
+                    };
+                    inline_payload = Some((fmt, payload));
+                    i = k + 1;
+                    continue;
+                }
+            }
+        }
+
+        // Not an inline data sub-block: consume until end of line
+        let mut line_end = i;
+        while line_end < bytes.len() && bytes[line_end] != b'\n' {
+            line_end += 1;
+        }
+        remaining.push_str(&body[line_start..line_end]);
+        remaining.push('\n');
+        i = if line_end < bytes.len() { line_end + 1 } else { line_end };
+    }
+
+    let lines: Vec<&str> = remaining.lines().collect();
+    (parse_data_lines(&lines), inline_payload)
+}
+
+/// Minimal zero-dependency XML-to-JSON converter for declarative XPath projection.
+/// Attributes become `"@attr": "val"`; repeated sibling tags become JSON arrays.
+pub fn parse_xml_to_json(xml: &str) -> Option<Value> {
+    let mut s = xml.trim();
+    // Strip XML declaration `<?xml ...?>` and leading comments
+    loop {
+        s = s.trim_start();
+        if let Some(rest) = s.strip_prefix("<?") {
+            if let Some(end) = rest.find("?>") {
+                s = &rest[end + 2..];
+                continue;
+            }
+        }
+        if let Some(rest) = s.strip_prefix("<!--") {
+            if let Some(end) = rest.find("-->") {
+                s = &rest[end + 3..];
+                continue;
+            }
+        }
+        break;
+    }
+
+    let mut pos = 0usize;
+    let (tag, val) = parse_xml_element(s, &mut pos)?;
+    let mut root = serde_json::Map::new();
+    root.insert(tag, val);
+    Some(Value::Object(root))
+}
+
+fn skip_xml_ws_and_comments(s: &str, pos: &mut usize) {
+    let bytes = s.as_bytes();
+    loop {
+        while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+            *pos += 1;
+        }
+        if s[*pos..].starts_with("<!--") {
+            if let Some(end) = s[*pos + 4..].find("-->") {
+                *pos += 4 + end + 3;
+                continue;
+            }
+        }
+        break;
+    }
+}
+
+fn parse_xml_element(s: &str, pos: &mut usize) -> Option<(String, Value)> {
+    skip_xml_ws_and_comments(s, pos);
+    if !s[*pos..].starts_with('<') || s[*pos..].starts_with("</") {
+        return None;
+    }
+    *pos += 1; // skip `<`
+    let name_start = *pos;
+    let bytes = s.as_bytes();
+    while *pos < bytes.len()
+        && !bytes[*pos].is_ascii_whitespace()
+        && bytes[*pos] != b'>'
+        && bytes[*pos] != b'/'
+    {
+        *pos += 1;
+    }
+    let tag_name = s[name_start..*pos].to_string();
+    if tag_name.is_empty() {
+        return None;
+    }
+
+    let mut map = serde_json::Map::new();
+    // Parse attributes
+    loop {
+        while *pos < bytes.len() && bytes[*pos].is_ascii_whitespace() {
+            *pos += 1;
+        }
+        if *pos >= bytes.len() || bytes[*pos] == b'>' || bytes[*pos] == b'/' {
+            break;
+        }
+        let attr_start = *pos;
+        while *pos < bytes.len()
+            && !bytes[*pos].is_ascii_whitespace()
+            && bytes[*pos] != b'='
+            && bytes[*pos] != b'>'
+            && bytes[*pos] != b'/'
+        {
+            *pos += 1;
+        }
+        let attr_name = s[attr_start..*pos].to_string();
+        while *pos < bytes.len() && (bytes[*pos].is_ascii_whitespace() || bytes[*pos] == b'=') {
+            *pos += 1;
+        }
+        if *pos < bytes.len() && (bytes[*pos] == b'"' || bytes[*pos] == b'\'') {
+            let quote = bytes[*pos];
+            *pos += 1;
+            let val_start = *pos;
+            while *pos < bytes.len() && bytes[*pos] != quote {
+                *pos += 1;
+            }
+            let attr_val = s[val_start..*pos].to_string();
+            if *pos < bytes.len() {
+                *pos += 1;
+            }
+            map.insert(format!("@{}", attr_name), Value::String(attr_val));
+        }
+    }
+
+    // Self-closing `<tag ... />`
+    if s[*pos..].starts_with("/>") {
+        *pos += 2;
+        return Some((tag_name, Value::Object(map)));
+    }
+    if *pos < bytes.len() && bytes[*pos] == b'>' {
+        *pos += 1;
+    }
+
+    // Parse children or text until `</tag>`
+    let mut text_buf = String::new();
+    let mut has_children = false;
+    loop {
+        skip_xml_ws_and_comments(s, pos);
+        if *pos >= bytes.len() {
+            break;
+        }
+        if s[*pos..].starts_with("</") {
+            if let Some(gt) = s[*pos..].find('>') {
+                *pos += gt + 1;
+            }
+            break;
+        }
+        if s[*pos..].starts_with('<') {
+            if let Some((child_tag, child_val)) = parse_xml_element(s, pos) {
+                has_children = true;
+                match map.get_mut(&child_tag) {
+                    Some(Value::Array(arr)) => arr.push(child_val),
+                    Some(existing) => {
+                        let prev = existing.take();
+                        *existing = Value::Array(vec![prev, child_val]);
+                    }
+                    None => {
+                        map.insert(child_tag, child_val);
+                    }
+                }
+            } else {
+                break;
+            }
+        } else {
+            let t_start = *pos;
+            while *pos < bytes.len() && bytes[*pos] != b'<' {
+                *pos += 1;
+            }
+            text_buf.push_str(&s[t_start..*pos]);
+        }
+    }
+
+    let trimmed_text = text_buf.trim();
+    if !has_children && map.is_empty() {
+        return Some((tag_name, Value::String(trimmed_text.to_string())));
+    }
+    if !trimmed_text.is_empty() {
+        map.insert("#text".to_string(), Value::String(trimmed_text.to_string()));
+    }
+    Some((tag_name, Value::Object(map)))
+}
+
+/// Executes parsed `DataDirective`s against loaded external or inline content (JSON, CSV, or XML)
 /// and returns concrete `DataMutation`s to apply onto `GraphCanvas`.
 pub fn evaluate_data_directives(
     directives: &[DataDirective],
@@ -592,11 +858,16 @@ pub fn evaluate_data_directives(
     };
 
     let trimmed = raw_text.trim_start();
-    let is_json = src_name.to_ascii_lowercase().ends_with(".json")
-        || trimmed.starts_with('{')
-        || trimmed.starts_with('[');
+    let lower_src = src_name.to_ascii_lowercase();
+    let is_xml = lower_src.ends_with(".xml") || trimmed.starts_with('<');
+    let is_json = !is_xml
+        && (lower_src.ends_with(".json") || trimmed.starts_with('{') || trimmed.starts_with('['));
 
-    if is_json {
+    if is_xml {
+        if let Some(xml_val) = parse_xml_to_json(raw_text) {
+            apply_json_data(&xml_val, rows_path, &maps, &mut mutations);
+        }
+    } else if is_json {
         if let Ok(json_val) = serde_json::from_str::<Value>(raw_text) {
             apply_json_data(&json_val, rows_path, &maps, &mut mutations);
         }
@@ -1098,5 +1369,37 @@ mod tests {
         assert_eq!(j_verts.iter().find(|v| v.get_name() == "a").unwrap().get_weight(), Some(11.0));
         assert_eq!(j_verts.iter().find(|v| v.get_name() == "b").unwrap().get_weight(), Some(22.0));
         assert_eq!(j_verts.iter().find(|v| v.get_name() == "c").unwrap().get_weight(), Some(33.0));
+    }
+
+    #[test]
+    fn test_sankey_inline_weights_csv_json_and_xml_examples() {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/test_inputs");
+        for fname in ["sankey_weights.txt", "sankey_csv.txt", "sankey_json.txt", "sankey_xml.txt"] {
+            let src = std::fs::read_to_string(base.join(fname))
+                .unwrap_or_else(|e| panic!("Missing fixture {}: {}", fname, e));
+            let cst = CstDocument::parse(&src)
+                .unwrap_or_else(|e| panic!("CST parse failed for {}: {}", fname, e));
+            assert_eq!(cst.to_diagrammer(), src, "CST verbatim roundtrip failed for {}", fname);
+
+            let canvas = cst.desugar_to_canvas()
+                .unwrap_or_else(|e| panic!("Desugar failed for {}: {}", fname, e));
+            let sankey_str = crate::generators::make_generator("sankey")
+                .unwrap()
+                .generate(&canvas);
+            let doc: serde_json::Value = serde_json::from_str(&sankey_str)
+                .unwrap_or_else(|e| panic!("Invalid Sankey JSON for {}: {}", fname, e));
+            let links = doc.get("links").and_then(|v| v.as_array()).expect("links array missing");
+            assert_eq!(links.len(), 21, "{} should produce all 21 Sankey links, got {}", fname, links.len());
+            assert!(
+                links.iter().any(|l| l.get("value").and_then(|v| v.as_f64()) == Some(700.0)),
+                "{} must include 700 enter->ad link",
+                fname
+            );
+            assert!(
+                links.iter().any(|l| l.get("value").and_then(|v| v.as_f64()) == Some(399.0)),
+                "{} must include 399 ad->mobile link",
+                fname
+            );
+        }
     }
 }

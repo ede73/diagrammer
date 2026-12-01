@@ -1551,13 +1551,15 @@ fn test_pure_rust_browser_state_conditionals_graphviz_rendering() {
                 await new Promise(r => setTimeout(r, 200));
             }}
             const svg = document.querySelector("#diagrammer-graph svg");
-            const clusters = svg ? svg.querySelectorAll("g.cluster").length : 0;
-            const nodes = svg ? svg.querySelectorAll("g.node").length : 0;
-            const edges = svg ? svg.querySelectorAll("g.edge").length : 0;
+            const isFlowchart = svg ? svg.classList.contains("diagrammer-flowchart-svg") : false;
+            const diamonds = svg ? svg.querySelectorAll(".df-diamond").length : 0;
+            const steps = svg ? svg.querySelectorAll(".df-step").length : 0;
+            const edges = svg ? svg.querySelectorAll(".df-edge").length : 0;
             return JSON.stringify({{
                 hasSvg: svg !== null,
-                nodeCount: nodes,
-                clusterCount: clusters,
+                isFlowchart,
+                diamondCount: diamonds,
+                stepCount: steps,
                 edgeCount: edges,
             }});
         }})()
@@ -1569,9 +1571,12 @@ fn test_pure_rust_browser_state_conditionals_graphviz_rendering() {
     let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
     let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
 
-    assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "Graphviz SVG must render in DOM");
-    let clusters = val.get("clusterCount").and_then(|v| v.as_u64()).unwrap_or(0);
-    assert!(clusters >= 4, "Must have at least 4 conditional branch clusters, got {}", clusters);
+    assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "Flowchart SVG must render in DOM");
+    assert_eq!(val.get("isFlowchart").and_then(|v| v.as_bool()), Some(true), "Must render with native Flowchart engine");
+    let diamonds = val.get("diamondCount").and_then(|v| v.as_u64()).unwrap_or(0);
+    assert_eq!(diamonds, 3, "Must have 3 decision diamonds (if + 2 elseif), got {}", diamonds);
+    let steps = val.get("stepCount").and_then(|v| v.as_u64()).unwrap_or(0);
+    assert!(steps >= 14, "Must have all branch steps (Start, q, w, a1..b4, outside, end, End), got {}", steps);
     let edges = val.get("edgeCount").and_then(|v| v.as_u64()).unwrap_or(0);
     assert!(edges >= 15, "Must have all connected conditional edges, got {}", edges);
 
@@ -1585,7 +1590,7 @@ fn test_pure_rust_browser_state_conditionals_graphviz_rendering() {
     let proof_path = get_proof_path("state_conditionals_browser_verified.png");
     let _ = std::fs::write(&proof_path, &screenshot_bytes);
 
-    println!("Pure Rust browser test passed: state_conditionals Graphviz DOT rendered fully connected conditional flowchart with clusters and edges.");
+    println!("Pure Rust browser test passed: state_conditionals rendered natively as ISO 5807 Flowchart ({} diamonds, {} steps, {} edges).", diamonds, steps, edges);
 }
 
 #[test]

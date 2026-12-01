@@ -1,4 +1,4 @@
-visualizer dot
+visualizer flowchart
 
 q;tamakin
 w;on

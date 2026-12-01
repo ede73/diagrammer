@@ -192,8 +192,15 @@ fn build_flow_block(
                     ));
                     i += 1;
                     while i < objects.len() {
-                        if let GraphObject::Group(next_g) = &objects[i] {
-                            if next_g.pseudo_type == "GraphConditional" {
+                        match &objects[i] {
+                            GraphObject::Edge { .. } | GraphObject::Reference(_) => {
+                                // Edges inside branches are pushed to canvas.objects during group construction
+                                i += 1;
+                                continue;
+                            }
+                            GraphObject::Group(next_g)
+                                if next_g.pseudo_type == "GraphConditional" =>
+                            {
                                 match next_g.conditional.as_deref().unwrap_or("") {
                                     "elseif" => {
                                         branches.push((
@@ -220,8 +227,8 @@ fn build_flow_block(
                                     _ => break,
                                 }
                             }
+                            _ => break,
                         }
-                        break;
                     }
                     // Fold branches right-to-left into nested IfElse nodes
                     let mut folded = FlowBlock::Empty;

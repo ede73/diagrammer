@@ -130,10 +130,6 @@
       <rect x="40.0" y="120.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
       <text x="106.4" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">API Gateway</text>
     </g>
-    <g class="dl-node" id="node-auth" filter="url(#dl-shadow)">
-      <rect x="237.8" y="120.0" width="141.6" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
-      <text x="308.6" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth Service</text>
-    </g>
     <g class="dl-node" id="node-monitor" filter="url(#dl-shadow)">
       <rect x="237.8" y="40.0" width="168.0" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
       <text x="321.8" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Metrics Monitor</text>
@@ -142,17 +138,21 @@
       <rect x="237.8" y="200.0" width="141.6" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
       <text x="308.6" y="220.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Audit Logger</text>
     </g>
-    <g class="dl-node" id="node-api" filter="url(#dl-shadow)">
-      <rect x="470.8" y="40.0" width="106.4" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
-      <text x="524.0" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Core API</text>
+    <g class="dl-node" id="node-auth" filter="url(#dl-shadow)">
+      <rect x="237.8" y="120.0" width="141.6" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="308.6" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth Service</text>
+    </g>
+    <g class="dl-node" id="node-queue" filter="url(#dl-shadow)">
+      <rect x="470.8" y="200.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="537.2" y="220.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Event Queue</text>
     </g>
     <g class="dl-node" id="node-cache" filter="url(#dl-shadow)">
       <rect x="470.8" y="120.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
       <text x="537.2" y="140.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Redis Cache</text>
     </g>
-    <g class="dl-node" id="node-queue" filter="url(#dl-shadow)">
-      <rect x="470.8" y="200.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
-      <text x="537.2" y="220.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Event Queue</text>
+    <g class="dl-node" id="node-api" filter="url(#dl-shadow)">
+      <rect x="470.8" y="40.0" width="106.4" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="524.0" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Core API</text>
     </g>
     <g class="dl-node" id="node-billing" filter="url(#dl-shadow)">
       <rect x="668.6" y="120.0" width="159.2" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
@@ -168,24 +168,24 @@
   <g class="diagrammer-debug-bounding-boxes dl-debug-bounding-boxes" style="display: none; pointer-events: none;">
     <rect x="454.8" y="12.0" width="389.0" height="244.0" fill="none" stroke="#ec4899" stroke-width="2.0" stroke-dasharray="6,4" />
 <text x="460.8" y="26.0" font-size="10" font-weight="700" font-family="monospace" fill="#ec4899">group: Services [454.8, 12.0, 389.0, 244.0]</text>
-    <rect x="40.0" y="120.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="44.0" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: gateway [40.0, 120.0, 132.8, 40.0]</text>
-    <rect x="237.8" y="120.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="241.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [237.8, 120.0, 141.6, 40.0]</text>
-    <rect x="470.8" y="40.0" width="106.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="474.8" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: api [470.8, 40.0, 106.4, 40.0]</text>
-    <rect x="668.6" y="120.0" width="159.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="672.6" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: billing [668.6, 120.0, 159.2, 40.0]</text>
-    <rect x="470.8" y="120.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="474.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: cache [470.8, 120.0, 132.8, 40.0]</text>
     <rect x="237.8" y="40.0" width="168.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="241.8" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: monitor [237.8, 40.0, 168.0, 40.0]</text>
-    <rect x="892.8" y="120.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="896.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: archive [892.8, 120.0, 141.6, 40.0]</text>
     <rect x="470.8" y="200.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="474.8" y="196.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: queue [470.8, 200.0, 132.8, 40.0]</text>
     <rect x="237.8" y="200.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="241.8" y="196.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: logger [237.8, 200.0, 141.6, 40.0]</text>
+    <rect x="470.8" y="120.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="474.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: cache [470.8, 120.0, 132.8, 40.0]</text>
+    <rect x="470.8" y="40.0" width="106.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="474.8" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: api [470.8, 40.0, 106.4, 40.0]</text>
+    <rect x="237.8" y="120.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="241.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [237.8, 120.0, 141.6, 40.0]</text>
+    <rect x="892.8" y="120.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="896.8" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: archive [892.8, 120.0, 141.6, 40.0]</text>
+    <rect x="40.0" y="120.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: gateway [40.0, 120.0, 132.8, 40.0]</text>
+    <rect x="668.6" y="120.0" width="159.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="672.6" y="116.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: billing [668.6, 120.0, 159.2, 40.0]</text>
   </g>
 
 </svg>

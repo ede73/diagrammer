@@ -50,40 +50,40 @@
 
   <!-- States -->
   <g class="ds-nodes">
-    <g class="dl-node" id="node-idle" filter="url(#ds-shadow)">
-      <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="#334155" stroke="#38bdf8" stroke-width="1.5" />
-      <text x="437.0" y="185.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Idle</text>
+    <g class="dl-node" id="node-auth" filter="url(#ds-shadow)">
+      <rect x="292.5" y="262.0" width="155.0" height="44.0" fill="#2563eb" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="370.0" y="284.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Authenticating</text>
     </g>
     <g class="dl-node" id="node-locked" filter="url(#ds-shadow)">
       <rect x="315.0" y="361.0" width="110.0" height="44.0" fill="#d97706" stroke="#38bdf8" stroke-width="1.5" />
       <text x="370.0" y="383.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Locked</text>
     </g>
-    <g class="dl-node" id="node-active" filter="url(#ds-shadow)">
-      <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="#059669" stroke="#38bdf8" stroke-width="1.5" />
-      <text x="370.0" y="70.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;"><tspan x="370.0" y="70.0">Active</tspan><tspan x="370.0" dy="18.0">Session</tspan></text>
-    </g>
     <g class="dl-node" id="node-closed" filter="url(#ds-shadow)">
       <rect x="248.0" y="163.0" width="110.0" height="44.0" fill="#dc2626" stroke="#10b981" stroke-width="1.5" />
       <text x="303.0" y="185.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Closed</text>
     </g>
-    <g class="dl-node" id="node-auth" filter="url(#ds-shadow)">
-      <rect x="292.5" y="262.0" width="155.0" height="44.0" fill="#2563eb" stroke="#38bdf8" stroke-width="1.5" />
-      <text x="370.0" y="284.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Authenticating</text>
+    <g class="dl-node" id="node-active" filter="url(#ds-shadow)">
+      <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="#059669" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="370.0" y="70.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;"><tspan x="370.0" y="70.0">Active</tspan><tspan x="370.0" dy="18.0">Session</tspan></text>
+    </g>
+    <g class="dl-node" id="node-idle" filter="url(#ds-shadow)">
+      <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="#334155" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="437.0" y="185.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Idle</text>
     </g>
   </g>
 
   <!-- Debug Bounding Boxes Overlay -->
   <g class="diagrammer-debug-bounding-boxes ds-debug-bounding-boxes" style="display: none; pointer-events: none;">
-    <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="386.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: idle [382.0, 163.0, 110.0, 44.0]</text>
-    <rect x="315.0" y="361.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="319.0" y="357.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: locked [315.0, 361.0, 110.0, 44.0]</text>
-    <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="319.0" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: active [315.0, 50.0, 110.0, 58.0]</text>
-    <rect x="248.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="252.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: closed [248.0, 163.0, 110.0, 44.0]</text>
     <rect x="292.5" y="262.0" width="155.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="296.5" y="258.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [292.5, 262.0, 155.0, 44.0]</text>
+    <rect x="315.0" y="361.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="319.0" y="357.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: locked [315.0, 361.0, 110.0, 44.0]</text>
+    <rect x="248.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="252.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: closed [248.0, 163.0, 110.0, 44.0]</text>
+    <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="319.0" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: active [315.0, 50.0, 110.0, 58.0]</text>
+    <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="386.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: idle [382.0, 163.0, 110.0, 44.0]</text>
   </g>
 
 </svg>

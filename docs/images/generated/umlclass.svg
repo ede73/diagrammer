@@ -238,20 +238,16 @@
 <text x="635.0" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: attend</text>
     <rect x="633.0" y="117.0" width="48.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
 <text x="635.0" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: sleep</text>
-    <rect x="341.0" y="424.0" width="163.0" height="110.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="345.0" y="420.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Person [341.0, 424.0, 163.0, 110.0]</text>
-    <rect x="349.0" y="457.0" width="119.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="351.0" y="465.0" font-size="8" font-family="monospace" fill="#10b981">port: name</text>
-    <rect x="349.0" y="479.0" width="111.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="351.0" y="487.0" font-size="8" font-family="monospace" fill="#10b981">port: birth</text>
-    <rect x="349.0" y="501.0" width="74.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="351.0" y="509.0" font-size="8" font-family="monospace" fill="#10b981">port: getCurrentAge</text>
-    <rect x="311.2" y="276.0" width="222.5" height="88.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="315.2" y="272.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Professor [311.2, 276.0, 222.5, 88.0]</text>
-    <rect x="319.2" y="309.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="321.2" y="317.0" font-size="8" font-family="monospace" fill="#10b981">port: classes1</text>
-    <rect x="319.2" y="331.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="321.2" y="339.0" font-size="8" font-family="monospace" fill="#10b981">port: teach</text>
+    <rect x="40.0" y="40.0" width="222.5" height="132.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: BankAccount [40.0, 40.0, 222.5, 132.0]</text>
+    <rect x="48.0" y="73.0" width="126.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="81.0" font-size="8" font-family="monospace" fill="#10b981">port: owner</text>
+    <rect x="48.0" y="95.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: balance</text>
+    <rect x="48.0" y="117.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: deposit</text>
+    <rect x="48.0" y="139.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="50.0" y="147.0" font-size="8" font-family="monospace" fill="#10b981">port: withdraw</text>
     <rect x="298.5" y="40.0" width="290.5" height="176.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
 <text x="302.5" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Course [298.5, 40.0, 290.5, 176.0]</text>
     <rect x="306.5" y="73.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
@@ -266,16 +262,20 @@
 <text x="308.5" y="169.0" font-size="8" font-family="monospace" fill="#10b981">port: prerequisites</text>
     <rect x="306.5" y="183.0" width="201.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
 <text x="308.5" y="191.0" font-size="8" font-family="monospace" fill="#10b981">port: students</text>
-    <rect x="40.0" y="40.0" width="222.5" height="132.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
-<text x="44.0" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: BankAccount [40.0, 40.0, 222.5, 132.0]</text>
-    <rect x="48.0" y="73.0" width="126.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="50.0" y="81.0" font-size="8" font-family="monospace" fill="#10b981">port: owner</text>
-    <rect x="48.0" y="95.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="50.0" y="103.0" font-size="8" font-family="monospace" fill="#10b981">port: balance</text>
-    <rect x="48.0" y="117.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="50.0" y="125.0" font-size="8" font-family="monospace" fill="#10b981">port: deposit</text>
-    <rect x="48.0" y="139.0" width="156.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
-<text x="50.0" y="147.0" font-size="8" font-family="monospace" fill="#10b981">port: withdraw</text>
+    <rect x="311.2" y="276.0" width="222.5" height="88.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="315.2" y="272.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Professor [311.2, 276.0, 222.5, 88.0]</text>
+    <rect x="319.2" y="309.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="321.2" y="317.0" font-size="8" font-family="monospace" fill="#10b981">port: classes1</text>
+    <rect x="319.2" y="331.0" width="171.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="321.2" y="339.0" font-size="8" font-family="monospace" fill="#10b981">port: teach</text>
+    <rect x="341.0" y="424.0" width="163.0" height="110.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="345.0" y="420.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Person [341.0, 424.0, 163.0, 110.0]</text>
+    <rect x="349.0" y="457.0" width="119.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="465.0" font-size="8" font-family="monospace" fill="#10b981">port: name</text>
+    <rect x="349.0" y="479.0" width="111.5" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="487.0" font-size="8" font-family="monospace" fill="#10b981">port: birth</text>
+    <rect x="349.0" y="501.0" width="74.0" height="20.0" fill="none" stroke="#10b981" stroke-width="1.0" stroke-dasharray="2,2" />
+<text x="351.0" y="509.0" font-size="8" font-family="monospace" fill="#10b981">port: getCurrentAge</text>
   </g>
 
 </svg>

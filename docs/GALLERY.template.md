@@ -150,11 +150,11 @@ visualizer swimlane
 
 <!-- @diagrammer id=tree_dendrogram src=tests/test_inputs/tree_dendrogram.txt vis=tree width=640 -->
 
-## 9. Network Bus & Multi-Homed Enterprise Topology
+## 9. Network Bus Topology
+
+*Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer)
 
 <!-- @diagrammer id=network_bus src=tests/test_inputs/nwdiag2.txt vis=grid width=640 -->
-
-<!-- @diagrammer id=network_multihome src=tests/test_inputs/network_multihome_enterprise.txt vis=grid width=640 -->
 
 ## 10. Force-Directed Physics Network
 

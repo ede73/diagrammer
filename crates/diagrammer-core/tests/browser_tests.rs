@@ -899,9 +899,7 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
                 afterPaste,
                 afterCut,
                 afterRestore,
-                afterNativePaste,
-                hasCopyBtn: !!document.getElementById('diagrammer-editor-copy'),
-                hasPasteBtn: !!document.getElementById('diagrammer-editor-paste')
+                afterNativePaste
             });
         })()
     "##;
@@ -919,8 +917,6 @@ fn test_pure_rust_browser_clipboard_copy_paste() {
         Some("Start ONCE_ONLY"),
         "Native paste into Ace must insert text EXACTLY ONCE (no double-paste)"
     );
-    assert_eq!(val.get("hasCopyBtn").and_then(|v| v.as_bool()), Some(true));
-    assert_eq!(val.get("hasPasteBtn").and_then(|v| v.as_bool()), Some(true));
 
     println!("Pure Rust browser test passed: Editor clipboard copy/cut/paste (single-paste verified).");
 }

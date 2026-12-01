@@ -5,10 +5,10 @@
 > **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visual Gallery (33 Live SVGs)](docs/GALLERY.md)** · **[Layout Engines](docs/LAYOUT_ENGINES.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
 
 <p align="center">
-  <img src="docs/images/generated/poly_diagram.svg" alt="Polymorphic Multi-Engine Composition" width="240" />
-  <img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" width="230" />
-  <img src="docs/images/generated/venn_4set.svg" alt="4-Set Venn Diagram" width="250" />
-  <img src="docs/images/generated/chord_ecosystem.svg" alt="Grouped Circular Ecosystem" width="250" />
+  <img src="docs/images/generated/poly_diagram.svg" alt="Polymorphic Multi-Engine Composition" height="260" />
+  <img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" height="260" />
+  <img src="docs/images/generated/venn_4set.svg" alt="4-Set Venn Diagram" height="230" />
+  <img src="docs/images/generated/chord_ecosystem.svg" alt="Grouped Circular Ecosystem" height="230" />
 </p>
 
 ## Why Diagrammer Exists

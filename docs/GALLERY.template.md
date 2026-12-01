@@ -7,31 +7,21 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 
 ---
 
-## 1. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
-
-Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
-*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
-
-<!-- @row -->
-<!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=380 -->
-<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=440 -->
-<!-- @end-row -->
-
-## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
+## 1. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
 *Language Reference*: [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Bracketed Node Labels](LANGUAGE_REFERENCE.md#bracketed-node-label-single-line--multi-line-node_bracket_label)
 
 <!-- @diagrammer id=flowchart_deploy src=tests/test_inputs/flowchart_deploy.txt vis=flowchart width=480 -->
 
-## 3. Native Sequence Diagram (Full Feature Showcase)
+## 2. Native Sequence Diagram (Full Feature Showcase)
 
 Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators.
 *Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Event Chains](LANGUAGE_REFERENCE.md#event-chain-event_chain) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
 <!-- @diagrammer id=sequence_showcase src=tests/test_inputs/sequence_showcase.txt vis=native_sequence width=660 -->
 
-## 4. Layered DAG, Architecture & Declarative Layout Hints
+## 3. Layered DAG, Architecture & Declarative Layout Hints
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Fan-ins & Fan-outs](LANGUAGE_REFERENCE.md#parenthesized-fan-out--subgraph-inner_graph) · [Built-in Shapes](LANGUAGE_REFERENCE.md#built-in-node-shapes-shapes) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
@@ -93,7 +83,7 @@ gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
 ```
 <!-- @end -->
 
-## 5. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
+## 4. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
 
 Standard UML class boxes on the left; prefixing a group with `!` (`{!Person; Person ...}`) on the right creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
 
@@ -102,7 +92,7 @@ Standard UML class boxes on the left; prefixing a group with `!` (`{!Person; Per
 <!-- @diagrammer id=umlclass_scoped src=tests/test_inputs/umlclass_scoped.txt vis=layered width=440 -->
 <!-- @end-row -->
 
-## 6. State Machine
+## 5. State Machine
 
 <!-- @diagrammer id=state_machine vis=state width=620 -->
 ```diagrammer
@@ -128,7 +118,7 @@ active > "logout()" closed
 ```
 <!-- @end -->
 
-## 7. Swimlane Process
+## 6. Swimlane Process
 
 <!-- @diagrammer id=swimlane_process vis=swimlane width=640 -->
 ```diagrammer
@@ -146,11 +136,11 @@ visualizer swimlane
 ```
 <!-- @end -->
 
-## 8. Tree / Dendrogram
+## 7. Tree / Dendrogram
 
 <!-- @diagrammer id=tree_dendrogram src=tests/test_inputs/tree_dendrogram.txt vis=tree width=640 -->
 
-## 9. Network Bus & Multi-Homed Enterprise Topology
+## 8. Network Bus & Multi-Homed Enterprise Topology
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer)
 
@@ -159,7 +149,7 @@ visualizer swimlane
 <!-- @diagrammer id=network_multihome src=tests/test_inputs/network_multihome_enterprise.txt vis=grid width=440 -->
 <!-- @end-row -->
 
-## 10. Force-Directed Physics Network
+## 9. Force-Directed Physics Network
 
 <!-- @diagrammer id=force_mesh vis=force width=580 -->
 ```diagrammer
@@ -177,7 +167,7 @@ svc4 > svc2
 ```
 <!-- @end -->
 
-## 11. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
+## 10. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
 
 Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image) (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
 *Language Reference*: [Custom Shape Definition (`define`)](LANGUAGE_REFERENCE.md#custom-shape-definition-define_block) · [Custom Operator Definition (`define operator`)](LANGUAGE_REFERENCE.md#custom-operator-definition-define_operator_block) · [Images vs. Inline SVG](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image)
@@ -187,14 +177,14 @@ Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-i
 <!-- @diagrammer id=dynamic_operators src=tests/test_inputs/dynamic_operators.txt vis=layered width=430 -->
 <!-- @end-row -->
 
-## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
+## 11. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
 
 All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel.
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <!-- @diagrammer-sankey id=sankey_flow srcs="tests/test_inputs/sankey_weights.txt:1. Inline Numeric Weights,tests/test_inputs/sankey_csv.txt:2. Inline CSV Data Block,tests/test_inputs/sankey_json.txt:3. Inline JSON + JSONPath,tests/test_inputs/sankey_xml.txt:4. Inline XML + XPath" width=820 -->
 
-## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
+## 12. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
 
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
@@ -203,7 +193,7 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 <!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=420 -->
 <!-- @end-row -->
 
-## 14. Relationship Matrix, RACI & Data-Driven Heatmap
+## 13. Relationship Matrix, RACI & Data-Driven Heatmap
 
 *Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
@@ -213,7 +203,7 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 <!-- @diagrammer id=matrix_heatmap src=tests/test_inputs/matrix_heatmap.txt vis=heatmap width=340 -->
 <!-- @end-row -->
 
-## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
+## 14. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Numeric Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
 
@@ -222,11 +212,21 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 <!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=400 -->
 <!-- @end-row -->
 
-## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
+## 15. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 *Language Reference*: [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block) · [Groups](LANGUAGE_REFERENCE.md#groups--scoping)
 
 <!-- @row -->
 <!-- @diagrammer id=chord_flows src=tests/test_inputs/chord_flows.txt vis=chord width=420 -->
 <!-- @diagrammer id=chord_ecosystem src=tests/test_inputs/chord_ecosystem.txt vis=chord width=440 -->
+<!-- @end-row -->
+
+## 16. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
+
+Diagrammer's grand finale: run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram (and a State Machine embeds Sequence + Layered pipelines on the right) and links directly between them.
+*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
+
+<!-- @row -->
+<!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=380 -->
+<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=440 -->
 <!-- @end-row -->

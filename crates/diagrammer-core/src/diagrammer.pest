@@ -51,12 +51,12 @@ LABEL = @{ ";" ~ (!"\n" ~ ANY)* }
 /// @section Lexical Tokens
 /// @title Local Icon Image (PNG) vs. Inline SVG
 /// @example server/server.png
-/// Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output. *Gallery*: [Inline SVG vs. Local Images](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
+/// Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output. *Gallery*: [Inline SVG vs. Local Images](GALLERY.md#10-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 IMAGE = @{ "/" ~ ASCII_ALPHANUMERIC+ ~ ".png" }
 /// @section Weights & Data
 /// @title Numeric & Percentage Weight
 /// @example a 10 > (c 100, d 50%)
-/// Numeric quantity or percentage (`10`, `14.9%`, `@75%`) powering Sankey, Pie/Donut, Multi-level Pie (with auto-remainder), Proportional Venn, Heatmap, and Chord visualizers. *Gallery*: [Sankey](GALLERY.md#12-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Pie & Sunburst](GALLERY.md#13-donut--multi-level-pie--sunburst-auto-remainder) · [Venn](GALLERY.md#15-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax).
+/// Numeric quantity or percentage (`10`, `14.9%`, `@75%`) powering Sankey, Pie/Donut, Multi-level Pie (with auto-remainder), Proportional Venn, Heatmap, and Chord visualizers. *Gallery*: [Sankey](GALLERY.md#11-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Pie & Sunburst](GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder) · [Venn](GALLERY.md#14-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax).
 WEIGHT = @{ "@"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? ~ "%"? }
 NUMBER = @{ ASCII_DIGIT+ }
 
@@ -112,7 +112,7 @@ VISUALIZER_KW = @{ ^"visualizer" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Directives
 /// @title Visualizer Directive & Polymorphic Multi-Engine Composition
 /// @example visualizer layered\n{Auth; Handshake\n    visualizer native_sequence\n    Client > "SYN" Server\n}
-/// Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming). *Gallery*: [Polymorphic Multi-Engine Composition](GALLERY.md#1-polymorphic-multi-engine-composition-multiple-visualizers-in-one-render) · [ISO 5807 Flowchart](GALLERY.md#2-iso-5807-flowchart-if--else-while-do--until).
+/// Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming). *Gallery*: [ISO 5807 Flowchart](GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until) · [Polymorphic Multi-Engine Composition](GALLERY.md#16-polymorphic-multi-engine-composition-multiple-visualizers-in-one-render).
 visualizer = { VISUALIZER_KW ~ NAME }
 DEBUG_KW = @{ ^"debug" ~ !(ASCII_ALPHANUMERIC | "_") }
 debug_stmt = @{ DEBUG_KW ~ ( (":" | "=" | " " | "\t")* ~ (ASCII_ALPHANUMERIC | "_" | "-" | "#")+ )? ~ ";"? }
@@ -154,7 +154,7 @@ data_body = @{ (data_nested_braces | (!("{" | "}") ~ ANY))* }
 /// @section Weights & Data
 /// @title Declarative Data Block
 /// @example data {\n    csv {\n        from,to,users\n        enter,ad,700\n    }\n    map from "from"\n    map to "to"\n    map value "users"\n}
-/// Separates numeric data from topology. Supports inline weights (`a 10`, `a > b 700`), inline `csv {}` / `json {}` / `xml {}` payloads, external `load "file.csv"` or `load https://...`, `rows $.path[*]`, and `map <role> <selector> [to <targets>]`. *Gallery*: [4-Source Sankey](GALLERY.md#12-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Heatmap](GALLERY.md#14-relationship-matrix-raci--data-driven-heatmap) · [Chord](GALLERY.md#16-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling).
+/// Separates numeric data from topology. Supports inline weights (`a 10`, `a > b 700`), inline `csv {}` / `json {}` / `xml {}` payloads, external `load "file.csv"` or `load https://...`, `rows $.path[*]`, and `map <role> <selector> [to <targets>]`. *Gallery*: [4-Source Sankey](GALLERY.md#11-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Heatmap](GALLERY.md#13-relationship-matrix-raci--data-driven-heatmap) · [Chord](GALLERY.md#15-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling).
 data_block = { DATA_KW ~ "{" ~ data_body ~ "}" }
 
 theme_key = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
@@ -222,7 +222,7 @@ define_statement = { (raw_svg | geom_primitive) ~ ";"? }
 /// @section Custom Definitions
 /// @title Custom Shape Definition
 /// @example define router {\n    rectangle(x=0, y=0, w=60, h=30, rx=6)\n}
-/// Defines a reusable custom vector shape from geometric primitives or inline `<svg>...</svg>`. *Gallery*: [Pure Inline Vector SVG Shapes](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
+/// Defines a reusable custom vector shape from geometric primitives or inline `<svg>...</svg>`. *Gallery*: [Pure Inline Vector SVG Shapes](GALLERY.md#10-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 define_block = { DEFINE_KW ~ define_name ~ define_params? ~ "{" ~ define_statement* ~ "}" }
 
 op_type_kw = @{ (^"bidirectional" | ^"directed" | ^"undirected" | ^"double" | ^"flat" | ^"none") ~ !(ASCII_ALPHANUMERIC | "_") }
@@ -247,7 +247,7 @@ operator_entry = {
 /// @section Custom Definitions
 /// @title Custom Operator Definition
 /// @example define operator ==> {\n    color: #ef4444\n    style: bold\n}
-/// Customizes the default style, color, arrowhead, or direction of any edge operator. *Gallery*: [Custom Operators](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
+/// Customizes the default style, color, arrowhead, or direction of any edge operator. *Gallery*: [Custom Operators](GALLERY.md#10-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 define_operator_block = {
     DEFINE_KW ~ OPERATOR_KW ~ EVENT ~ "{" ~ operator_entry* ~ "}"
 }
@@ -260,7 +260,7 @@ GROUP_KW = @{ ^"group" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Groups & Scoping
 /// @title Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`)
 /// @example {!Person; Person\n    name; +String\n}\n{!Course; Course\n    name; +String\n}\nCourse!name > Person!name
-/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#5-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#7-swimlane-process).
+/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#6-swimlane-process).
 group_start = ${ (GROUP_KW | "{") ~ SAME_LINE_SPACE* ~ "!"? ~ SAME_LINE_SPACE* ~ NAME? ~ SAME_LINE_SPACE* ~ color_or_variable? ~ SAME_LINE_SPACE* ~ LABEL? }
 group_end = { GROUP_KW ~ ^"end" | "}" }
 

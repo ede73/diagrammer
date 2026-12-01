@@ -9,91 +9,7 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 
 ---
 
-## 1. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
-
-Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
-*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
-
-<table>
-<tr>
-<td align="center" valign="top">
-
-<p align="center">
-  <img src="images/generated/poly_diagram.svg" alt="poly_diagram" width="380" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/poly_1_layered_sequence_tree.txt`)</summary>
-
-```diagrammer
-visualizer layered
-
-StartNode > AuthSequence > DataProcessingTree > FinishNode
-
-{AuthSequence; Authentication Handshake
-    visualizer native_sequence
-    Client > "1. SYN" Server
-    Server > "2. SYN-ACK" Client
-    Client > "3. ACK" Server
-}
-
-{DataProcessingTree; Decision & Routing Hierarchy
-    visualizer tree
-    Router > (FastPath, DeepInspection)
-    DeepInspection > (PayloadScanner, Quarantine)
-}
-```
-
-</details>
-
-</td>
-<td align="center" valign="top">
-
-<p align="center">
-  <img src="images/generated/mars_rover_poly.svg" alt="mars_rover_poly" width="440" />
-</p>
-
-<details>
-<summary>Diagrammer Source (`tests/test_inputs/mars_rover_poly.txt`)</summary>
-
-```diagrammer
-visualizer state
-
-OrbitalCruise > AtmosphericEntry > PoweredTerminalDescent > SurfaceOperations > MissionAccomplished
-
-AtmosphericEntry > SafeMode; Heatshield Anomaly
-PoweredTerminalDescent > AbortFlyaway; Thruster Flameout
-SurfaceOperations > SafeMode; Dust Storm
-SafeMode > SurfaceOperations; Reboot & Sun-Lock
-SafeMode > LostContact; Battery Depleted
-
-{PoweredTerminalDescent; Sky Crane Descent Protocol
-    visualizer native_sequence
-    Radar > "1. Alt Lock (50m)" NavComputer
-    NavComputer > "2. Fire Retro-Rockets" SkyCrane
-    SkyCrane > "3. Lower Tether (30m/s)" Rover
-    Rover > "4. Weight on Wheels!" SkyCrane
-    SkyCrane > "5. Sever Bridle & Flyaway" NavComputer
-}
-
-{SurfaceOperations; Scientific Exploration Pipeline
-    DeploySolarPanels > CalibrateSpectrometer > DrillSample > RamanAnalysis > TransmitToEarth
-}
-
-{SafeMode; Emergency Autonomy Fallback
-    KillNonCriticalBus > ReorientSolarToSun > BeaconDeepSpaceNet
-}
-
-AbortFlyaway > LostContact
-```
-
-</details>
-
-</td>
-</tr>
-</table>
-
-## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
+## 1. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
 *Language Reference*: [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Bracketed Node Labels](LANGUAGE_REFERENCE.md#bracketed-node-label-single-line--multi-line-node_bracket_label)
@@ -125,7 +41,7 @@ end if
 
 </details>
 
-## 3. Native Sequence Diagram (Full Feature Showcase)
+## 2. Native Sequence Diagram (Full Feature Showcase)
 
 Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators.
 *Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Event Chains](LANGUAGE_REFERENCE.md#event-chain-event_chain) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
@@ -183,7 +99,7 @@ endif
 
 </details>
 
-## 4. Layered DAG, Architecture & Declarative Layout Hints
+## 3. Layered DAG, Architecture & Declarative Layout Hints
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Fan-ins & Fan-outs](LANGUAGE_REFERENCE.md#parenthesized-fan-out--subgraph-inner_graph) · [Built-in Shapes](LANGUAGE_REFERENCE.md#built-in-node-shapes-shapes) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
@@ -312,7 +228,7 @@ gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
 
 </details>
 
-## 5. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
+## 4. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
 
 Standard UML class boxes on the left; prefixing a group with `!` (`{!Person; Person ...}`) on the right creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
 
@@ -430,7 +346,7 @@ BankAccount!owner>Person!name
 </tr>
 </table>
 
-## 6. State Machine
+## 5. State Machine
 
 <p align="center">
   <img src="images/generated/state_machine.svg" alt="state_machine" width="620" />
@@ -463,7 +379,7 @@ active > "logout()" closed
 
 </details>
 
-## 7. Swimlane Process
+## 6. Swimlane Process
 
 <p align="center">
   <img src="images/generated/swimlane_process.svg" alt="swimlane_process" width="640" />
@@ -488,7 +404,7 @@ visualizer swimlane
 
 </details>
 
-## 8. Tree / Dendrogram
+## 7. Tree / Dendrogram
 
 <p align="center">
   <img src="images/generated/tree_dendrogram.svg" alt="tree_dendrogram" width="640" />
@@ -518,7 +434,7 @@ UI > (Components, Layout, Theme)
 
 </details>
 
-## 9. Network Bus & Multi-Homed Enterprise Topology
+## 8. Network Bus & Multi-Homed Enterprise Topology
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer)
 
@@ -615,7 +531,7 @@ visualizer network_bus
 </tr>
 </table>
 
-## 10. Force-Directed Physics Network
+## 9. Force-Directed Physics Network
 
 <p align="center">
   <img src="images/generated/force_mesh.svg" alt="force_mesh" width="580" />
@@ -640,7 +556,7 @@ svc4 > svc2
 
 </details>
 
-## 11. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
+## 10. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
 
 Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image) (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
 *Language Reference*: [Custom Shape Definition (`define`)](LANGUAGE_REFERENCE.md#custom-shape-definition-define_block) · [Custom Operator Definition (`define operator`)](LANGUAGE_REFERENCE.md#custom-operator-definition-define_operator_block) · [Images vs. Inline SVG](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image)
@@ -741,7 +657,7 @@ Alice ~> Taxi; "Hails cab"
 </tr>
 </table>
 
-## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
+## 11. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
 
 All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel.
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
@@ -921,7 +837,7 @@ data {
 
 </details>
 
-## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
+## 12. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
 
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
@@ -994,7 +910,7 @@ ops > (security[Security] 50%, support[Support])
 </tr>
 </table>
 
-## 14. Relationship Matrix, RACI & Data-Driven Heatmap
+## 13. Relationship Matrix, RACI & Data-Driven Heatmap
 
 *Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
@@ -1095,7 +1011,7 @@ data {
 </tr>
 </table>
 
-## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
+## 14. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Numeric Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
 
@@ -1177,7 +1093,7 @@ rs[Rust] 80 #f97316
 </tr>
 </table>
 
-## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
+## 15. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 *Language Reference*: [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block) · [Groups](LANGUAGE_REFERENCE.md#groups--scoping)
 
@@ -1282,6 +1198,90 @@ gateway > (fraud, erp)
 fraud > wms
 wms > (shipping, erp)
 returns > (crm, wms)
+```
+
+</details>
+
+</td>
+</tr>
+</table>
+
+## 16. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
+
+Diagrammer's grand finale: run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram (and a State Machine embeds Sequence + Layered pipelines on the right) and links directly between them.
+*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
+
+<table>
+<tr>
+<td align="center" valign="top">
+
+<p align="center">
+  <img src="images/generated/poly_diagram.svg" alt="poly_diagram" width="380" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/poly_1_layered_sequence_tree.txt`)</summary>
+
+```diagrammer
+visualizer layered
+
+StartNode > AuthSequence > DataProcessingTree > FinishNode
+
+{AuthSequence; Authentication Handshake
+    visualizer native_sequence
+    Client > "1. SYN" Server
+    Server > "2. SYN-ACK" Client
+    Client > "3. ACK" Server
+}
+
+{DataProcessingTree; Decision & Routing Hierarchy
+    visualizer tree
+    Router > (FastPath, DeepInspection)
+    DeepInspection > (PayloadScanner, Quarantine)
+}
+```
+
+</details>
+
+</td>
+<td align="center" valign="top">
+
+<p align="center">
+  <img src="images/generated/mars_rover_poly.svg" alt="mars_rover_poly" width="440" />
+</p>
+
+<details>
+<summary>Diagrammer Source (`tests/test_inputs/mars_rover_poly.txt`)</summary>
+
+```diagrammer
+visualizer state
+
+OrbitalCruise > AtmosphericEntry > PoweredTerminalDescent > SurfaceOperations > MissionAccomplished
+
+AtmosphericEntry > SafeMode; Heatshield Anomaly
+PoweredTerminalDescent > AbortFlyaway; Thruster Flameout
+SurfaceOperations > SafeMode; Dust Storm
+SafeMode > SurfaceOperations; Reboot & Sun-Lock
+SafeMode > LostContact; Battery Depleted
+
+{PoweredTerminalDescent; Sky Crane Descent Protocol
+    visualizer native_sequence
+    Radar > "1. Alt Lock (50m)" NavComputer
+    NavComputer > "2. Fire Retro-Rockets" SkyCrane
+    SkyCrane > "3. Lower Tether (30m/s)" Rover
+    Rover > "4. Weight on Wheels!" SkyCrane
+    SkyCrane > "5. Sever Bridle & Flyaway" NavComputer
+}
+
+{SurfaceOperations; Scientific Exploration Pipeline
+    DeploySolarPanels > CalibrateSpectrometer > DrillSample > RamanAnalysis > TransmitToEarth
+}
+
+{SafeMode; Emergency Autonomy Fallback
+    KillNonCriticalBus > ReorientSolarToSun > BeaconDeepSpaceNet
+}
+
+AbortFlyaway > LostContact
 ```
 
 </details>

@@ -276,7 +276,8 @@ impl StateGraph {
                 || name_lower == "terminal"
                 || (out_degrees.get(&name).copied().unwrap_or(0) == 0 && in_degrees.get(&name).copied().unwrap_or(0) > 0);
 
-            let lines: Vec<&str> = label.split("\\n").collect();
+            let normalized_label = label.replace("\\n", "\n");
+            let lines: Vec<&str> = normalized_label.split('\n').collect();
             let max_line_len = lines.iter().map(|l| l.len()).max().unwrap_or(4);
             let width = if shape == "beginpoint" || shape == "endpoint" || shape == "circle" {
                 36.0

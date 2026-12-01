@@ -421,13 +421,46 @@ export function showToast(message, isError = false) {
 // Tier 1 CST Surgical Mutation Helpers (Preserves `a > (b, c, d)`, chains, etc.)
 // =============================================================================
 
+function freeformBracketNodeId(label) {
+    let slug = '';
+    let prevUs = false;
+    for (const ch of label) {
+        if (/^[A-Za-z0-9]$/.test(ch)) {
+            slug += ch.toLowerCase();
+            prevUs = false;
+        } else if (slug.length > 0 && !prevUs) {
+            slug += '_';
+            prevUs = true;
+        }
+        if (slug.length >= 24) break;
+    }
+    slug = slug.replace(/^_+|_+$/g, '');
+    const bytes = new TextEncoder().encode(label);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < bytes.length; i++) {
+        h ^= bytes[i];
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    const hex = h.toString(16).padStart(8, '0');
+    return slug ? `n_${slug}_${hex}` : `n_${hex}`;
+}
+
+function cstSpecMatchesName(spec, targetName) {
+    if (!spec || !targetName) return false;
+    if (spec.name === targetName) return true;
+    if (!spec.name && typeof spec.bracket_label === 'string' && spec.bracket_label.length > 0) {
+        return freeformBracketNodeId(spec.bracket_label) === targetName;
+    }
+    return false;
+}
+
 function cstTargetRename(target, oldName, newName) {
     if (!target) return;
     if (target.kind === 'item' && target.value) {
-        if (target.value.name === oldName) target.value.name = newName;
+        if (cstSpecMatchesName(target.value, oldName)) target.value.name = newName;
     } else if (target.kind === 'list' && Array.isArray(target.value)) {
         for (const v of target.value) {
-            if (v && v.name === oldName) v.name = newName;
+            if (cstSpecMatchesName(v, oldName)) v.name = newName;
         }
     } else if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
         cstRenameInStmts(target.value, oldName, newName);
@@ -473,7 +506,8 @@ function cstRenameInStmts(stmts, oldName, newName) {
 }
 
 function cstUpdateVertexSpecAttrs(spec, updates) {
-    if (!spec) return;
+    if (!spec) return false;
+    let updatedBracketLabel = false;
     if (updates.color !== undefined) {
         if (updates.color) spec.color = updates.color;
         else delete spec.color;
@@ -486,34 +520,51 @@ function cstUpdateVertexSpecAttrs(spec, updates) {
         if (updates.style) spec.style = updates.style;
         else delete spec.style;
     }
+    if (updates.label !== undefined && typeof spec.bracket_label === 'string') {
+        if (updates.label) {
+            spec.bracket_label = updates.label;
+            updatedBracketLabel = true;
+        } else if (spec.name) {
+            delete spec.bracket_label;
+            updatedBracketLabel = true;
+        }
+    }
+    return updatedBracketLabel;
 }
 
 function cstUpdateSpecsInTarget(target, targetName, updates) {
-    if (!target) return false;
+    if (!target) return { touched: false, updatedBracketLabel: false };
     let touched = false;
-    if (target.kind === 'item' && target.value && target.value.name === targetName) {
-        cstUpdateVertexSpecAttrs(target.value, updates);
+    let updatedBracketLabel = false;
+    if (target.kind === 'item' && target.value && cstSpecMatchesName(target.value, targetName)) {
+        if (cstUpdateVertexSpecAttrs(target.value, updates)) updatedBracketLabel = true;
         touched = true;
     } else if (target.kind === 'list' && Array.isArray(target.value)) {
         for (const v of target.value) {
-            if (v && v.name === targetName) {
-                cstUpdateVertexSpecAttrs(v, updates);
+            if (cstSpecMatchesName(v, targetName)) {
+                if (cstUpdateVertexSpecAttrs(v, updates)) updatedBracketLabel = true;
                 touched = true;
             }
         }
     } else if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
         for (const st of target.value) {
             if (st && st.stmt === 'vertex_decl') {
-                if (cstUpdateSpecsInTarget(st, targetName, updates)) touched = true;
+                const r = cstUpdateSpecsInTarget(st, targetName, updates);
+                if (r.touched) touched = true;
+                if (r.updatedBracketLabel) updatedBracketLabel = true;
             } else if (st && st.stmt === 'chain') {
-                if (cstUpdateSpecsInTarget(st.head, targetName, updates)) touched = true;
+                const r1 = cstUpdateSpecsInTarget(st.head, targetName, updates);
+                if (r1.touched) touched = true;
+                if (r1.updatedBracketLabel) updatedBracketLabel = true;
                 for (const step of st.steps || []) {
-                    if (cstUpdateSpecsInTarget(step.target, targetName, updates)) touched = true;
+                    const r2 = cstUpdateSpecsInTarget(step.target, targetName, updates);
+                    if (r2.touched) touched = true;
+                    if (r2.updatedBracketLabel) updatedBracketLabel = true;
                 }
             }
         }
     }
-    return touched;
+    return { touched, updatedBracketLabel };
 }
 
 function cstFindAndUpdateStandaloneDecl(stmts, targetName, updates) {
@@ -523,16 +574,16 @@ function cstFindAndUpdateStandaloneDecl(stmts, targetName, updates) {
         const st = stmts[i];
         if (!st) continue;
         // Standalone labeled declaration: `node; Label` is parsed as Chain with empty steps
-        if (st.stmt === 'chain' && (!st.steps || st.steps.length === 0) && st.head && st.head.kind === 'item' && st.head.value && st.head.value.name === targetName) {
-            cstUpdateVertexSpecAttrs(st.head.value, updates);
-            if (updates.label !== undefined) {
+        if (st.stmt === 'chain' && (!st.steps || st.steps.length === 0) && st.head && st.head.kind === 'item' && cstSpecMatchesName(st.head.value, targetName)) {
+            const updatedBracket = cstUpdateVertexSpecAttrs(st.head.value, updates);
+            if (!updatedBracket && updates.label !== undefined) {
                 if (updates.label) st.label = updates.label;
                 else delete st.label;
             }
             foundStandalone = true;
-        } else if (st.stmt === 'vertex_decl' && st.kind === 'item' && st.value && st.value.name === targetName) {
-            cstUpdateVertexSpecAttrs(st.value, updates);
-            if (updates.label !== undefined && updates.label) {
+        } else if (st.stmt === 'vertex_decl' && st.kind === 'item' && cstSpecMatchesName(st.value, targetName)) {
+            const updatedBracket = cstUpdateVertexSpecAttrs(st.value, updates);
+            if (!updatedBracket && updates.label !== undefined && updates.label) {
                 // Upgrade bare vertex_decl to labeled Chain (0 steps)
                 stmts[i] = {
                     stmt: 'chain',
@@ -543,10 +594,12 @@ function cstFindAndUpdateStandaloneDecl(stmts, targetName, updates) {
             }
             foundStandalone = true;
         } else if (st.stmt === 'chain') {
-            // Also update inline color/shape/style on occurrences inside edge chains
-            cstUpdateSpecsInTarget(st.head, targetName, updates);
+            // Also update inline color/shape/style (and bracket_label in-place) on occurrences inside edge chains
+            const r1 = cstUpdateSpecsInTarget(st.head, targetName, updates);
+            if (r1.updatedBracketLabel) foundStandalone = true;
             for (const step of st.steps || []) {
-                cstUpdateSpecsInTarget(step.target, targetName, updates);
+                const r2 = cstUpdateSpecsInTarget(step.target, targetName, updates);
+                if (r2.updatedBracketLabel) foundStandalone = true;
             }
         } else if (st.stmt === 'group') {
             if (cstFindAndUpdateStandaloneDecl(st.statements, targetName, updates)) foundStandalone = true;
@@ -557,9 +610,9 @@ function cstFindAndUpdateStandaloneDecl(stmts, targetName, updates) {
 
 function cstTargetMatchesSingle(target, name) {
     if (!target) return false;
-    if (target.kind === 'item' && target.value) return target.value.name === name;
+    if (target.kind === 'item' && target.value) return cstSpecMatchesName(target.value, name);
     if (target.kind === 'list' && Array.isArray(target.value) && target.value.length === 1) {
-        return target.value[0] && target.value[0].name === name;
+        return cstSpecMatchesName(target.value[0], name);
     }
     return false;
 }
@@ -567,12 +620,12 @@ function cstTargetMatchesSingle(target, name) {
 function cstTargetSpliceVertex(target, name) {
     if (!target) return { removed: false, nonEmpty: false };
     if (target.kind === 'item' && target.value) {
-        if (target.value.name === name) return { removed: true, nonEmpty: false };
+        if (cstSpecMatchesName(target.value, name)) return { removed: true, nonEmpty: false };
         return { removed: false, nonEmpty: true };
     }
     if (target.kind === 'list' && Array.isArray(target.value)) {
         const before = target.value.length;
-        target.value = target.value.filter(v => !v || v.name !== name);
+        target.value = target.value.filter(v => !v || !cstSpecMatchesName(v, name));
         if (target.value.length > 0 && target.value[0]) {
             delete target.value[0].sep_before;
         }
@@ -941,7 +994,7 @@ function isBareVertexDecl(st, namesSet) {
     if (!st || st.stmt !== 'vertex_decl' || st.kind !== 'item' || !st.value) return false;
     const v = st.value;
     if (!namesSet.has(v.name)) return false;
-    return !v.inline_label && !v.style && !v.shape && !v.compass && !v.color && !v.image;
+    return !v.inline_label && !v.bracket_label && !v.style && !v.shape && !v.compass && !v.color && !v.image;
 }
 
 function hasInlineCommentAfter(stmts, idx) {

@@ -323,11 +323,36 @@ pub fn render_svg_node(
             ));
         }
     } else if shape != "dots" {
-        out.push_str(&format!(
-            r##"      <text x="{:.1}" y="{:.1}" class="dl-node-label" fill="{}" style="{}text-anchor: middle; dominant-baseline: central;">{}</text>
+        if label.contains('\n') {
+            let lines: Vec<&str> = label.split('\n').collect();
+            let line_h = 18.0;
+            let total_h = (lines.len().saturating_sub(1) as f64) * line_h;
+            let first_y = cy - total_h / 2.0;
+            out.push_str(&format!(
+                r##"      <text x="{:.1}" y="{:.1}" class="dl-node-label" fill="{}" style="{}text-anchor: middle; dominant-baseline: central;">"##,
+                cx, first_y, text_color, font_weight
+            ));
+            for (idx, line) in lines.iter().enumerate() {
+                if idx == 0 {
+                    out.push_str(&format!(
+                        r##"<tspan x="{:.1}" y="{:.1}">{}</tspan>"##,
+                        cx, first_y, escape_xml(line)
+                    ));
+                } else {
+                    out.push_str(&format!(
+                        r##"<tspan x="{:.1}" dy="{:.1}">{}</tspan>"##,
+                        cx, line_h, escape_xml(line)
+                    ));
+                }
+            }
+            out.push_str("</text>\n");
+        } else {
+            out.push_str(&format!(
+                r##"      <text x="{:.1}" y="{:.1}" class="dl-node-label" fill="{}" style="{}text-anchor: middle; dominant-baseline: central;">{}</text>
 "##,
-            cx, cy, text_color, font_weight, escape_xml(label)
-        ));
+                cx, cy, text_color, font_weight, escape_xml(label)
+            ));
+        }
     }
 
     out.push_str("    </g>\n");

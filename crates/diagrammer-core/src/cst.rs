@@ -135,6 +135,9 @@ pub struct CstVertexSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
     pub name: String,
+    /// Inline visual label inside `[...]` (`id[Visual Text]` or freeform `[Visual Text]`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bracket_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compass: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -156,6 +159,7 @@ impl CstVertexSpec {
             style: None,
             shape: None,
             name: name.into(),
+            bracket_label: None,
             compass: None,
             color: None,
             image: None,
@@ -169,6 +173,7 @@ impl CstVertexSpec {
             && self.style == other.style
             && self.shape == other.shape
             && self.name == other.name
+            && self.bracket_label == other.bracket_label
             && self.compass == other.compass
             && self.color == other.color
             && self.image == other.image
@@ -194,6 +199,11 @@ impl CstVertexSpec {
             s.push(' ');
         }
         s.push_str(&self.name);
+        if let Some(ref bl) = self.bracket_label {
+            s.push('[');
+            s.push_str(&bl.replace(']', "\\]"));
+            s.push(']');
+        }
         if let Some(ref comp) = self.compass {
             s.push_str(comp);
         }
@@ -2627,6 +2637,8 @@ fn parse_vertex_spec(
                         Rule::vertex_name_spec => {
                             let mut shapes_or_custom = None;
                             let mut name_opt = None;
+                            let mut bracket_opt = None;
+                            let mut has_vertex_ident = false;
                             for np in attr.into_inner() {
                                 match np.as_rule() {
                                     Rule::STYLES => {
@@ -2646,14 +2658,42 @@ fn parse_vertex_spec(
                                     Rule::NAME => {
                                         name_opt = Some(np.as_str().trim().to_string());
                                     }
+                                    Rule::NODE_BRACKET_LABEL => {
+                                        bracket_opt = Some(crate::builder::extract_bracket_label_text(np.as_str()));
+                                    }
+                                    Rule::vertex_ident => {
+                                        has_vertex_ident = true;
+                                        for vp in np.into_inner() {
+                                            match vp.as_rule() {
+                                                Rule::NAME => {
+                                                    name_opt = Some(vp.as_str().trim().to_string());
+                                                }
+                                                Rule::NODE_BRACKET_LABEL => {
+                                                    bracket_opt = Some(
+                                                        crate::builder::extract_bracket_label_text(
+                                                            vp.as_str(),
+                                                        ),
+                                                    );
+                                                }
+                                                _ => {}
+                                            }
+                                        }
+                                    }
                                     _ => {}
                                 }
                             }
                             if let Some(n) = name_opt {
                                 spec.shape = shapes_or_custom;
                                 spec.name = n;
+                                spec.bracket_label = bracket_opt;
+                            } else if has_vertex_ident && bracket_opt.is_some() {
+                                // Freeform `[Visual Text]` (optionally preceded by a shape like `diamond [Is Valid?]`)
+                                spec.shape = shapes_or_custom;
+                                spec.name = String::new();
+                                spec.bracket_label = bracket_opt;
                             } else if let Some(sh) = shapes_or_custom {
                                 spec.name = sh;
+                                spec.bracket_label = bracket_opt;
                             }
                         }
                         Rule::COMPASS => spec.compass = Some(attr.as_str().trim().to_string()),
@@ -2981,6 +3021,102 @@ c > d // delete this edge
         assert_eq!(
             edges[0].label.as_deref(),
             Some("Visit https://www.google.com/")
+        );
+    }
+
+    #[test]
+    fn test_cst_bracketed_freeform_aliased_and_multiline_nodes() {
+        let input = "\
+[Hahah this is awesome]>[yes it is]
+[is it really]>[Hahah this is awesome]
+
+id1[this
+could also be
+pretty visuallyformatted shit]>node2
+
+gw[API Gateway] > \"HTTPS\" (diamond [Is Valid?], cache[Redis] #38bdf8)
+";
+        let cst = CstDocument::parse(input).expect("CST parse failed");
+        assert_eq!(
+            cst.to_diagrammer(),
+            input,
+            "Bracketed freeform/aliased/multiline nodes must round-trip byte-for-byte!"
+        );
+
+        let cst2 = CstDocument::parse(&cst.to_diagrammer()).expect("2nd-pass parse failed");
+        assert_eq!(cst2, cst, "2nd-pass CST tree must be identical");
+
+        let canvas = cst.desugar_to_canvas().expect("desugar_to_canvas failed");
+        let verts = canvas.get_flattened_vertices();
+        let edges = canvas.get_edges();
+
+        // `[Hahah this is awesome]` must deduplicate across lines 1 & 2 into ONE vertex
+        let awesome_verts: Vec<_> = verts
+            .iter()
+            .filter(|v| v.get_label() == Some("Hahah this is awesome"))
+            .collect();
+        assert_eq!(
+            awesome_verts.len(),
+            1,
+            "Repeated `[Hahah this is awesome]` must resolve to the same vertex"
+        );
+        let awesome_id = awesome_verts[0].get_name();
+        assert!(
+            edges.iter().any(|e| e.left == awesome_id),
+            "First edge must leave `[Hahah this is awesome]`"
+        );
+        assert!(
+            edges.iter().any(|e| e.right == awesome_id),
+            "Second edge must enter the same `[Hahah this is awesome]` vertex"
+        );
+
+        // Aliased multi-line node `id1[this\ncould also be\npretty visuallyformatted shit]`
+        let id1 = verts
+            .iter()
+            .find(|v| v.get_name() == "id1")
+            .expect("id1 vertex missing");
+        assert_eq!(
+            id1.get_label(),
+            Some("this\ncould also be\npretty visuallyformatted shit")
+        );
+
+        // Diamond freeform node & colored aliased node inside fan-out
+        let valid_v = verts
+            .iter()
+            .find(|v| v.get_label() == Some("Is Valid?"))
+            .expect("diamond [Is Valid?] missing");
+        assert_eq!(valid_v.get_shape(), Some("diamond"));
+
+        let cache_v = verts
+            .iter()
+            .find(|v| v.get_name() == "cache")
+            .expect("cache[Redis] missing");
+        assert_eq!(cache_v.get_label(), Some("Redis"));
+        assert_eq!(cache_v.get_color(), Some("#38bdf8"));
+
+        // Verify native Layered SVG renders `<tspan>` for multiline label, DOT escapes `\n`, Mermaid emits `<br/>`
+        let layered_svg = crate::generators::make_generator("layered")
+            .unwrap()
+            .generate(&canvas);
+        assert!(
+            layered_svg.contains("<tspan") && layered_svg.contains("pretty visuallyformatted shit"),
+            "Layered SVG must render multiline bracket label with <tspan>"
+        );
+        let dot_out = crate::generators::make_generator("dot")
+            .unwrap()
+            .generate(&canvas);
+        assert!(
+            dot_out.contains("this\\ncould also be\\npretty visuallyformatted shit"),
+            "DOT must escape multiline newlines to \\n:\n{}",
+            dot_out
+        );
+        let mmd_out = crate::generators::make_generator("mermaid_flowchart")
+            .unwrap()
+            .generate(&canvas);
+        assert!(
+            mmd_out.contains("this<br/>could also be<br/>pretty visuallyformatted shit"),
+            "Mermaid must render multiline newlines as <br/>:\n{}",
+            mmd_out
         );
     }
 }

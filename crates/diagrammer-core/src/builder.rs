@@ -47,6 +47,58 @@ impl Default for AstBuilder {
     }
 }
 
+/// Extracts inner display text from a `NODE_BRACKET_LABEL` token (`[...]`),
+/// supporting escaped `\]` and single-line or multi-line formatting.
+pub(crate) fn extract_bracket_label_text(raw: &str) -> String {
+    let inner = raw
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(raw);
+    let normalized = inner.replace("\\]", "]").replace("\r\n", "\n");
+    if normalized.contains('\n') {
+        normalized
+            .lines()
+            .map(|l| l.trim_end())
+            .collect::<Vec<_>>()
+            .join("\n")
+            .trim_matches('\n')
+            .to_string()
+    } else {
+        normalized.trim().to_string()
+    }
+}
+
+/// Computes a deterministic, generator-safe internal identifier for freeform
+/// bracketed nodes like `[Hahah this is awesome]` so repeated references
+/// resolve to the exact same vertex across DOT, Mermaid, PlantUML, and native SVG.
+pub(crate) fn freeform_bracket_node_id(label: &str) -> String {
+    let mut slug = String::new();
+    let mut prev_us = false;
+    for ch in label.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            prev_us = false;
+        } else if !slug.is_empty() && !prev_us {
+            slug.push('_');
+            prev_us = true;
+        }
+        if slug.len() >= 24 {
+            break;
+        }
+    }
+    let slug = slug.trim_matches('_');
+    let mut h: u32 = 0x811c9dc5;
+    for b in label.as_bytes() {
+        h ^= *b as u32;
+        h = h.wrapping_mul(0x01000193);
+    }
+    if slug.is_empty() {
+        format!("n_{:08x}", h)
+    } else {
+        format!("n_{}_{:08x}", slug, h)
+    }
+}
+
 pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
     let mut custom_shapes = HashSet::new();
     for line in input.lines() {
@@ -71,6 +123,7 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
 
     let mut output = String::with_capacity(input.len());
     let mut in_define_block = false;
+    let mut in_bracket = false;
     for line_with_nl in input.split_inclusive('\n') {
         let (line, nl) = if let Some(s) = line_with_nl.strip_suffix("\r\n") {
             (s, "\r\n")
@@ -80,7 +133,7 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
             (line_with_nl, "")
         };
         let trimmed = line.trim();
-        if trimmed.starts_with("define ") {
+        if !in_bracket && trimmed.starts_with("define ") {
             in_define_block = true;
         }
         if in_define_block {
@@ -92,7 +145,7 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
             continue;
         }
 
-        let modified_line = rewrite_custom_shapes_in_line(line, &custom_shapes);
+        let modified_line = rewrite_custom_shapes_in_line(line, &custom_shapes, &mut in_bracket);
         output.push_str(&modified_line);
         output.push_str(nl);
     }
@@ -100,7 +153,11 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
     output
 }
 
-fn rewrite_custom_shapes_in_line(line: &str, custom_shapes: &HashSet<String>) -> String {
+fn rewrite_custom_shapes_in_line(
+    line: &str,
+    custom_shapes: &HashSet<String>,
+    in_bracket: &mut bool,
+) -> String {
     let mut result = String::with_capacity(line.len() + 16);
     let bytes = line.as_bytes();
     let len = bytes.len();
@@ -109,6 +166,22 @@ fn rewrite_custom_shapes_in_line(line: &str, custom_shapes: &HashSet<String>) ->
 
     while i < len {
         let b = bytes[i];
+
+        // Inside `[...]` node bracket label: keep verbatim (supports multi-line brackets)
+        if *in_bracket {
+            if b == b'\\' && i + 1 < len {
+                result.push(b as char);
+                result.push(bytes[i + 1] as char);
+                i += 2;
+                continue;
+            }
+            if b == b']' {
+                *in_bracket = false;
+            }
+            result.push(b as char);
+            i += 1;
+            continue;
+        }
 
         // Handle escape characters inside quotes
         if in_quote.is_some() && b == b'\\' && i + 1 < len {
@@ -133,6 +206,14 @@ fn rewrite_custom_shapes_in_line(line: &str, custom_shapes: &HashSet<String>) ->
 
         // If inside quote, keep character verbatim without shape replacement
         if in_quote.is_some() {
+            result.push(b as char);
+            i += 1;
+            continue;
+        }
+
+        // Entering `[...]` node bracket label
+        if b == b'[' {
+            *in_bracket = true;
             result.push(b as char);
             i += 1;
             continue;
@@ -1526,6 +1607,30 @@ impl AstBuilder {
                 for p in pair.into_inner() {
                     match p.as_rule() {
                         Rule::NAME => found_name = Some(p.as_str().trim().to_string()),
+                        Rule::NODE_BRACKET_LABEL => {
+                            if found_name.is_none() {
+                                let txt = extract_bracket_label_text(p.as_str());
+                                found_name = Some(freeform_bracket_node_id(&txt));
+                            }
+                        }
+                        Rule::vertex_ident => {
+                            let mut ident_name = None;
+                            let mut ident_bracket = None;
+                            for vp in p.into_inner() {
+                                match vp.as_rule() {
+                                    Rule::NAME => ident_name = Some(vp.as_str().trim().to_string()),
+                                    Rule::NODE_BRACKET_LABEL => {
+                                        ident_bracket = Some(extract_bracket_label_text(vp.as_str()));
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            if let Some(n) = ident_name {
+                                found_name = Some(n);
+                            } else if let Some(b) = ident_bracket {
+                                found_name = Some(freeform_bracket_node_id(&b));
+                            }
+                        }
                         Rule::custom_type | Rule::custom_shape => {
                             let raw = p.as_str().trim();
                             found_custom_type = Some(raw.strip_prefix("__custom_shape__").unwrap_or(raw).to_string());
@@ -1672,6 +1777,73 @@ impl AstBuilder {
                     }
                     pv.name = n.clone();
                     *parsed_name = Some(n);
+                }
+                Rule::NODE_BRACKET_LABEL => {
+                    let raw_text = extract_bracket_label_text(p.as_str());
+                    let dest = self.destructure_label(&raw_text);
+                    let display = dest.label.unwrap_or_else(|| raw_text.clone());
+                    if pv.name.is_empty() {
+                        let base_id = freeform_bracket_node_id(&display);
+                        let active_scope = self.get_active_scope_prefix();
+                        let full_id = if !active_scope.is_empty() {
+                            format!("{}{}", active_scope, base_id)
+                        } else {
+                            base_id
+                        };
+                        pv.name = full_id.clone();
+                        *parsed_name = Some(full_id);
+                    }
+                    pv.label = Some(display);
+                    if dest.textcolor.is_some() {
+                        pv.textcolor = dest.textcolor;
+                    }
+                    if dest.url.is_some() {
+                        pv.url = dest.url;
+                    }
+                }
+                Rule::vertex_ident => {
+                    let mut ident_name: Option<String> = None;
+                    let mut ident_bracket: Option<String> = None;
+                    for vp in p.into_inner() {
+                        match vp.as_rule() {
+                            Rule::NAME => ident_name = Some(vp.as_str().trim().to_string()),
+                            Rule::NODE_BRACKET_LABEL => {
+                                ident_bracket = Some(extract_bracket_label_text(vp.as_str()));
+                            }
+                            _ => {}
+                        }
+                    }
+                    let active_scope = self.get_active_scope_prefix();
+                    if let Some(raw_b) = ident_bracket {
+                        let dest = self.destructure_label(&raw_b);
+                        let display = dest.label.unwrap_or_else(|| raw_b.clone());
+                        let base_id = ident_name
+                            .clone()
+                            .unwrap_or_else(|| freeform_bracket_node_id(&display));
+                        let full_id = if !active_scope.is_empty() && !base_id.contains('!') {
+                            format!("{}{}", active_scope, base_id)
+                        } else {
+                            base_id
+                        };
+                        pv.name = full_id.clone();
+                        *parsed_name = Some(full_id);
+                        pv.label = Some(display);
+                        if dest.textcolor.is_some() {
+                            pv.textcolor = dest.textcolor;
+                        }
+                        if dest.url.is_some() {
+                            pv.url = dest.url;
+                        }
+                    } else if let Some(mut n) = ident_name {
+                        if !active_scope.is_empty() && !n.contains('!') {
+                            if pv.label.is_none() {
+                                pv.label = Some(n.clone());
+                            }
+                            n = format!("{}{}", active_scope, n);
+                        }
+                        pv.name = n.clone();
+                        *parsed_name = Some(n);
+                    }
                 }
                 Rule::color_or_variable => {
                     if let Ok(c) = self.extract_color_or_var(p) {
@@ -2868,5 +3040,34 @@ a > b
             .build("layout {\n    direction lr\n}\na > b\n")
             .expect("Short lr direction should parse");
         assert!(crate::ast::is_landscape_direction(canvas_short.direction.as_deref()));
+    }
+
+    #[test]
+    fn test_custom_shape_not_rewritten_inside_bracket_labels() {
+        let input = r#"
+define auto {
+    rectangle(x=0, y=8, w=60, h=18, rx=4)
+}
+n1[Drive auto to work] > [Multi
+line auto
+label]
+auto real_auto_node
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Custom shape with bracket labels should parse");
+        let verts = canvas.get_flattened_vertices();
+        let n1 = verts.iter().find(|v| v.get_name() == "n1").expect("n1 must exist");
+        assert_eq!(n1.get_label(), Some("Drive auto to work"));
+
+        let multi = verts
+            .iter()
+            .find(|v| v.get_label() == Some("Multi\nline auto\nlabel"))
+            .expect("multiline freeform bracket node must preserve `auto` text verbatim");
+        assert!(multi.get_name().starts_with("n_multi_line_auto_label_"));
+
+        let real_auto = verts
+            .iter()
+            .find(|v| v.get_name() == "real_auto_node")
+            .expect("real_auto_node must exist");
+        assert_eq!(real_auto.get_shape(), Some("auto"));
     }
 }

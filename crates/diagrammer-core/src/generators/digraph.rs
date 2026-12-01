@@ -367,7 +367,7 @@ fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_
     }
 
     if let Some(lbl) = obj.get_label() {
-        nattrs.push(format!("label=\"{}\"", lbl));
+        nattrs.push(format!("label=\"{}\"", lbl.replace('\n', "\\n")));
     }
 
     let mut t = String::new();

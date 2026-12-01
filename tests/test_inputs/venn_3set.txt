@@ -1,0 +1,13 @@
+visualizer venn
+
+// 3-Set Classic Venn Diagram
+eng[Engineering] #38bdf8
+design[Design] #ec4899
+product[Product] #22c55e
+
+(eng, design)  > [UI Systems]
+(design, product) > [UX Strategy]
+(eng, product) > [Architecture]
+(eng, design, product) > [Great
+Software]
+

@@ -20,6 +20,7 @@ pub mod sankey;
 pub mod state;
 pub mod swimlane;
 pub mod tree;
+pub mod venn;
 
 // Legacy generators (unmaintained GoJS backend)
 pub mod layerbands;
@@ -149,6 +150,7 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "state" | "statechart" | "fsm" => Some(Box::new(state::StateGenerator)),
         "swimlane" | "swimlanes" => Some(Box::new(swimlane::SwimlaneGenerator)),
         "tree" | "radial" | "native_tree" | "fan" => Some(Box::new(tree::TreeGenerator)),
+        "venn" => Some(Box::new(venn::VennGenerator)),
         _ => None,
     }
 }

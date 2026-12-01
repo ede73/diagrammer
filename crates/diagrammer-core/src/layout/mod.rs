@@ -10,3 +10,4 @@ pub mod shapes;
 pub mod state;
 pub mod swimlane;
 pub mod tree;
+pub mod venn;

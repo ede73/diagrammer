@@ -9,6 +9,7 @@ import { visualizeSwimlane } from './visualizations/visualizeSwimlane.js';
 import { visualizeTree } from './visualizations/visualizeTree.js';
 import { visualizePie } from './visualizations/visualizePie.js';
 import { visualizeMatrix } from './visualizations/visualizeMatrix.js';
+import { visualizeVenn } from './visualizations/visualizeVenn.js';
 import { visualizeGrid } from './visualizations/visualizeGrid.js';
 import { visualizeState } from './visualizations/visualizeState.js';
 import { visualizeForce } from './visualizations/visualizeForce.js';
@@ -125,6 +126,7 @@ const _visualizations = [
     new Visualization('multipie', 'Diagrammer: Multi-level Pie / Sunburst [WASM]', 'multipie', visualizePie, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency hierarchical multi-level pie / sunburst chart engine' }),
     new Visualization('matrix', 'Diagrammer: Matrix Diagram [WASM]', 'matrix', visualizeMatrix, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency relationship, RACI, and adjacency matrix engine' }),
     new Visualization('heatmap', 'Diagrammer: Heatmap Matrix [WASM]', 'heatmap', visualizeMatrix, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency data-driven heatmap matrix engine' }),
+    new Visualization('venn', 'Diagrammer: Venn Diagram [WASM]', 'venn', visualizeVenn, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency 2/3/4-set and proportional Venn diagram engine' }),
 
     new Visualization('plantuml_sequence', 'PlantUML: Sequence Diagram [CLI]', 'plantuml_sequence', undefined, (format) => [
         'java',

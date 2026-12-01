@@ -4040,6 +4040,73 @@ fn test_pure_rust_browser_matrix_and_heatmap_examples() {
     println!("Pure Rust browser test passed: ALL 3 Matrix / RACI / Heatmap examples rendered cleanly in live Chrome!");
 }
 
+#[test]
+fn test_pure_rust_browser_venn_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/venn_4set.txt",
+                "test_inputs/venn_3set.txt",
+                "test_inputs/venn_proportional.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 700));
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-venn-svg");
+                const setCount = svg ? svg.querySelectorAll("ellipse.dv-set").length : 0;
+                const regionCount = svg ? svg.querySelectorAll("g.dv-region").length : 0;
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, setCount, regionCount, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating venn examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("VENN EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let v4 = val.get("test_inputs/venn_4set.txt").unwrap();
+    assert_eq!(v4.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(v4.get("setCount").and_then(|v| v.as_u64()), Some(4));
+    assert_eq!(v4.get("regionCount").and_then(|v| v.as_u64()), Some(11));
+    assert_eq!(v4.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let v3 = val.get("test_inputs/venn_3set.txt").unwrap();
+    assert_eq!(v3.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(v3.get("setCount").and_then(|v| v.as_u64()), Some(3));
+    assert_eq!(v3.get("regionCount").and_then(|v| v.as_u64()), Some(4));
+    assert_eq!(v3.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    let v2 = val.get("test_inputs/venn_proportional.txt").unwrap();
+    assert_eq!(v2.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(v2.get("setCount").and_then(|v| v.as_u64()), Some(2));
+    assert_eq!(v2.get("regionCount").and_then(|v| v.as_u64()), Some(1));
+    assert_eq!(v2.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    println!("Pure Rust browser test passed: ALL 3 Venn examples (4-set, 3-set, 2-set proportional) rendered cleanly in live Chrome!");
+}
+
+
 
 
 

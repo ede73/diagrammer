@@ -1,0 +1,8 @@
+visualizer venn
+
+// 2-Set Area-Proportional Venn Diagram with numeric weights
+py[Python] 120 #38bdf8
+rs[Rust] 80 #f97316
+
+(py, rs) > [PyO3 / WASM] 30
+

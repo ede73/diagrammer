@@ -2823,7 +2823,9 @@ fn parse_connector(pair: Pair<Rule>, src: &str) -> CstConnector {
                 conn.operator = p.as_str().trim().to_string();
                 seen_event = true;
             }
-            Rule::color_or_variable => conn.color = Some(p.as_str().trim().to_string()),
+            Rule::color_or_variable | Rule::edge_color_or_variable => {
+                conn.color = Some(p.as_str().trim().to_string());
+            }
             Rule::WEIGHT => conn.weight = Some(p.as_str().trim().to_string()),
             Rule::INLINE_STRING => {
                 if !seen_event {

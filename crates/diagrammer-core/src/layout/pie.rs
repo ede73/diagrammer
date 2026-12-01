@@ -55,17 +55,24 @@ fn escape_xml(s: &str) -> String {
 
 fn parse_hex_rgb(hex: &str) -> Option<(u8, u8, u8)> {
     let h = hex.trim().strip_prefix('#')?;
-    if h.len() == 6 {
-        let r = u8::from_str_radix(&h[0..2], 16).ok()?;
-        let g = u8::from_str_radix(&h[2..4], 16).ok()?;
-        let b = u8::from_str_radix(&h[4..6], 16).ok()?;
-        Some((r, g, b))
-    } else {
-        None
+    match h.len() {
+        6 | 8 => {
+            let r = u8::from_str_radix(&h[0..2], 16).ok()?;
+            let g = u8::from_str_radix(&h[2..4], 16).ok()?;
+            let b = u8::from_str_radix(&h[4..6], 16).ok()?;
+            Some((r, g, b))
+        }
+        3 | 4 => {
+            let r = u8::from_str_radix(&h[0..1], 16).ok()? * 17;
+            let g = u8::from_str_radix(&h[1..2], 16).ok()? * 17;
+            let b = u8::from_str_radix(&h[2..3], 16).ok()? * 17;
+            Some((r, g, b))
+        }
+        _ => None,
     }
 }
 
-/// Returns a light or dark readable text color for a given `#rrggbb` background.
+/// Returns a light or dark readable text color for a given `#rgb`/`#rgba`/`#rrggbb`/`#rrggbbaa` background.
 fn contrast_text_color(hex: &str) -> &'static str {
     if let Some((r, g, b)) = parse_hex_rgb(hex) {
         let lum = 0.299 * (r as f64) + 0.587 * (g as f64) + 0.114 * (b as f64);
@@ -79,11 +86,16 @@ fn contrast_text_color(hex: &str) -> &'static str {
     }
 }
 
-/// Shifts lightness of a `#rrggbb` color (`factor > 0` lightens toward white, `< 0` darkens toward black).
+/// Shifts lightness of a hex color (`factor > 0` lightens toward white, `< 0` darkens toward black),
+/// preserving any alpha suffix on 8-digit `#RRGGBBAA` colors.
 fn shade_hex_color(hex: &str, factor: f64) -> String {
     let Some((r, g, b)) = parse_hex_rgb(hex) else {
         return hex.to_string();
     };
+    let alpha_suffix = hex
+        .trim()
+        .strip_prefix('#')
+        .and_then(|h| if h.len() == 8 { Some(&h[6..8]) } else { None });
     let adjust = |c: u8| -> u8 {
         let cf = c as f64;
         let out = if factor >= 0.0 {
@@ -93,7 +105,10 @@ fn shade_hex_color(hex: &str, factor: f64) -> String {
         };
         out.round().clamp(0.0, 255.0) as u8
     };
-    format!("#{:02x}{:02x}{:02x}", adjust(r), adjust(g), adjust(b))
+    match alpha_suffix {
+        Some(a) => format!("#{:02x}{:02x}{:02x}{}", adjust(r), adjust(g), adjust(b), a),
+        None => format!("#{:02x}{:02x}{:02x}", adjust(r), adjust(g), adjust(b)),
+    }
 }
 
 fn format_pct(pct: f64) -> String {
@@ -334,18 +349,30 @@ pub fn render_pie_svg(canvas: &GraphCanvas, style: PieStyle) -> String {
         }
     }
 
-    // Theme detection
+    // Theme detection: default to `transparent` so the host canvas theme shines through cleanly
     let bg_color = canvas
         .theme
         .as_ref()
         .and_then(|t| t.background.as_deref())
-        .unwrap_or("#ffffff");
-    let is_dark_bg = parse_hex_rgb(bg_color)
-        .map(|(r, g, b)| 0.299 * (r as f64) + 0.587 * (g as f64) + 0.114 * (b as f64) < 128.0)
-        .unwrap_or(false);
+        .unwrap_or("transparent");
+    let is_transparent = bg_color.eq_ignore_ascii_case("transparent")
+        || bg_color.trim().strip_prefix('#').map(|h| h.len() == 8 && &h[6..8] == "00").unwrap_or(false);
+    let is_dark_bg = if is_transparent {
+        true
+    } else {
+        parse_hex_rgb(bg_color)
+            .map(|(r, g, b)| 0.299 * (r as f64) + 0.587 * (g as f64) + 0.114 * (b as f64) < 128.0)
+            .unwrap_or(false)
+    };
     let fg_text = if is_dark_bg { "#e2e8f0" } else { "#1e293b" };
-    let muted_text = if is_dark_bg { "#94a3b8" } else { "#475569" };
-    let divider_stroke = if is_dark_bg { "#0f172a" } else { "#ffffff" };
+    let muted_text = if is_dark_bg { "#cbd5e1" } else { "#475569" };
+    let divider_stroke = if is_transparent {
+        "#0f172a"
+    } else if is_dark_bg {
+        "#0f172a"
+    } else {
+        "#ffffff"
+    };
 
     // Determine single-level vs multi-level
     let is_hierarchical = edge_count > 0;
@@ -718,6 +745,7 @@ fn render_single_level_pie(
         };
 
         let d = annular_sector_path(cx, cy, r_in, r_out, a0, a1);
+        let mid_angle = (a0 + a1) / 2.0;
         svg.push_str(&format!(
             r##"  <g class="dp-slice" data-node-id="{}">
     <title>{}</title>
@@ -730,8 +758,16 @@ fn render_single_level_pie(
             divider_stroke
         ));
 
+        // Render slice label inside wide donut/pie arcs too (matching Multi-level Pie crispness!)
+        let mid_r = if is_donut { (r_in + r_out) / 2.0 } else { r_out * 0.62 };
+        let arc_len = (a1 - a0) * mid_r;
+        if arc_len >= 52.0 {
+            let (ix, iy) = polar_to_cartesian(cx, cy, mid_r, mid_angle);
+            let txt_color = contrast_text_color(color);
+            render_centered_text(ix, iy, &item.label, txt_color, 12.0, "600", &mut svg);
+        }
+
         // Outer radial tick + percentage callout
-        let mid_angle = (a0 + a1) / 2.0;
         let (tx0, ty0) = polar_to_cartesian(cx, cy, r_out + 2.0, mid_angle);
         let (tx1, ty1) = polar_to_cartesian(cx, cy, r_out + 14.0, mid_angle);
         let (lx, ly) = polar_to_cartesian(cx, cy, r_out + 22.0, mid_angle);
@@ -784,15 +820,20 @@ data {
         assert!(svg.contains("14.9%") && svg.contains("43.6%"));
         assert!(svg.contains("Forklift Operators"));
 
-        // 2. Multi-level pie with auto-remainder
+        // 2. Multi-level pie with auto-remainder + 8-digit #RRGGBBAA color + transparent theme background
         let multi_src = r#"
 visualizer multipie
-A > (C 38% #052e16, B #15803d)
+theme {
+    background: transparent
+}
+A #166534e6 > (C 38% #052e16, B #15803d)
 C > (D 65%, E)
 B > (F 20%, G 32%, H 26%, I)
 "#;
         let canvas2 = AstBuilder::new().build(multi_src).expect("multipie parse failed");
         let svg2 = render_pie_svg(&canvas2, PieStyle::MultiPie);
+        assert!(svg2.contains("background: transparent;"), "Must honor transparent background");
+        assert!(svg2.contains("#166534e6"), "Must preserve 8-digit #RRGGBBAA alpha color");
         assert!(svg2.contains("dp-center-node") && svg2.contains(">A<"));
         for lbl in ["B", "C", "D", "E", "F", "G", "H", "I"] {
             assert!(svg2.contains(&format!(">{}<", lbl)), "Missing slice label {}", lbl);

@@ -12,6 +12,7 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 ## 1. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
 
 Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
+*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
 
 <p align="center">
   <img src="images/generated/poly_diagram.svg" alt="poly_diagram" width="540" />
@@ -84,6 +85,7 @@ AbortFlyaway > LostContact
 ## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
+*Language Reference*: [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Bracketed Node Labels](LANGUAGE_REFERENCE.md#bracketed-node-label-single-line--multi-line-node_bracket_label)
 
 <p align="center">
   <img src="images/generated/flowchart_deploy.svg" alt="flowchart_deploy" width="480" />
@@ -114,7 +116,8 @@ end if
 
 ## 3. Native Sequence Diagram (Full Feature Showcase)
 
-Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators:
+Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators.
+*Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Event Chains](LANGUAGE_REFERENCE.md#event-chain-event_chain) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
 <p align="center">
   <img src="images/generated/sequence_showcase.svg" alt="sequence_showcase" width="660" />
@@ -171,6 +174,8 @@ endif
 
 ## 4. Layered DAG, Architecture & Declarative Layout Hints
 
+*Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Fan-ins & Fan-outs](LANGUAGE_REFERENCE.md#parenthesized-fan-out--subgraph-inner_graph) · [Built-in Shapes](LANGUAGE_REFERENCE.md#built-in-node-shapes-shapes) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
+
 <p align="center">
   <img src="images/generated/layered_chain.svg" alt="layered_chain" width="640" />
 </p>
@@ -213,6 +218,8 @@ orders > "charge" billing
 </details>
 
 ### Declarative Layout Hints (`layout { first, before, adjacent, north, south }`)
+
+*Language Reference*: [`layout {}` Block](LANGUAGE_REFERENCE.md#layout-constraints-block-layout_block) · [Declarative Layout Hints Guide](DECLARATIVE_LAYOUT_HINTS.md)
 
 <p align="center">
   <img src="images/generated/layout_hints.svg" alt="layout_hints" width="640" />
@@ -270,6 +277,8 @@ logger > archive
 </details>
 
 ### Edge Tail, Head & Center Labels (Cardinality)
+
+*Language Reference*: [Edge Connector (Tail, Head, Color & Weight)](LANGUAGE_REFERENCE.md#edge-connector-tail-head-color--weight-edge_connector)
 
 <p align="center">
   <img src="images/generated/edge_tail_head.svg" alt="edge_tail_head" width="560" />
@@ -346,7 +355,7 @@ Course.Professor
 
 </details>
 
-Prefixing a group with `!` (`{!Person; Person ...}`) creates a **scoped namespace** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
+Prefixing a group with `!` (`{!Person; Person ...}`) creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
 
 <p align="center">
   <img src="images/generated/umlclass_scoped.svg" alt="umlclass_scoped" width="640" />
@@ -600,7 +609,8 @@ svc4 > svc2
 
 ## 11. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
 
-Diagrammer supports attaching local `.png` icons (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
+Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image) (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
+*Language Reference*: [Custom Shape Definition (`define`)](LANGUAGE_REFERENCE.md#custom-shape-definition-define_block) · [Custom Operator Definition (`define operator`)](LANGUAGE_REFERENCE.md#custom-operator-definition-define_operator_block) · [Images vs. Inline SVG](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image)
 
 <p align="center">
   <img src="images/generated/dynamic_shapes.svg" alt="dynamic_shapes" width="620" />
@@ -689,7 +699,8 @@ Alice ~> Taxi; "Hails cab"
 
 ## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
 
-All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel:
+All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel.
+*Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <p align="center">
   <img src="images/generated/sankey_flow.svg" alt="sankey_flow" width="740" />
@@ -731,6 +742,8 @@ checkout > (exit 50%, purchase 50%)
 </details>
 
 ## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
+
+*Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <p align="center">
   <img src="images/generated/pie_donut.svg" alt="pie_donut" width="540" />
@@ -791,6 +804,8 @@ ops > (security[Security] 50%, support[Support])
 </details>
 
 ## 14. Relationship Matrix, RACI & Data-Driven Heatmap
+
+*Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <p align="center">
   <img src="images/generated/matrix_relationship.svg" alt="matrix_relationship" width="360" />
@@ -877,6 +892,8 @@ data {
 
 ## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
+*Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Numeric Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
+
 <p align="center">
   <img src="images/generated/venn_4set.svg" alt="venn_4set" width="620" />
 </p>
@@ -945,6 +962,8 @@ rs[Rust] 80 #f97316
 </details>
 
 ## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
+
+*Language Reference*: [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block) · [Groups](LANGUAGE_REFERENCE.md#groups--scoping)
 
 <p align="center">
   <img src="images/generated/chord_flows.svg" alt="chord_flows" width="560" />

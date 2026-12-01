@@ -10,6 +10,7 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 ## 1. Polymorphic Multi-Engine Composition (Multiple Visualizers in One Render)
 
 Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
+*Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
 
 <!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=540 -->
 
@@ -18,16 +19,20 @@ Diagrammer can run **multiple interconnected visualization engines inside a sing
 ## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
 Native structured control-flow rendering with Start/End stadium terminators, decision diamonds, orthogonal loopback rails, and `"Yes"`/`"No"` pills. (You can also transpile the exact same source to DOT via `./diagrammer dot` if needed.)
+*Language Reference*: [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Bracketed Node Labels](LANGUAGE_REFERENCE.md#bracketed-node-label-single-line--multi-line-node_bracket_label)
 
 <!-- @diagrammer id=flowchart_deploy src=tests/test_inputs/flowchart_deploy.txt vis=flowchart width=480 -->
 
 ## 3. Native Sequence Diagram (Full Feature Showcase)
 
-Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators:
+Styled participants, broadcasts, auto-return calls, phase dividers, inline notes (`::`), self-calls, activation bars, async dashed returns, lost signals (`/>`), `if / else` (`alt`) frames, `while` (`loop`) frames, and time-gap separators.
+*Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Event Chains](LANGUAGE_REFERENCE.md#event-chain-event_chain) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
 <!-- @diagrammer id=sequence_showcase src=tests/test_inputs/sequence_showcase.txt vis=native_sequence width=660 -->
 
 ## 4. Layered DAG, Architecture & Declarative Layout Hints
+
+*Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Fan-ins & Fan-outs](LANGUAGE_REFERENCE.md#parenthesized-fan-out--subgraph-inner_graph) · [Built-in Shapes](LANGUAGE_REFERENCE.md#built-in-node-shapes-shapes) · [Theme Block](LANGUAGE_REFERENCE.md#theme-block-theme_block)
 
 <!-- @diagrammer id=layered_chain vis=layered width=640 -->
 ```diagrammer
@@ -65,9 +70,13 @@ orders > "charge" billing
 
 ### Declarative Layout Hints (`layout { first, before, adjacent, north, south }`)
 
+*Language Reference*: [`layout {}` Block](LANGUAGE_REFERENCE.md#layout-constraints-block-layout_block) · [Declarative Layout Hints Guide](DECLARATIVE_LAYOUT_HINTS.md)
+
 <!-- @diagrammer id=layout_hints src=tests/test_inputs/layout_hints.txt vis=layered width=640 -->
 
 ### Edge Tail, Head & Center Labels (Cardinality)
+
+*Language Reference*: [Edge Connector (Tail, Head, Color & Weight)](LANGUAGE_REFERENCE.md#edge-connector-tail-head-color--weight-edge_connector)
 
 <!-- @diagrammer id=edge_tail_head vis=layered width=560 -->
 ```diagrammer
@@ -89,7 +98,7 @@ Standard UML class boxes with fields, methods, inheritance, and associations:
 
 <!-- @diagrammer id=umlclass src=tests/test_inputs/umlclass.txt vis=layered width=640 -->
 
-Prefixing a group with `!` (`{!Person; Person ...}`) creates a **scoped namespace** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
+Prefixing a group with `!` (`{!Person; Person ...}`) creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
 
 <!-- @diagrammer id=umlclass_scoped src=tests/test_inputs/umlclass_scoped.txt vis=layered width=640 -->
 
@@ -167,7 +176,8 @@ svc4 > svc2
 
 ## 11. Pure Inline Vector SVG Shapes (`define`) vs. Local Images & Custom Operators
 
-Diagrammer supports attaching local `.png` icons (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
+Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image) (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
+*Language Reference*: [Custom Shape Definition (`define`)](LANGUAGE_REFERENCE.md#custom-shape-definition-define_block) · [Custom Operator Definition (`define operator`)](LANGUAGE_REFERENCE.md#custom-operator-definition-define_operator_block) · [Images vs. Inline SVG](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image)
 
 <!-- @diagrammer id=dynamic_shapes src=tests/test_inputs/dynamic_shapes.txt vis=layered width=620 -->
 
@@ -175,17 +185,22 @@ Diagrammer supports attaching local `.png` icons (`a/camera.png > b/laptop.png`,
 
 ## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
 
-All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel:
+All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON + JSONPath**, and **Inline XML + XPath** — project to the exact same Sankey funnel.
+*Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <!-- @diagrammer-sankey id=sankey_flow srcs=tests/test_inputs/sankey_weights.txt:1. Inline Numeric Weights,tests/test_inputs/sankey_csv.txt:2. Inline CSV Data Block,tests/test_inputs/sankey_json.txt:3. Inline JSON + JSONPath,tests/test_inputs/sankey_xml.txt:4. Inline XML + XPath width=740 -->
 
 ## 13. Donut & Multi-Level Pie / Sunburst (Auto-Remainder)
+
+*Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <!-- @diagrammer id=pie_donut src=tests/test_inputs/pie_donut.txt vis=donut width=540 -->
 
 <!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=540 -->
 
 ## 14. Relationship Matrix, RACI & Data-Driven Heatmap
+
+*Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
 <!-- @diagrammer id=matrix_relationship src=tests/test_inputs/matrix_relationship.txt vis=matrix width=360 -->
 
@@ -195,11 +210,15 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 
 ## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
+*Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Numeric Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
+
 <!-- @diagrammer id=venn_4set src=tests/test_inputs/venn_4set.txt vis=venn width=620 -->
 
 <!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=520 -->
 
 ## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
+
+*Language Reference*: [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block) · [Groups](LANGUAGE_REFERENCE.md#groups--scoping)
 
 <!-- @diagrammer id=chord_flows src=tests/test_inputs/chord_flows.txt vis=chord width=560 -->
 

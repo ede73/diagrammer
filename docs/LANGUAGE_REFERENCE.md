@@ -132,7 +132,7 @@ a > (b 60%, c 40%) > d
 
 ### Edge Connector (Tail, Head, Color & Weight) (`edge_connector`)
 
-Connects targets with optional tail label (before operator), compass ports, color, numeric weight, and head/center inline label (after operator).
+Connects targets with optional tail label (before operator), compass ports, color, numeric weight, and head/center inline label (after operator). *Gallery*: [Edge Tail, Head & Center Labels](GALLERY.md#edge-tail-head--center-labels-cardinality).
 
 ```ebnf
 edge_connector ::= INLINE_STRING? , COMPASS? , EVENT , COMPASS? , color_or_variable? , WEIGHT? , INLINE_STRING? ;
@@ -160,7 +160,7 @@ a > "req" b > "resp" c; end-to-end flow
 
 ### Numeric & Percentage Weight (`WEIGHT`)
 
-Numeric quantity or percentage (`10`, `14.9%`, `@75%`) powering Sankey, Pie/Donut, Multi-level Pie (with auto-remainder), Proportional Venn, Heatmap, and Chord visualizers.
+Numeric quantity or percentage (`10`, `14.9%`, `@75%`) powering Sankey, Pie/Donut, Multi-level Pie (with auto-remainder), Proportional Venn, Heatmap, and Chord visualizers. *Gallery*: [Sankey](GALLERY.md#12-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Pie & Sunburst](GALLERY.md#13-donut--multi-level-pie--sunburst-auto-remainder) · [Venn](GALLERY.md#15-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax).
 
 ```ebnf
 WEIGHT ::= "@"? , ASCII_DIGIT+ , ("." , ASCII_DIGIT+)? , "%"? ;
@@ -172,7 +172,7 @@ a 10 > (c 100, d 50%)
 
 ### Declarative Data Block (`data_block`)
 
-Separates numeric data from topology. Supports inline weights (`a 10`, `a > b 700`), inline `csv {}` / `json {}` / `xml {}` payloads, external `load "file.csv"` or `load https://...`, `rows $.path[*]`, and `map <role> <selector> [to <targets>]`.
+Separates numeric data from topology. Supports inline weights (`a 10`, `a > b 700`), inline `csv {}` / `json {}` / `xml {}` payloads, external `load "file.csv"` or `load https://...`, `rows $.path[*]`, and `map <role> <selector> [to <targets>]`. *Gallery*: [4-Source Sankey](GALLERY.md#12-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Heatmap](GALLERY.md#14-relationship-matrix-raci--data-driven-heatmap) · [Chord](GALLERY.md#16-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling).
 
 ```ebnf
 data_block ::= DATA_KW , "{" , data_body , "}" ;
@@ -194,7 +194,7 @@ data {
 
 ### Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`) (`group_start`)
 
-Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`.
+Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#5-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#7-swimlane-process).
 
 ```ebnf
 group_start ::=
@@ -232,7 +232,7 @@ theme {
 
 ### Layout Constraints Block (`layout_block`)
 
-Declarative spatial hints (`direction`, `rank-separation`, `node-separation`, `first`, `last`, `before`/`after`, `align`, `adjacent`, `together`, `north`/`south`/`east`/`west`). Works at root or scoped inside any `{Group}`.
+Declarative spatial hints (`direction`, `rank-separation`, `node-separation`, `first`, `last`, `before`/`after`, `align`, `adjacent`, `together`, `north`/`south`/`east`/`west`). Works at root or scoped inside any `{Group}`. *Gallery*: [Declarative Layout Hints](GALLERY.md#declarative-layout-hints-layout--first-before-adjacent-north-south-) · [Full Guide](DECLARATIVE_LAYOUT_HINTS.md).
 
 ```ebnf
 layout_block ::= LAYOUT_KW , "{" , layout_item* , "}" ;
@@ -251,7 +251,7 @@ layout {
 
 ### Custom Shape Definition (`define_block`)
 
-Defines a reusable custom vector shape from geometric primitives or inline `<svg>...</svg>`.
+Defines a reusable custom vector shape from geometric primitives or inline `<svg>...</svg>`. *Gallery*: [Pure Inline Vector SVG Shapes](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 
 ```ebnf
 define_block ::= DEFINE_KW , define_name , define_params? , "{" , define_statement* , "}" ;
@@ -265,7 +265,7 @@ define router {
 
 ### Custom Operator Definition (`define_operator_block`)
 
-Customizes the default style, color, arrowhead, or direction of any edge operator.
+Customizes the default style, color, arrowhead, or direction of any edge operator. *Gallery*: [Custom Operators](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 
 ```ebnf
 define_operator_block ::= DEFINE_KW , OPERATOR_KW , EVENT , "{" , operator_entry* , "}" ;
@@ -282,7 +282,7 @@ define operator ==> {
 
 ### Visualizer Directive & Polymorphic Multi-Engine Composition (`visualizer`)
 
-Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming).
+Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming). *Gallery*: [Polymorphic Multi-Engine Composition](GALLERY.md#1-polymorphic-multi-engine-composition-multiple-visualizers-in-one-render) · [ISO 5807 Flowchart](GALLERY.md#2-iso-5807-flowchart-if--else-while-do--until).
 
 ```ebnf
 visualizer ::= VISUALIZER_KW , NAME ;
@@ -362,7 +362,7 @@ a:e > :w b
 
 ### Local Icon Image (PNG) vs. Inline SVG (`IMAGE`)
 
-Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output.
+Attaches a local `.png` raster icon to a node (e.g. `a/camera.png > b/laptop.png`). While local images are supported, prefer **pure inline SVG** via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`) for infinite vector sharpness, automatic theme adaptation, and zero external file dependencies in a single portable SVG output. *Gallery*: [Inline SVG vs. Local Images](GALLERY.md#11-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
 
 ```ebnf
 IMAGE ::= "/" , ASCII_ALPHANUMERIC+ , ".png" ;

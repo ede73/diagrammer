@@ -9,7 +9,39 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 
 ## 1. Layered DAG & Architecture
 
-<!-- @diagrammer id=layered_chain src=tests/test_inputs/state.txt vis=layered width=620 -->
+<!-- @diagrammer id=layered_chain vis=layered width=640 -->
+```diagrammer
+visualizer layered
+
+theme {
+    background: transparent
+}
+
+{Edge #1e3a8a; Edge Layer
+    client[Web / Mobile
+Client] #3b82f6
+    gw[API Gateway] #2563eb
+}
+
+{Services #1e293b; Core Services
+    auth[Auth Service] #7c3aed
+    orders[Order Service] #059669
+    billing[Billing] #0d9488
+}
+
+{Data #312e81; Storage
+    database pg[PostgreSQL] #4f46e5
+    database redis[Redis Cache] #e11d48
+}
+
+client > "HTTPS" gw
+gw > "JWT" auth
+gw > "gRPC" orders
+orders > "charge" billing
+(auth, orders) > redis
+(orders, billing) > pg
+```
+<!-- @end -->
 
 ## 2. State Machine
 

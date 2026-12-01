@@ -12,29 +12,42 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 ## 1. Layered DAG & Architecture
 
 <p align="center">
-  <img src="images/generated/layered_chain.svg" alt="layered_chain" width="620" />
+  <img src="images/generated/layered_chain.svg" alt="layered_chain" width="640" />
 </p>
 
 <details>
-<summary>Diagrammer Source (`tests/test_inputs/state.txt`)</summary>
+<summary>Diagrammer Source</summary>
 
 ```diagrammer
-visualizer state
+visualizer layered
 
-START xstart
-VERTEX COLOR #7473b3
+theme {
+    background: transparent
+}
 
-$(green:#00ff00)
-dashed idle$(red:#ff0000);idle\nevent
-xstart>idle
-idle>$(green)"on sound"start_forward>$(green)dotted moving_forward > "on touch"stop_motor
+{Edge #1e3a8a; Edge Layer
+    client[Web / Mobile
+Client] #3b82f6
+    gw[API Gateway] #2563eb
+}
 
-moving_forward>"on sound"start_backward>rounded moving_backward>$(green)"on sound"start_forward
-moving_backward>"on touch"stop_motor
-stop_motor>idle
+{Services #1e293b; Core Services
+    auth[Auth Service] #7c3aed
+    orders[Order Service] #059669
+    billing[Billing] #0d9488
+}
 
-EQUAL start_forward,moving_backward
-EQUAL start_backward,moving_forward
+{Data #312e81; Storage
+    database pg[PostgreSQL] #4f46e5
+    database redis[Redis Cache] #e11d48
+}
+
+client > "HTTPS" gw
+gw > "JWT" auth
+gw > "gRPC" orders
+orders > "charge" billing
+(auth, orders) > redis
+(orders, billing) > pg
 ```
 
 </details>

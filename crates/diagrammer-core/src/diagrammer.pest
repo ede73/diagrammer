@@ -63,7 +63,7 @@ NUMBER = @{ ASCII_DIGIT+ }
 /// @section Nodes & Labels
 /// @title Built-in Node Shapes
 /// @example diamond [Is Valid?] > database db
-/// Built-in geometric and diagramming shapes usable directly before a node name.
+/// Built-in geometric and diagramming shapes usable directly before a node name. See also: [Custom Shape Definition](#custom-shape-definition-define_block) for runtime dynamic shapes (`define <name> { ... }`).
 SHAPES = @{
     (^"actor" | ^"beginpoint" | ^"right" | ^"circle" | ^"cloud" | ^"condition" | ^"database" |
      ^"default" | ^"diamond" | ^"dots" | ^"doublecircle" | ^"ellipse" | ^"endpoint" | ^"input" |
@@ -86,7 +86,7 @@ LINE_CHAR = _{ "." | "=" | "-" | "~" | "*" | ("/" ~ !"/") }
 /// @section Edges & Chains
 /// @title Edge Operator
 /// @example a > b, c .> d, e --> f, g <=> h
-/// Directed, reverse, bidirectional, dotted (`.`), dashed (`-`), double (`=`), wavy (`~`), starred (`*`), or broken (`/`) edge connectors.
+/// Directed, reverse, bidirectional, dotted (`.`), dashed (`-`), double (`=`), wavy (`~`), starred (`*`), or broken (`/`) edge connectors. See also: [Custom Operator Definition](#custom-operator-definition-define_operator_block) for runtime custom operators.
 EVENT = @{
     ("<<" | "<" | "|") ~ LINE_CHAR* ~ (">>" | ">" | "|")
   | ("<<" | "<" | "|") ~ LINE_CHAR+

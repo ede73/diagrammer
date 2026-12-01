@@ -54,7 +54,7 @@ node1; Display Name[https://example.com]
 
 ### Built-in Node Shapes (`SHAPES`)
 
-Built-in geometric and diagramming shapes usable directly before a node name.
+Built-in geometric and diagramming shapes usable directly before a node name. See also: [Custom Shape Definition](#custom-shape-definition-define_block) for runtime dynamic shapes (`define <name> { ... }`).
 
 ```ebnf
 SHAPES ::=
@@ -96,7 +96,7 @@ rounded database db[Primary DB] #2563eb 75%
 
 ### Edge Operator (`EVENT`)
 
-Directed, reverse, bidirectional, dotted (`.`), dashed (`-`), double (`=`), wavy (`~`), starred (`*`), or broken (`/`) edge connectors.
+Directed, reverse, bidirectional, dotted (`.`), dashed (`-`), double (`=`), wavy (`~`), starred (`*`), or broken (`/`) edge connectors. See also: [Custom Operator Definition](#custom-operator-definition-define_operator_block) for runtime custom operators.
 
 ```ebnf
 EVENT ::=

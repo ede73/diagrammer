@@ -219,9 +219,11 @@ impl CstVertexSpec {
     }
 }
 
-/// An edge operator connector with optional compass ports, color, inline label, and verbatim text.
+/// An edge operator connector with optional tail/head labels, compass ports, color, and verbatim text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CstConnector {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lcompass: Option<String>,
     pub operator: String,
@@ -238,6 +240,7 @@ pub struct CstConnector {
 impl CstConnector {
     pub fn simple(op: impl Into<String>) -> Self {
         Self {
+            tail_label: None,
             lcompass: None,
             operator: op.into(),
             rcompass: None,
@@ -248,7 +251,8 @@ impl CstConnector {
     }
 
     fn fields_match(&self, other: &Self) -> bool {
-        self.lcompass == other.lcompass
+        self.tail_label == other.tail_label
+            && self.lcompass == other.lcompass
             && self.operator == other.operator
             && self.rcompass == other.rcompass
             && self.color == other.color
@@ -262,6 +266,10 @@ impl CstConnector {
             }
         }
         let mut s = String::new();
+        if let Some(ref tl) = self.tail_label {
+            s.push_str(tl);
+            s.push(' ');
+        }
         if let Some(ref lc) = self.lcompass {
             s.push_str(lc);
         }
@@ -2784,7 +2792,13 @@ fn parse_connector(pair: Pair<Rule>, src: &str) -> CstConnector {
                 seen_event = true;
             }
             Rule::color_or_variable => conn.color = Some(p.as_str().trim().to_string()),
-            Rule::INLINE_STRING => conn.inline_label = Some(p.as_str().trim().to_string()),
+            Rule::INLINE_STRING => {
+                if !seen_event {
+                    conn.tail_label = Some(p.as_str().trim().to_string());
+                } else {
+                    conn.inline_label = Some(p.as_str().trim().to_string());
+                }
+            }
             _ => {}
         }
     }
@@ -3118,5 +3132,74 @@ gw[API Gateway] > \"HTTPS\" (diamond [Is Valid?], cache[Redis] #38bdf8)
             "Mermaid must render multiline newlines as <br/>:\n{}",
             mmd_out
         );
+    }
+
+    #[test]
+    fn test_cst_edge_tail_head_and_center_labels() {
+        let input = concat!(
+            "Order \"1\" > \"0..*\" LineItem; contains\n",
+            "node\"edge start\">\"edge end\"node1; edge center\n",
+            "a \"only tail\" > b; with center\n",
+            "c \"\" > \"only head\" d; head plus center\n",
+            "legacy > \"center edge label\" target\n",
+            "src[API Gateway] \"req\" > \"resp\" dst[Auth Service]; authenticates\n",
+        );
+
+        let cst = CstDocument::parse(input).expect("CST parse failed");
+        assert_eq!(cst.to_diagrammer(), input, "CST must roundtrip tail/head edge labels byte-for-byte");
+
+        let canvas = cst.desugar_to_canvas().expect("desugar failed");
+        let edges = canvas.get_edges();
+        assert_eq!(edges.len(), 6);
+
+        // 1. Order "1" > "0..*" LineItem; contains
+        assert_eq!(edges[0].left, "Order");
+        assert_eq!(edges[0].right, "LineItem");
+        assert_eq!(edges[0].tail_label.as_deref(), Some("1"));
+        assert_eq!(edges[0].head_label.as_deref(), Some("0..*"));
+        assert_eq!(edges[0].label.as_deref(), Some("contains"));
+
+        // 2. Tight zero-space syntax: node"edge start">"edge end"node1; edge center
+        assert_eq!(edges[1].left, "node");
+        assert_eq!(edges[1].right, "node1");
+        assert_eq!(edges[1].tail_label.as_deref(), Some("edge start"));
+        assert_eq!(edges[1].head_label.as_deref(), Some("edge end"));
+        assert_eq!(edges[1].label.as_deref(), Some("edge center"));
+
+        // 3. Tail + center only
+        assert_eq!(edges[2].tail_label.as_deref(), Some("only tail"));
+        assert_eq!(edges[2].head_label, None);
+        assert_eq!(edges[2].label.as_deref(), Some("with center"));
+
+        // 4. Empty tail "" enables head-only + center
+        assert_eq!(edges[3].tail_label, None);
+        assert_eq!(edges[3].head_label.as_deref(), Some("only head"));
+        assert_eq!(edges[3].label.as_deref(), Some("head plus center"));
+
+        // 5. Backward compatibility: `legacy > "center edge label" target` keeps center label
+        assert_eq!(edges[4].tail_label, None);
+        assert_eq!(edges[4].head_label, None);
+        assert_eq!(edges[4].label.as_deref(), Some("center edge label"));
+
+        // 6. Combined bracketed nodes + tail/head/center edge labels!
+        assert_eq!(edges[5].left, "src");
+        assert_eq!(edges[5].right, "dst");
+        assert_eq!(edges[5].tail_label.as_deref(), Some("req"));
+        assert_eq!(edges[5].head_label.as_deref(), Some("resp"));
+        assert_eq!(edges[5].label.as_deref(), Some("authenticates"));
+
+        // DOT emits taillabel + headlabel + label
+        let dot_out = crate::generators::make_generator("dot").unwrap().generate(&canvas);
+        assert!(dot_out.contains("taillabel=\"1\"") && dot_out.contains("headlabel=\"0..*\"") && dot_out.contains("label=\"contains\""), "DOT output:\n{}", dot_out);
+
+        // Mermaid Class emits native cardinality syntax (swapping tail/head when arrow direction reverses)
+        let mmd_class = crate::generators::make_generator("mermaid_class").unwrap().generate(&canvas);
+        assert!(mmd_class.contains("LineItem \"0..*\" <|-- \"1\" Order : contains"), "Mermaid Class output:\n{}", mmd_class);
+
+        // Native Layered SVG emits tail, head, and center label elements
+        let layered_svg = crate::generators::make_generator("layered").unwrap().generate(&canvas);
+        assert!(layered_svg.contains("dl-edge-tail-label") && layered_svg.contains(">1</text>"));
+        assert!(layered_svg.contains("dl-edge-head-label") && layered_svg.contains(">0..*</text>"));
+        assert!(layered_svg.contains(">contains</text>"));
     }
 }

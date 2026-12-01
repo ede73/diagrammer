@@ -3763,6 +3763,88 @@ fn test_pure_rust_browser_bracketed_and_multiline_nodes() {
     println!("Pure Rust browser test passed: freeform deduplication, multiline <tspan>, and in-place Visual Editor bracket editing verified!");
 }
 
+#[test]
+fn test_pure_rust_browser_edge_tail_head_center_labels() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const sample = [
+                "visualizer layered",
+                "Order[Customer Order] \"1\" > \"0..*\" LineItem[Order Item]; contains",
+                "gw[API Gateway] \"req\" > \"resp\" auth[Auth Service]; authenticates",
+                ""
+            ].join("\n");
+
+            window.setGraphText(sample);
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const svg = document.querySelector("#diagrammer-graph svg");
+            const tailLabels = svg ? Array.from(svg.querySelectorAll("text.dl-edge-tail-label")).map(t => t.textContent) : [];
+            const headLabels = svg ? Array.from(svg.querySelectorAll("text.dl-edge-head-label")).map(t => t.textContent) : [];
+            const allEdgeLabels = svg ? Array.from(svg.querySelectorAll("text.dl-edge-label")).map(t => t.textContent) : [];
+
+            const { generateForVisualizer } = await import("/parserInteractions.js");
+            const dotCode = await generateForVisualizer(sample, "dot");
+            const cstJson = await generateForVisualizer(sample, "cst");
+            const roundtripped = await generateForVisualizer(cstJson, "cst2code");
+
+            return JSON.stringify({
+                hasSvg: !!svg,
+                tailLabels,
+                headLabels,
+                allEdgeLabels,
+                dotCode,
+                roundtripExact: roundtripped === sample
+            });
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating edge tail/head label browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("EDGE TAIL/HEAD LABELS BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("roundtripExact").and_then(|v| v.as_bool()), Some(true), "WASM CST roundtrip must be byte-for-byte exact");
+
+    let tails: Vec<String> = val.get("tailLabels")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    let heads: Vec<String> = val.get("headLabels")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    let all: Vec<String> = val.get("allEdgeLabels")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+
+    assert!(tails.contains(&"1".to_string()) && tails.contains(&"req".to_string()), "Tail labels missing: {:?}", tails);
+    assert!(heads.contains(&"0..*".to_string()) && heads.contains(&"resp".to_string()), "Head labels missing: {:?}", heads);
+    assert!(all.contains(&"contains".to_string()) && all.contains(&"authenticates".to_string()), "Center labels missing: {:?}", all);
+
+    let dot = val.get("dotCode").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(dot.contains("taillabel=\"1\"") && dot.contains("headlabel=\"0..*\"") && dot.contains("label=\"contains\""), "DOT output missing labels:\n{}", dot);
+
+    println!("Pure Rust browser test passed: edge tail/head/center labels verified in Layered SVG, DOT, and WASM CST!");
+}
+
+
 
 
 

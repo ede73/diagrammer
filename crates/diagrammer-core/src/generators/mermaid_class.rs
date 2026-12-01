@@ -146,6 +146,21 @@ impl Generator for MermaidClass {
                 ("-->", left_id.clone(), right_id.clone())
             };
 
+            let swapped = lhs != left_id;
+            let (lhs_card, rhs_card) = if swapped {
+                (edge.head_label.as_deref(), edge.tail_label.as_deref())
+            } else {
+                (edge.tail_label.as_deref(), edge.head_label.as_deref())
+            };
+            let lhs_part = match lhs_card.map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                Some(c) => format!("{} \"{}\"", lhs, c.replace('"', "")),
+                None => lhs.clone(),
+            };
+            let rhs_part = match rhs_card.map(|s| s.trim()).filter(|s| !s.is_empty()) {
+                Some(c) => format!("\"{}\" {}", c.replace('"', ""), rhs),
+                None => rhs.clone(),
+            };
+
             let label = edge.label.as_deref().map(|s| s.trim()).unwrap_or("");
             if !label.is_empty() {
                 let clean_label = label
@@ -161,12 +176,12 @@ impl Generator for MermaidClass {
                     .trim()
                     .to_string();
                 if !clean_label.is_empty() {
-                    formatter.lout(&format!("{} {} {} : {}", lhs, rel_symbol, rhs, clean_label), None);
+                    formatter.lout(&format!("{} {} {} : {}", lhs_part, rel_symbol, rhs_part, clean_label), None);
                 } else {
-                    formatter.lout(&format!("{} {} {}", lhs, rel_symbol, rhs), None);
+                    formatter.lout(&format!("{} {} {}", lhs_part, rel_symbol, rhs_part), None);
                 }
             } else {
-                formatter.lout(&format!("{} {} {}", lhs, rel_symbol, rhs), None);
+                formatter.lout(&format!("{} {} {}", lhs_part, rel_symbol, rhs_part), None);
             }
         }
 

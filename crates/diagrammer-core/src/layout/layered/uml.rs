@@ -122,5 +122,6 @@ impl LayeredStyler for UmlStyler {
                 lx, ly, escape_xml(lbl)
             ));
         }
+        super::style::render_edge_endpoint_labels(edge, out);
     }
 }

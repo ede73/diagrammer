@@ -967,6 +967,16 @@ impl DiagrammerGenerator {
         }
         out.push(' ');
 
+        // Optional tail label before operator (`a "1" > "0..*" b; contains`)
+        let has_tail_or_head = edge.tail_label.is_some() || edge.head_label.is_some();
+        if let Some(ref tl) = edge.tail_label {
+            out.push('"');
+            out.push_str(tl);
+            out.push_str("\" ");
+        } else if edge.head_label.is_some() {
+            out.push_str("\"\" ");
+        }
+
         // Edge type and right compass
         out.push_str(&edge.edge_type);
         if let Some(ref rc) = edge.rcompass {
@@ -987,6 +997,13 @@ impl DiagrammerGenerator {
                 let formatted_c = Self::format_color(c, color_to_var);
                 out.push(' ');
                 out.push_str(&formatted_c);
+            }
+        }
+        if has_tail_or_head {
+            if let Some(ref hl) = edge.head_label {
+                out.push_str(" \"");
+                out.push_str(hl);
+                out.push('"');
             }
         }
         out.push(' ');

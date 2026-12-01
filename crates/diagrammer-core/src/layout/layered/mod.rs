@@ -41,6 +41,8 @@ pub struct LayeredEdge {
     pub from: String,
     pub to: String,
     pub label: Option<String>,
+    pub tail_label: Option<String>,
+    pub head_label: Option<String>,
     pub edge_type: String,
     pub color: Option<String>,
     pub textcolor: Option<String>,
@@ -660,6 +662,8 @@ impl LayeredGraph {
                     && e.from_member == from_member
                     && e.to_member == to_member
                     && e.label == edge.label
+                    && e.tail_label == edge.tail_label
+                    && e.head_label == edge.head_label
                     && e.edge_type == edge.edge_type
                     && e.line_type == edge.line_type()
             });
@@ -672,6 +676,8 @@ impl LayeredGraph {
                 from: left_target,
                 to: right_target,
                 label: edge.label.clone(),
+                tail_label: edge.tail_label.clone(),
+                head_label: edge.head_label.clone(),
                 edge_type: edge.edge_type.clone(),
                 color: edge.color.clone().or_else(|| canvas.defaults.edgecolor.clone()),
                 textcolor: edge.textcolor.clone().or_else(|| canvas.defaults.edgetextcolor.clone()),
@@ -2010,6 +2016,8 @@ impl LayeredGraph {
                 from: e.left.clone(),
                 to: e.right.clone(),
                 label: e.label.clone(),
+                tail_label: e.tail_label.clone(),
+                head_label: e.head_label.clone(),
                 edge_type: e.edge_type.clone(),
                 color: e.color.clone().or_else(|| Some("#38bdf8".to_string())),
                 textcolor: e.textcolor.clone().or_else(|| canvas.defaults.edgetextcolor.clone()),

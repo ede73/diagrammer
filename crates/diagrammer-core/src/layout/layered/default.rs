@@ -78,5 +78,6 @@ impl LayeredStyler for DefaultStyler {
                 lx, ly, escape_xml(lbl)
             ));
         }
+        super::style::render_edge_endpoint_labels(edge, out);
     }
 }

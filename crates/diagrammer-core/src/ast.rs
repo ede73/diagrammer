@@ -82,6 +82,10 @@ pub struct EdgeRef {
     pub right: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail_label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head_label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -113,6 +117,8 @@ impl EdgeRef {
             left: left.into(),
             right: right.into(),
             label: None,
+            tail_label: None,
+            head_label: None,
             color: None,
             textcolor: None,
             url: None,

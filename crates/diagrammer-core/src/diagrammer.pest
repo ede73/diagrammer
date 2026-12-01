@@ -49,9 +49,9 @@ COMPASS = @{ ":" ~ COMPASS_DIR }
 /// Semicolon label extending to the end of the line. Applies to the vertex on standalone declarations, to the edge(s) on edge chains, or to the group on `{Name; Label`.
 LABEL = @{ ";" ~ (!"\n" ~ ANY)* }
 /// @section Lexical Tokens
-/// @title Icon Image
+/// @title Icon Image (Legacy PNG)
 /// @example server /server.png
-/// Attaches a built-in or local PNG icon to a node.
+/// Attaches a legacy local `.png` icon to a node. Prefer crisp scalable inline SVGs via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`).
 IMAGE = @{ "/" ~ ASCII_ALPHANUMERIC+ ~ ".png" }
 /// @section Weights & Data
 /// @title Numeric & Percentage Weight

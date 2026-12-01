@@ -356,9 +356,9 @@ COMPASS ::= ":" , COMPASS_DIR ;
 a:e > :w b
 ```
 
-### Icon Image (`IMAGE`)
+### Icon Image (Legacy PNG) (`IMAGE`)
 
-Attaches a built-in or local PNG icon to a node.
+Attaches a legacy local `.png` icon to a node. Prefer crisp scalable inline SVGs via [Custom Shape Definition](#custom-shape-definition-define_block) (`define <name> { <svg>...</svg> }`).
 
 ```ebnf
 IMAGE ::= "/" , ASCII_ALPHANUMERIC+ , ".png" ;

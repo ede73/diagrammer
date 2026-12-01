@@ -55,6 +55,14 @@ Order "1" > "0..*" LineItem; contains
 
 See the full **[Language Reference](docs/LANGUAGE_REFERENCE.md)** and **[Visual Gallery](docs/GALLERY.md)**.
 
+## Interactive Web UI (Code + Visual Editing)
+
+Run `./diagrammer serve 8000` and open `http://localhost:8000/index.html` for a **100% client-side, zero-server** studio powered by WebAssembly:
+
+- **Live Code Editing**: Ace editor with custom Diagrammer syntax highlighting, instant in-browser WASM rendering, snippet & shape palettes, light/dark theme toggle, and 100+ runnable examples.
+- **Two-Way Visual Editing (Verbatim CST)**: edit node/edge labels, shapes, and colors directly on the rendered SVG; add nodes, edges, and groups; drag to reorder or reparent — every visual edit surgically rewrites the source code while preserving your comments, indentation, and layout structure ([CST Architecture](docs/CST_ARCHITECTURE.md)).
+- **Private & Portable**: everything stays in your browser's local storage with one-click standalone SVG export.
+
 ## Architecture & Project Layout
 
 - `crates/diagrammer-core/` — 100% Rust core: Pest PEG grammar (`src/diagrammer.pest`), lossless verbatim CST (`src/cst.rs`), AST/desugarer (`src/builder.rs`), declarative CSV/JSON/XML data engine (`src/data.rs`), native SVG layout engines (`src/layout/`), transpilers (`src/generators/`), and native CLI binary.

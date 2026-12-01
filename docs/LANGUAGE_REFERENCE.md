@@ -70,7 +70,7 @@ diamond [Is Valid?] > database db
 
 ### Built-in Node Styles (`STYLES`)
 
-Visual border and fill modifiers placed before a shape or node name.
+Visual border and fill modifiers placed before a shape or node name. See also: [Theme Block](#theme-block-theme_block) for global style defaults and [Custom Operator Definition](#custom-operator-definition-define_operator_block) for edge style overrides.
 
 ```ebnf
 STYLES ::= ("dotted" | "dashed" | "solid" | "bold" | "rounded" | "diagonals" | "invis" | "singularity") ;

@@ -1,0 +1,20 @@
+visualizer multipie
+
+// Engineering & Product Budget Sunburst with multi-line bracket labels
+total[Annual
+Budget] #1e293b > (
+    eng[Engineering] 55% #2563eb,
+    prod[Product] 25% #7c3aed,
+    ops[Operations] #0d9488
+)
+
+eng > (
+    core[Core
+Platform] 45%,
+    ai[AI / ML] 35%,
+    infra[Cloud
+Infra]
+)
+prod > (design[Design] 40%, research[Research] 35%, pm[PM])
+ops > (security[Security] 50%, support[Support])
+

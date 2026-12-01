@@ -1,0 +1,16 @@
+visualizer donut
+
+// Operators Available by Function — driven by inline CSV data
+data {
+    csv {
+        Function,Share,Color
+        Machinist,14.9%,#4f81bd
+        Welder,15.0%,#92c553
+        Forklift Operators,26.4%,#ff8559
+        Line Operators,43.6%,#c093ff
+    }
+    map name  "Function"
+    map value "Share"
+    map color "Color"
+}
+

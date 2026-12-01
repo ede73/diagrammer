@@ -3638,6 +3638,132 @@ fn test_pure_rust_browser_drag_reparent_and_group_naming() {
     println!("Pure Rust browser test passed: Drag-to-Group, Pull-out-of-Group, group-to-group edges, and all 4 group naming/anonymous forms verified!");
 }
 
+#[test]
+fn test_pure_rust_browser_bracketed_and_multiline_nodes() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const sample = [
+                "visualizer layered",
+                "[Hahah this is awesome]>[yes it is]",
+                "[is it really]>[Hahah this is awesome]",
+                "id1[this",
+                "could also be",
+                "pretty visuallyformatted shit]>node2",
+                ""
+            ].join("\n");
+
+            window.setGraphText(sample);
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const svg = document.querySelector("#diagrammer-graph svg");
+            const nodeEls = svg ? Array.from(svg.querySelectorAll("g.dl-node")) : [];
+            const nodeIds = nodeEls.map(el => (el.getAttribute("id") || "").replace(/^node-/, ""));
+            const edgeCount = svg ? svg.querySelectorAll("path.dl-edge-path").length : 0;
+
+            const id1El = svg ? svg.querySelector('g.dl-node#node-id1') : null;
+            const id1Tspans = id1El ? Array.from(id1El.querySelectorAll("tspan")).map(t => t.textContent) : [];
+            const id1Rect = id1El ? id1El.querySelector("rect") : null;
+            const id1Height = id1Rect ? parseFloat(id1Rect.getAttribute("height") || "0") : 0;
+
+            // Click `id1` in Visual Editor and update its bracket label in-place
+            id1El.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            await new Promise(r => setTimeout(r, 250));
+            const lblInput = document.getElementById("inspector-node-label");
+            const saveBtn = document.getElementById("inspector-node-save-btn");
+            if (!lblInput || !saveBtn) return JSON.stringify({ error: "Node inspector did not open for id1" });
+            lblInput.value = "Updated Bracket Label";
+            lblInput.dispatchEvent(new Event("input", { bubbles: true }));
+            saveBtn.click();
+            await new Promise(r => setTimeout(r, 450));
+            const codeAfterEdit = window.editor.getValue();
+
+            // Click freeform `[Hahah this is awesome]` node and update its label -> both occurrences update!
+            const freeEl = document.querySelector('#diagrammer-graph svg g.dl-node[id^="node-n_hahah_this_is_awesome_"]');
+            if (!freeEl) return JSON.stringify({ error: "Freeform node not found in SVG" });
+            freeEl.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            await new Promise(r => setTimeout(r, 250));
+            const lblInput2 = document.getElementById("inspector-node-label");
+            const saveBtn2 = document.getElementById("inspector-node-save-btn");
+            lblInput2.value = "Still Awesome";
+            lblInput2.dispatchEvent(new Event("input", { bubbles: true }));
+            saveBtn2.click();
+            await new Promise(r => setTimeout(r, 450));
+            const codeAfterFreeEdit = window.editor.getValue();
+
+            return JSON.stringify({
+                hasSvg: !!svg,
+                nodeCount: nodeIds.length,
+                nodeIds,
+                edgeCount,
+                id1Tspans,
+                id1Height,
+                codeAfterEdit,
+                codeAfterFreeEdit
+            });
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating bracketed node browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("BRACKETED NODES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    // 5 unique nodes: [Hahah this is awesome], [yes it is], [is it really], id1, node2
+    assert_eq!(val.get("nodeCount").and_then(|v| v.as_u64()), Some(5), "Expected 5 deduplicated nodes");
+    assert_eq!(val.get("edgeCount").and_then(|v| v.as_u64()), Some(3), "Expected 3 edges");
+
+    let tspans: Vec<String> = val.get("id1Tspans")
+        .and_then(|v| v.as_array())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    assert_eq!(
+        tspans,
+        vec!["this", "could also be", "pretty visuallyformatted shit"],
+        "Multiline bracket node must render 3 <tspan> lines"
+    );
+    let id1_h = val.get("id1Height").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    assert!(id1_h >= 70.0, "3-line node box height must expand for multiline text, got {}", id1_h);
+
+    let code_after = val.get("codeAfterEdit").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(
+        code_after.contains("id1[Updated Bracket Label]>node2"),
+        "Editing bracketed node label in Visual Editor must update `id1[...]` in-place, got:\n{}",
+        code_after
+    );
+    assert!(
+        code_after.contains("[Hahah this is awesome]>[yes it is]"),
+        "Other bracketed statements must remain verbatim, got:\n{}",
+        code_after
+    );
+
+    let code_after_free = val.get("codeAfterFreeEdit").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(
+        code_after_free.contains("[Still Awesome]>[yes it is]")
+            && code_after_free.contains("[is it really]>[Still Awesome]"),
+        "Editing freeform bracket node label must update ALL occurrences in-place, got:\n{}",
+        code_after_free
+    );
+
+    println!("Pure Rust browser test passed: freeform deduplication, multiline <tspan>, and in-place Visual Editor bracket editing verified!");
+}
+
+
 
 
 

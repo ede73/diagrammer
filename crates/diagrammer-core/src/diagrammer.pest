@@ -6,6 +6,7 @@ COMMENT = _{ "//" ~ (!"\n" ~ ANY)* }
 COLOR = @{ "#" ~ ASCII_HEX_DIGIT{6} }
 VARIABLE = @{ "$(" ~ (!")" ~ ANY)+ ~ ")" }
 INLINE_STRING = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+NODE_BRACKET_LABEL = @{ "[" ~ ("\\]" | !"]" ~ ANY)* ~ "]" }
 COMPASS_DIR = @{
     (^"nw" | ^"ne" | ^"n" | ^"sw" | ^"se" | ^"s" | ^"e" | ^"w")
     ~ !(ASCII_ALPHANUMERIC | "_")
@@ -165,12 +166,19 @@ GROUP_KW = @{ ^"group" ~ !(ASCII_ALPHANUMERIC | "_") }
 group_start = ${ (GROUP_KW | "{") ~ SAME_LINE_SPACE* ~ "!"? ~ SAME_LINE_SPACE* ~ NAME? ~ SAME_LINE_SPACE* ~ color_or_variable? ~ SAME_LINE_SPACE* ~ LABEL? }
 group_end = { GROUP_KW ~ ^"end" | "}" }
 
-vertex_name_spec = ${
-    STYLES ~ SAME_LINE_SPACE+ ~ (SHAPES | custom_shape) ~ SAME_LINE_SPACE+ ~ NAME
-  | STYLES ~ SAME_LINE_SPACE+ ~ NAME
-  | (SHAPES | custom_shape) ~ SAME_LINE_SPACE+ ~ NAME
-  | SHAPES
+vertex_ident = ${
+    NAME ~ NODE_BRACKET_LABEL
+  | NODE_BRACKET_LABEL
   | NAME
+}
+
+vertex_name_spec = ${
+    STYLES ~ SAME_LINE_SPACE+ ~ (SHAPES | custom_shape) ~ SAME_LINE_SPACE+ ~ vertex_ident
+  | STYLES ~ SAME_LINE_SPACE+ ~ vertex_ident
+  | (SHAPES | custom_shape) ~ SAME_LINE_SPACE+ ~ vertex_ident
+  | SHAPES ~ NODE_BRACKET_LABEL
+  | SHAPES
+  | vertex_ident
 }
 
 vertex_attrs = {

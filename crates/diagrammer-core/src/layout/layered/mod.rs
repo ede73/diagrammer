@@ -214,8 +214,18 @@ fn create_layered_node_from_obj(
     let shape = obj.get_shape().unwrap_or("rounded").to_string();
     let style = obj.get_style().map(|s| s.to_string());
     let image = obj.get_image().map(|s| s.to_string());
-    let mut w = ((label.len() as f64) * 8.8 + 36.0).max(84.0);
-    let mut h = 40.0;
+    let label_lines: Vec<&str> = label.split('\n').collect();
+    let max_line_len = label_lines
+        .iter()
+        .map(|l| l.chars().count())
+        .max()
+        .unwrap_or(0);
+    let mut w = ((max_line_len as f64) * 8.8 + 36.0).max(84.0);
+    let mut h = if label_lines.len() > 1 {
+        ((label_lines.len() as f64) * 18.0 + 22.0).max(40.0)
+    } else {
+        40.0
+    };
 
     if let Some(template) = canvas.type_registry.get_shape(&shape) {
         if let Some(tw) = template.width {

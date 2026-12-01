@@ -1,4 +1,5 @@
 import { getError, getInputElement, getSelectedVisualizer, setError, setVisualizer, isLockHintsEnabled } from './uiComponentAccess.js';
+import { visualizations } from './config.js';
 import { makeHTTPPost } from './ajax.js';
 import { getLogicalFiles } from './localStorage.js';
 let wasmModule = null;
@@ -95,7 +96,11 @@ function extractScriptVisualizer(diagrammerCode) {
 }
 export function parse(diagrammerCode, successCallback, failureCallback, preferScriptSpecifiedVisualizer = false, filename = null) {
     if (preferScriptSpecifiedVisualizer && !isLockHintsEnabled()) {
-        const scriptVisualizer = extractScriptVisualizer(diagrammerCode) || 'layered';
+        let scriptVisualizer = extractScriptVisualizer(diagrammerCode) || 'layered';
+        const visObj = visualizations.find(v => v.name === scriptVisualizer);
+        if (!visObj || !visObj.webVisualizer) {
+            scriptVisualizer = 'layered';
+        }
         setVisualizer(scriptVisualizer);
         console.debug(`  .. changed visualizer to: ${scriptVisualizer}`);
     }

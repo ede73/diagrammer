@@ -3,6 +3,7 @@ pub mod chord;
 pub mod dendrogram;
 pub mod diagrammer;
 pub mod digraph;
+pub mod flowchart;
 pub mod force;
 pub mod grid;
 pub mod layered;
@@ -153,6 +154,7 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "tree" | "radial" | "native_tree" | "fan" => Some(Box::new(tree::TreeGenerator)),
         "venn" => Some(Box::new(venn::VennGenerator)),
         "chord" => Some(Box::new(chord::ChordGenerator)),
+        "flowchart" | "flow" => Some(Box::new(flowchart::FlowchartGenerator)),
         _ => None,
     }
 }

@@ -1,0 +1,16 @@
+visualizer flowchart
+
+// CI/CD Deployment Pipeline Flowchart with nested control flow
+build[Build & Package] #2563eb
+
+if unit tests pass then
+    stage[Deploy to Staging] #7c3aed
+    do
+        probe[Health Check] #0ea5e9
+    until healthy
+    prod[Promote to Prod] #059669
+else
+    notify[Alert Team] #dc2626
+    rollback[Keep Previous Build] #334155
+end if
+

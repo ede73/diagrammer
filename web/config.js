@@ -11,6 +11,7 @@ import { visualizePie } from './visualizations/visualizePie.js';
 import { visualizeMatrix } from './visualizations/visualizeMatrix.js';
 import { visualizeVenn } from './visualizations/visualizeVenn.js';
 import { visualizeChord } from './visualizations/visualizeChord.js';
+import { visualizeFlowchart } from './visualizations/visualizeFlowchart.js';
 import { visualizeGrid } from './visualizations/visualizeGrid.js';
 import { visualizeState } from './visualizations/visualizeState.js';
 import { visualizeForce } from './visualizations/visualizeForce.js';
@@ -116,6 +117,7 @@ const _visualizations = [
 
     new Visualization('native_sequence', 'Diagrammer: Native Sequence [WASM]', 'native_sequence', visualizeNativeSequence, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency vector sequence diagram' }),
     new Visualization('layered', 'Diagrammer: Layered DAG [WASM]', 'layered', visualizeLayered, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency hierarchical DAG and UML flowchart engine' }),
+    new Visualization('flowchart', 'Diagrammer: Flowchart (ISO 5807) [WASM]', 'flowchart', visualizeFlowchart, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency structured flowchart engine (if/else, while, do-until)' }),
     new Visualization('swimlane', 'Diagrammer: Swimlane [WASM]', 'swimlane', visualizeSwimlane, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency multi-lane process swimlane engine' }),
     new Visualization('tree', 'Diagrammer: Tree / Dendrogram [WASM]', 'tree', visualizeTree, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency tree and radial dendrogram engine' }),
     new Visualization('network_bus', 'Diagrammer: Network Bus [WASM]', 'grid', visualizeGrid, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency network architecture and multi-subnet bus engine' }),

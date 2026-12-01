@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 492" width="720" height="492" class="diagrammer-pie-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dp-slice { transition: opacity 0.15s ease, filter 0.15s ease; cursor: pointer; }
+    .dp-slice:hover { filter: brightness(1.07); }
+    .dp-slice-label { pointer-events: none; user-select: none; }
+  </style>
+  <g class="dp-legend">
+    <circle cx="36.0" cy="28.0" r="5.5" fill="#4f81bd" />
+    <text x="48.0" y="28.0" fill="#e2e8f0" font-size="13" dominant-baseline="central">Machinist</text>
+    <circle cx="200.0" cy="28.0" r="5.5" fill="#92c553" />
+    <text x="212.0" y="28.0" fill="#e2e8f0" font-size="13" dominant-baseline="central">Welder</text>
+    <circle cx="364.0" cy="28.0" r="5.5" fill="#ff8559" />
+    <text x="376.0" y="28.0" fill="#e2e8f0" font-size="13" dominant-baseline="central">Forklift Operators</text>
+    <circle cx="528.0" cy="28.0" r="5.5" fill="#c093ff" />
+    <text x="540.0" y="28.0" fill="#e2e8f0" font-size="13" dominant-baseline="central">Line Operators</text>
+  </g>
+  <g class="dp-slice" data-node-id="Machinist">
+    <title>Machinist: 14.9%</title>
+    <path d="M 360.00 115.00 A 152.00 152.00 0 0 1 482.49 177.00 L 429.30 216.08 A 86.00 86.00 0 0 0 360.00 181.00 Z" fill="#4f81bd" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+    <text x="413.7" y="160.8" fill="#ffffff" font-size="12.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Machinist</text>
+    <line x1="429.5" y1="129.6" x2="435.0" y2="118.9" stroke="#cbd5e1" stroke-width="1.2" />
+    <text x="438.6" y="111.8" fill="#cbd5e1" font-size="13" font-weight="500" text-anchor="start" dominant-baseline="central" class="dp-callout-label">14.9%</text>
+  </g>
+  <g class="dp-slice" data-node-id="Welder">
+    <title>Welder: 15%</title>
+    <path d="M 482.49 177.00 A 152.00 152.00 0 0 1 504.77 313.33 L 441.91 293.22 A 86.00 86.00 0 0 0 429.30 216.08 Z" fill="#92c553" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+    <text x="477.4" y="247.8" fill="#0f172a" font-size="12.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Welder</text>
+    <line x1="512.0" y1="242.2" x2="523.8" y2="240.2" stroke="#cbd5e1" stroke-width="1.2" />
+    <text x="531.7" y="238.9" fill="#cbd5e1" font-size="13" font-weight="500" text-anchor="start" dominant-baseline="central" class="dp-callout-label">15%</text>
+  </g>
+  <g class="dp-slice" data-node-id="n_forklift_operators_2c1bb5f9">
+    <title>Forklift Operators: 26.4%</title>
+    <path d="M 504.77 313.33 A 152.00 152.00 0 0 1 300.89 407.04 L 326.56 346.23 A 86.00 86.00 0 0 0 441.91 293.22 Z" fill="#ff8559" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+    <text x="409.7" y="375.1" fill="#0f172a" font-size="12.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Forklift Operators</text>
+    <line x1="424.3" y1="406.9" x2="429.3" y2="417.8" stroke="#cbd5e1" stroke-width="1.2" />
+    <text x="432.7" y="425.1" fill="#cbd5e1" font-size="13" font-weight="500" text-anchor="start" dominant-baseline="central" class="dp-callout-label">26.4%</text>
+  </g>
+  <g class="dp-slice" data-node-id="n_line_operators_1fdbc8ca">
+    <title>Line Operators: 43.6%</title>
+    <path d="M 300.89 407.04 A 152.00 152.00 0 0 1 360.00 115.00 L 360.00 181.00 A 86.00 86.00 0 0 0 326.56 346.23 Z" fill="#c093ff" stroke="#0f172a" stroke-width="2" stroke-linejoin="round" />
+    <text x="243.4" y="243.4" fill="#0f172a" font-size="12.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Line Operators</text>
+    <line x1="209.1" y1="236.5" x2="197.3" y2="234.1" stroke="#cbd5e1" stroke-width="1.2" />
+    <text x="189.5" y="232.5" fill="#cbd5e1" font-size="13" font-weight="500" text-anchor="end" dominant-baseline="central" class="dp-callout-label">43.6%</text>
+  </g>
+</svg>

@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 386 294" width="386" height="294" class="diagrammer-matrix-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dm-cell { transition: filter 0.12s ease; cursor: pointer; }
+    .dm-cell:hover { filter: brightness(1.12); }
+  </style>
+  <g class="dm-col-header" data-node-id="n_alice_2cdd8587">
+    <rect x="121.6" y="28.0" width="59.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="151.1" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Alice</text>
+  </g>
+  <g class="dm-col-header" data-node-id="n_bob_ebcba174">
+    <rect x="180.6" y="28.0" width="59.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="210.1" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Bob</text>
+  </g>
+  <g class="dm-col-header" data-node-id="n_carol_0f3e69b2">
+    <rect x="239.6" y="28.0" width="59.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="269.1" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Carol</text>
+  </g>
+  <g class="dm-col-header" data-node-id="n_dave_374defff">
+    <rect x="298.6" y="28.0" width="59.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="328.1" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Dave</text>
+  </g>
+  <g class="dm-row-header" data-node-id="n_auth_api_0bc2719f">
+    <rect x="28.0" y="74.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="98.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Auth API</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_auth_api_0bc2719f" data-col="n_alice_2cdd8587">
+    <title>Auth API → Alice: R</title>
+    <rect x="121.6" y="74.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="137.1" y="85.0" width="28.0" height="26.0" rx="6" fill="#ef4444" />
+    <text x="151.1" y="98.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_auth_api_0bc2719f" data-col="n_bob_ebcba174">
+    <title>Auth API → Bob: A</title>
+    <rect x="180.6" y="74.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="196.1" y="85.0" width="28.0" height="26.0" rx="6" fill="#f59e0b" />
+    <text x="210.1" y="98.0" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_auth_api_0bc2719f" data-col="n_carol_0f3e69b2">
+    <title>Auth API → Carol: C</title>
+    <rect x="239.6" y="74.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="255.1" y="85.0" width="28.0" height="26.0" rx="6" fill="#3b82f6" />
+    <text x="269.1" y="98.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">C</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_auth_api_0bc2719f" data-col="n_dave_374defff">
+    <title>Auth API → Dave: I</title>
+    <rect x="298.6" y="74.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="314.1" y="85.0" width="28.0" height="26.0" rx="6" fill="#10b981" />
+    <text x="328.1" y="98.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">I</text>
+  </g>
+  <g class="dm-row-header" data-node-id="n_billing_6f58987c">
+    <rect x="28.0" y="122.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="146.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Billing</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_billing_6f58987c" data-col="n_alice_2cdd8587">
+    <title>Billing → Alice: C</title>
+    <rect x="121.6" y="122.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="137.1" y="133.0" width="28.0" height="26.0" rx="6" fill="#3b82f6" />
+    <text x="151.1" y="146.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">C</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_billing_6f58987c" data-col="n_bob_ebcba174">
+    <title>Billing → Bob: R</title>
+    <rect x="180.6" y="122.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="196.1" y="133.0" width="28.0" height="26.0" rx="6" fill="#ef4444" />
+    <text x="210.1" y="146.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_billing_6f58987c" data-col="n_carol_0f3e69b2">
+    <title>Billing → Carol: A</title>
+    <rect x="239.6" y="122.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="255.1" y="133.0" width="28.0" height="26.0" rx="6" fill="#f59e0b" />
+    <text x="269.1" y="146.0" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_billing_6f58987c" data-col="n_dave_374defff">
+    <title>Billing → Dave: I</title>
+    <rect x="298.6" y="122.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="314.1" y="133.0" width="28.0" height="26.0" rx="6" fill="#10b981" />
+    <text x="328.1" y="146.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">I</text>
+  </g>
+  <g class="dm-row-header" data-node-id="n_frontend_35e2889d">
+    <rect x="28.0" y="170.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="194.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Frontend</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_frontend_35e2889d" data-col="n_alice_2cdd8587">
+    <title>Frontend → Alice: I</title>
+    <rect x="121.6" y="170.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="137.1" y="181.0" width="28.0" height="26.0" rx="6" fill="#10b981" />
+    <text x="151.1" y="194.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">I</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_frontend_35e2889d" data-col="n_bob_ebcba174">
+    <title>Frontend → Bob: C</title>
+    <rect x="180.6" y="170.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="196.1" y="181.0" width="28.0" height="26.0" rx="6" fill="#3b82f6" />
+    <text x="210.1" y="194.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">C</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_frontend_35e2889d" data-col="n_carol_0f3e69b2">
+    <title>Frontend → Carol: R</title>
+    <rect x="239.6" y="170.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="255.1" y="181.0" width="28.0" height="26.0" rx="6" fill="#ef4444" />
+    <text x="269.1" y="194.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_frontend_35e2889d" data-col="n_dave_374defff">
+    <title>Frontend → Dave: A</title>
+    <rect x="298.6" y="170.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="314.1" y="181.0" width="28.0" height="26.0" rx="6" fill="#f59e0b" />
+    <text x="328.1" y="194.0" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text>
+  </g>
+  <g class="dm-row-header" data-node-id="n_infra_d8ccfabd">
+    <rect x="28.0" y="218.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="242.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Infra</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_infra_d8ccfabd" data-col="n_alice_2cdd8587">
+    <title>Infra → Alice: A</title>
+    <rect x="121.6" y="218.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="137.1" y="229.0" width="28.0" height="26.0" rx="6" fill="#f59e0b" />
+    <text x="151.1" y="242.0" fill="#0f172a" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_infra_d8ccfabd" data-col="n_bob_ebcba174">
+    <title>Infra → Bob: I</title>
+    <rect x="180.6" y="218.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="196.1" y="229.0" width="28.0" height="26.0" rx="6" fill="#10b981" />
+    <text x="210.1" y="242.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">I</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_infra_d8ccfabd" data-col="n_carol_0f3e69b2">
+    <title>Infra → Carol: C</title>
+    <rect x="239.6" y="218.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="255.1" y="229.0" width="28.0" height="26.0" rx="6" fill="#3b82f6" />
+    <text x="269.1" y="242.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">C</text>
+  </g>
+  <g class="dm-cell dm-badge-cell" data-row="n_infra_d8ccfabd" data-col="n_dave_374defff">
+    <title>Infra → Dave: R</title>
+    <rect x="298.6" y="218.0" width="59.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <rect x="314.1" y="229.0" width="28.0" height="26.0" rx="6" fill="#ef4444" />
+    <text x="328.1" y="242.0" fill="#ffffff" font-size="12.5" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+  </g>
+</svg>

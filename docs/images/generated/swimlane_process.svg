@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 735.8 592.0" width="735.8" height="592.0" class="diagrammer-swimlane-svg">
+  <defs>
+    <filter id="sw-shadow" x="-8%" y="-8%" width="120%" height="125%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.25" flood-color="#000000" />
+    </filter>
+    <marker id="sw-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+    </marker>
+    <marker id="sw-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+    </marker>
+  </defs>
+
+  <style>
+    .sw-bg { fill: #0f172a; }
+    .sw-lane-body-even { fill: rgba(30, 41, 59, 0.25); }
+    .sw-lane-body-odd { fill: rgba(15, 23, 42, 0.45); }
+    .sw-lane-divider { stroke: #334155; stroke-dasharray: 4,4; stroke-width: 1.2; }
+    .sw-lane-header { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+    .sw-node { cursor: pointer; transition: transform 0.15s ease; }
+    .sw-node:hover { filter: brightness(1.08); }
+    .sw-node-box { rx: 8px; ry: 8px; stroke-width: 1.5; }
+    .sw-node-label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: #ffffff; }
+    .sw-edge-path { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .sw-edge-label { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11px; font-weight: 600; fill: #cbd5e1; text-anchor: middle; dominant-baseline: central; paint-order: stroke fill; stroke: #0f172a; stroke-width: 3.5px; stroke-linejoin: round; }
+  </style>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" class="sw-bg" />
+
+  <!-- Lanes -->
+  <g class="sw-lanes-group">
+    <!-- Lane: 1 -->
+    <rect x="20.0" y="58.0" width="228.0" height="522.0" class="sw-lane-body-even" />
+    <rect x="20.0" y="12.0" width="228.0" height="46.0" rx="6" fill="#3b82f6" stroke="#475569" stroke-width="1" />
+    <text x="134.0" y="35.0" class="sw-lane-header" fill="#ffffff">Customer</text>
+    <!-- Lane: 2 -->
+    <rect x="248.0" y="58.0" width="239.8" height="522.0" class="sw-lane-body-odd" />
+    <rect x="248.0" y="12.0" width="239.8" height="46.0" rx="6" fill="#8b5cf6" stroke="#475569" stroke-width="1" />
+    <text x="367.9" y="35.0" class="sw-lane-header" fill="#ffffff">Backend API</text>
+    <line x1="248.0" y1="12.0" x2="248.0" y2="580.0" class="sw-lane-divider" />
+    <!-- Lane: 3 -->
+    <rect x="487.8" y="58.0" width="228.0" height="522.0" class="sw-lane-body-even" />
+    <rect x="487.8" y="12.0" width="228.0" height="46.0" rx="6" fill="#10b981" stroke="#475569" stroke-width="1" />
+    <text x="601.8" y="35.0" class="sw-lane-header" fill="#ffffff">Warehouse</text>
+    <line x1="487.8" y1="12.0" x2="487.8" y2="580.0" class="sw-lane-divider" />
+  </g>
+
+  <!-- Edges -->
+  <g class="sw-edges-group">
+    <path d="M 134.0 124.0 L 134.0 166.0" class="sw-edge-path" stroke="#94a3b8" marker-end="url(#sw-arrow)" />
+    <path d="M 209.4 187.0 L 253.0 187.0 L 253.0 271.0 L 296.6 271.0" class="sw-edge-path" stroke="#38bdf8" marker-end="url(#sw-arrow-active)" />
+    <path d="M 367.9 292.0 L 367.9 334.0" class="sw-edge-path" stroke="#94a3b8" marker-end="url(#sw-arrow)" />
+    <path d="M 463.8 355.0 L 507.4 355.0 L 507.4 439.0 L 551.0 439.0" class="sw-edge-path" stroke="#38bdf8" marker-end="url(#sw-arrow-active)" />
+    <path d="M 601.8 460.0 L 601.8 502.0" class="sw-edge-path" stroke="#94a3b8" marker-end="url(#sw-arrow)" />
+  </g>
+
+  <!-- Nodes -->
+  <g class="sw-nodes-group">
+    <g class="sw-node" id="node-order" filter="url(#sw-shadow)">
+      <rect x="70.9" y="82.0" width="126.2" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="134.0" y="103.0" class="sw-node-label" fill="#ffffff">Place Order</text>
+    </g>
+    <g class="sw-node" id="node-validate" filter="url(#sw-shadow)">
+      <rect x="296.6" y="250.0" width="142.6" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="367.9" y="271.0" class="sw-node-label" fill="#ffffff">Validate Card</text>
+    </g>
+    <g class="sw-node" id="node-ship" filter="url(#sw-shadow)">
+      <rect x="538.7" y="502.0" width="126.2" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="601.8" y="523.0" class="sw-node-label" fill="#ffffff">Ship Parcel</text>
+    </g>
+    <g class="sw-node" id="node-pack" filter="url(#sw-shadow)">
+      <rect x="551.0" y="418.0" width="101.6" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="601.8" y="439.0" class="sw-node-label" fill="#ffffff">Pack Box</text>
+    </g>
+    <g class="sw-node" id="node-fulfill" filter="url(#sw-shadow)">
+      <rect x="272.0" y="334.0" width="191.8" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="367.9" y="355.0" class="sw-node-label" fill="#ffffff">Trigger Fulfillment</text>
+    </g>
+    <g class="sw-node" id="node-pay" filter="url(#sw-shadow)">
+      <rect x="58.6" y="166.0" width="150.8" height="42.0" fill="#1e293b" stroke="#475569" class="sw-node-box" />
+      <text x="134.0" y="187.0" class="sw-node-label" fill="#ffffff">Submit Payment</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 294 246" width="294" height="246" class="diagrammer-matrix-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dm-cell { transition: filter 0.12s ease; cursor: pointer; }
+    .dm-cell:hover { filter: brightness(1.12); }
+  </style>
+  <g class="dm-col-header" data-node-id="n_1_340ca71c">
+    <rect x="92.0" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="121.0" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">1</text>
+  </g>
+  <g class="dm-col-header" data-node-id="n_3_360caa42">
+    <rect x="150.0" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="179.0" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">3</text>
+  </g>
+  <g class="dm-col-header" data-node-id="n_2_370cabd5">
+    <rect x="208.0" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="237.0" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">2</text>
+  </g>
+  <g class="dm-row-header" data-node-id="A">
+    <rect x="28.0" y="74.0" width="64.0" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="60.0" y="98.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">A</text>
+  </g>
+  <g class="dm-cell dm-dot-cell" data-row="A" data-col="n_1_340ca71c">
+    <title>A → 1</title>
+    <rect x="92.0" y="74.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <circle cx="121.0" cy="98.0" r="9.0" fill="#ef4444" />
+  </g>
+  <g class="dm-cell dm-dot-cell" data-row="A" data-col="n_3_360caa42">
+    <title>A → 3</title>
+    <rect x="150.0" y="74.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <circle cx="179.0" cy="98.0" r="9.0" fill="#ef4444" />
+  </g>
+  <rect x="208.0" y="74.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" class="dm-empty-cell" />
+  <g class="dm-row-header" data-node-id="B">
+    <rect x="28.0" y="122.0" width="64.0" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="60.0" y="146.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">B</text>
+  </g>
+  <rect x="92.0" y="122.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" class="dm-empty-cell" />
+  <g class="dm-cell dm-dot-cell" data-row="B" data-col="n_3_360caa42">
+    <title>B → 3</title>
+    <rect x="150.0" y="122.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <circle cx="179.0" cy="146.0" r="9.0" fill="#ef4444" />
+  </g>
+  <g class="dm-cell dm-dot-cell" data-row="B" data-col="n_2_370cabd5">
+    <title>B → 2</title>
+    <rect x="208.0" y="122.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <circle cx="237.0" cy="146.0" r="8.5" fill="none" stroke="#ef4444" stroke-width="2.6" />
+  </g>
+  <g class="dm-row-header" data-node-id="C">
+    <rect x="28.0" y="170.0" width="64.0" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="60.0" y="194.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">C</text>
+  </g>
+  <g class="dm-cell dm-dot-cell" data-row="C" data-col="n_1_340ca71c">
+    <title>C → 1</title>
+    <rect x="92.0" y="170.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
+    <circle cx="121.0" cy="194.0" r="8.5" fill="none" stroke="#ef4444" stroke-width="2.6" />
+  </g>
+  <rect x="150.0" y="170.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" class="dm-empty-cell" />
+  <rect x="208.0" y="170.0" width="58.0" height="48.0" fill="#0f172a" stroke="#334155" stroke-width="1.2" class="dm-empty-cell" />
+</svg>

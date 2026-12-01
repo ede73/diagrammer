@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 397.4 inf" width="397.4" height="inf" class="diagrammer-layered-svg">
+  <defs>
+    <filter id="dl-shadow" x="-8%" y="-8%" width="120%" height="125%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.25" flood-color="#000000" />
+    </filter>
+    <!-- Arrowhead markers -->
+    <marker id="dl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+    </marker>
+    <marker id="dl-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+    </marker>
+    <marker id="dl-arrow-inheritance" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <polygon points="0,1 12,6 0,11" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    </marker>
+  </defs>
+
+  <style>
+    .dl-bg { fill: #1e1e2e; }
+    .dl-node { cursor: pointer; transition: transform 0.15s ease; }
+    .dl-node:hover { filter: brightness(1.08); }
+    .dl-node-box {
+      stroke-width: 1.5;
+      rx: 6px;
+      ry: 6px;
+    }
+    .dl-class-box {
+      stroke-width: 1.5;
+      rx: 4px;
+      ry: 4px;
+    }
+    .dl-class-header {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-class-member {
+      font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+      font-size: 11px;
+      fill: #cbd5e1;
+      dominant-baseline: central;
+    }
+    .dl-node-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-group {
+      cursor: pointer;
+    }
+    .dl-group:hover .dl-group-box {
+      stroke: #38bdf8;
+      stroke-width: 2.0;
+    }
+    .dl-group-box {
+      fill: rgba(30, 41, 59, 0.35);
+      stroke-width: 1.5;
+      stroke-dasharray: 5,4;
+      transition: stroke 0.15s ease, stroke-width 0.15s ease;
+    }
+    .dl-group-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .dl-edge-path {
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: stroke-width 0.2s ease, stroke 0.2s ease;
+    }
+    .dl-edge-path:hover {
+      stroke-width: 3.5px !important;
+      stroke: #38bdf8 !important;
+      marker-end: url(#dl-arrow-active) !important;
+    }
+    .dl-edge-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      fill: #cbd5e1;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke fill;
+      stroke: #1e1e2e;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" class="dl-bg" />
+
+  <!-- Edges -->
+  <g class="dl-edges-group">
+    <path d="M 202.2 80.0 L 202.2 inf L 180.1 inf L 180.1 2820.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <path d="M 202.2 2820.0 L 202.2 2783.0 L 147.3 2783.0 L 147.3 2760.0" class="dl-edge-path" stroke="#00ff00" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="174.7" y="2776.0" class="dl-edge-label">on sound</text>
+    <path d="M 122.2 2720.0 L 122.2 2690.0 L 16.0 2690.0 L 16.0 2490.0 L 202.2 2490.0 L 202.2 2460.0" class="dl-edge-path" stroke="#00ff00" marker-end="url(#dl-arrow-inheritance)" />
+    <path d="M 228.7 2460.0 L 228.7 2497.0 L 316.1 2497.0 L 316.1 2720.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="272.4" y="2490.0" class="dl-edge-label">on touch</text>
+    <path d="M 175.7 2460.0 L 175.7 2490.0 L 202.2 2490.0 L 202.2 2520.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="188.9" y="2483.0" class="dl-edge-label">on sound</text>
+    <path d="M 202.2 2560.0 L 202.2 2620.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <path d="M 174.2 2660.0 L 174.2 2683.0 L 97.1 2683.0 L 97.1 2720.0" class="dl-edge-path" stroke="#00ff00" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="135.7" y="2676.0" class="dl-edge-label">on sound</text>
+    <path d="M 230.2 2660.0 L 230.2 2697.0 L 274.7 2697.0 L 274.7 2720.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="252.5" y="2690.0" class="dl-edge-label">on touch</text>
+    <path d="M 295.4 2760.0 L 295.4 2797.0 L 224.3 2797.0 L 224.3 2820.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+  </g>
+
+  <!-- Nodes -->
+  <g class="dl-nodes-group">
+    <g class="dl-node" id="node-xstart" filter="url(#dl-shadow)">
+      <rect x="157.8" y="40.0" width="88.8" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" />
+      <text x="202.2" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">xstart</text>
+    </g>
+    <g class="dl-node" id="node-moving_forward" filter="url(#dl-shadow)">
+      <rect x="122.6" y="2420.0" width="159.2" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" stroke-dasharray="2,3" />
+      <text x="202.2" y="2440.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">moving_forward</text>
+    </g>
+    <g class="dl-node" id="node-start_backward" filter="url(#dl-shadow)">
+      <rect x="122.6" y="2520.0" width="159.2" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" />
+      <text x="202.2" y="2540.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">start_backward</text>
+    </g>
+    <g class="dl-node" id="node-moving_backward" filter="url(#dl-shadow)">
+      <rect x="118.2" y="2620.0" width="168.0" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" />
+      <text x="202.2" y="2640.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">moving_backward</text>
+    </g>
+    <g class="dl-node" id="node-start_forward" filter="url(#dl-shadow)">
+      <rect x="47.0" y="2720.0" width="150.4" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" />
+      <text x="122.2" y="2740.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">start_forward</text>
+    </g>
+    <g class="dl-node" id="node-stop_motor" filter="url(#dl-shadow)">
+      <rect x="233.4" y="2720.0" width="124.0" height="40.0" rx="8.0" ry="8.0" fill="#7473b3" stroke="#334155" stroke-width="1.5" />
+      <text x="295.4" y="2740.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">stop_motor</text>
+    </g>
+    <g class="dl-node" id="node-idle" filter="url(#dl-shadow)">
+      <rect x="135.8" y="2820.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#ff0000" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4" />
+      <text x="202.2" y="2840.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">idle\nevent</text>
+    </g>
+  </g>
+
+  <!-- Debug Bounding Boxes Overlay -->
+  <g class="diagrammer-debug-bounding-boxes dl-debug-bounding-boxes" style="display: none; pointer-events: none;">
+    <rect x="122.6" y="2420.0" width="159.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="126.6" y="2416.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: moving_forward [122.6, 2420.0, 159.2, 40.0]</text>
+    <rect x="122.6" y="2520.0" width="159.2" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="126.6" y="2516.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: start_backward [122.6, 2520.0, 159.2, 40.0]</text>
+    <rect x="135.8" y="2820.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="139.8" y="2816.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: idle [135.8, 2820.0, 132.8, 40.0]</text>
+    <rect x="233.4" y="2720.0" width="124.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="237.4" y="2716.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: stop_motor [233.4, 2720.0, 124.0, 40.0]</text>
+    <rect x="118.2" y="2620.0" width="168.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="122.2" y="2616.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: moving_backward [118.2, 2620.0, 168.0, 40.0]</text>
+    <rect x="157.8" y="40.0" width="88.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="161.8" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: xstart [157.8, 40.0, 88.8, 40.0]</text>
+    <rect x="47.0" y="2720.0" width="150.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="51.0" y="2716.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: start_forward [47.0, 2720.0, 150.4, 40.0]</text>
+  </g>
+
+</svg>

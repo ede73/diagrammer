@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" width="680" height="560" class="diagrammer-pie-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dp-slice { transition: opacity 0.15s ease, filter 0.15s ease; cursor: pointer; }
+    .dp-slice:hover { filter: brightness(1.08); }
+    .dp-slice-label { pointer-events: none; user-select: none; }
+  </style>
+  <g class="dp-slice dp-center-node" data-node-id="total">
+    <title>Annual
+Budget</title>
+    <circle cx="340.0" cy="280.0" r="62.0" fill="#1e293b" stroke="#0f172a" stroke-width="2.5" />
+    <text x="340.0" y="270.4" fill="#ffffff" font-size="16.0" font-weight="700" text-anchor="middle" dominant-baseline="central" class="dp-slice-label"><tspan x="340.0" y="270.4">Annual</tspan><tspan x="340.0" dy="19.2">Budget</tspan></text>
+  </g>
+  <g class="dp-slice" data-node-id="eng" data-depth="1">
+    <title>Engineering: 55% (55% of total)</title>
+    <path d="M 340.00 131.50 A 148.50 148.50 0 1 1 294.11 421.23 L 320.84 338.97 A 62.00 62.00 0 1 0 340.00 218.00 Z" fill="#2563eb" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="444.0" y="296.5" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Engineering</text>
+  </g>
+  <g class="dp-slice" data-node-id="core" data-depth="2">
+    <title>Core
+Platform: 45% (24.8% of total)</title>
+    <path d="M 340.00 45.00 A 235.00 235.00 0 0 1 574.97 276.31 L 488.48 277.67 A 148.50 148.50 0 0 0 340.00 131.50 Z" fill="#366fed" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="474.5" y="135.0" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label"><tspan x="474.5" y="135.0">Core</tspan><tspan x="474.5" dy="16.8">Platform</tspan></text>
+  </g>
+  <g class="dp-slice" data-node-id="ai" data-depth="2">
+    <title>AI / ML: 35% (19.3% of total)</title>
+    <path d="M 574.97 276.31 A 235.00 235.00 0 0 1 426.51 498.50 L 394.67 418.07 A 148.50 148.50 0 0 0 488.48 277.67 Z" fill="#487cee" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="499.4" y="386.5" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">AI / ML</text>
+  </g>
+  <g class="dp-slice" data-node-id="infra" data-depth="2">
+    <title>Cloud
+Infra: 11%</title>
+    <path d="M 426.51 498.50 A 235.00 235.00 0 0 1 267.38 503.50 L 294.11 421.23 A 148.50 148.50 0 0 0 394.67 418.07 Z" fill="#5988f0" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="346.0" y="463.3" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label"><tspan x="346.0" y="463.3">Cloud</tspan><tspan x="346.0" dy="16.8">Infra</tspan></text>
+  </g>
+  <g class="dp-slice" data-node-id="prod" data-depth="1">
+    <title>Product: 25% (25% of total)</title>
+    <path d="M 294.11 421.23 A 148.50 148.50 0 0 1 198.77 234.11 L 281.03 260.84 A 62.00 62.00 0 0 0 320.84 338.97 Z" fill="#7c3aed" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="246.2" y="327.8" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Product</text>
+  </g>
+  <g class="dp-slice" data-node-id="design" data-depth="2">
+    <title>Design: 40% (10% of total)</title>
+    <path d="M 267.38 503.50 A 235.00 235.00 0 0 1 149.88 418.13 L 219.86 367.29 A 148.50 148.50 0 0 0 294.11 421.23 Z" fill="#864aee" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="227.3" y="435.1" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Design</text>
+  </g>
+  <g class="dp-slice" data-node-id="research" data-depth="2">
+    <title>Research: 35% (8.8% of total)</title>
+    <path d="M 149.88 418.13 A 235.00 235.00 0 0 1 105.72 298.44 L 191.96 291.65 A 148.50 148.50 0 0 0 219.86 367.29 Z" fill="#915af0" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="160.1" y="346.4" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Research</text>
+  </g>
+  <g class="dp-slice" data-node-id="pm" data-depth="2">
+    <title>PM: 6.3%</title>
+    <path d="M 105.72 298.44 A 235.00 235.00 0 0 1 116.50 207.38 L 198.77 234.11 A 148.50 148.50 0 0 0 191.96 291.65 Z" fill="#9b69f1" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="149.6" y="257.5" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">PM</text>
+  </g>
+  <g class="dp-slice" data-node-id="ops" data-depth="1">
+    <title>Operations: 20%</title>
+    <path d="M 198.77 234.11 A 148.50 148.50 0 0 1 340.00 131.50 L 340.00 218.00 A 62.00 62.00 0 0 0 281.03 260.84 Z" fill="#0d9488" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="278.1" y="194.9" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Operations</text>
+  </g>
+  <g class="dp-slice" data-node-id="security" data-depth="2">
+    <title>Security: 50% (10% of total)</title>
+    <path d="M 116.50 207.38 A 235.00 235.00 0 0 1 201.87 89.88 L 252.71 159.86 A 148.50 148.50 0 0 0 198.77 234.11 Z" fill="#209d92" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="184.9" y="167.3" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Security</text>
+  </g>
+  <g class="dp-slice" data-node-id="support" data-depth="2">
+    <title>Support: 10%</title>
+    <path d="M 201.87 89.88 A 235.00 235.00 0 0 1 340.00 45.00 L 340.00 131.50 A 148.50 148.50 0 0 0 252.71 159.86 Z" fill="#47aea5" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round" />
+    <text x="280.7" y="97.6" fill="#ffffff" font-size="14.0" font-weight="600" text-anchor="middle" dominant-baseline="central" class="dp-slice-label">Support</text>
+  </g>
+</svg>

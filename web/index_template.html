@@ -67,6 +67,7 @@
     <button id="diagrammer-toggle-toolbars" type="button" class="collapse-toggle-btn is-active" onclick="toggleTopToolbars();return false;" title="Expand Shape & Connector Toolbars [Alt+T]">
       <span id="diagrammer-toggle-toolbars-icon">▼</span> <span id="diagrammer-toggle-toolbars-text">Toolbars</span>
     </button>
+    <a id="diagrammer-help-top" class="collapse-toggle-btn" href="https://github.com/ede73/diagrammer/blob/main/README.md#interactive-web-ui-code--visual-editing" target="_blank" rel="noopener noreferrer" title="Open Diagrammer Web UI Documentation on GitHub" style="text-decoration: none;">? Docs</a>
 
     <div id="diagrammer-error"></div>
 
@@ -227,6 +228,7 @@
               <li class="tab-theme-selector" style="margin-left: auto; display: inline-flex; align-items: center; padding: 4px 12px; gap: 6px;">
                 <button type="button" id="diagrammer-editor-copy" class="zoom-btn" onclick="editorCopyToClipboard();return false;" title="Copy selected code (or all code if no selection)">Copy</button>
                 <button type="button" id="diagrammer-editor-paste" class="zoom-btn" onclick="editorPasteFromClipboard();return false;" title="Paste from clipboard into editor">Paste</button>
+                <a id="diagrammer-help-code" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/LANGUAGE_REFERENCE.md" target="_blank" rel="noopener noreferrer" title="Diagrammer Language Reference (EBNF Syntax & Examples)" style="text-decoration: none;">?</a>
                 <label for="diagrammer-theme" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); cursor: default;">Use Theme:</label>
                 <select id="diagrammer-theme" name="theme" onChange="themeChanged()" style="background-color: var(--bg-input); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 3px 8px; font-size: 12px; outline: none; cursor: pointer;"></select>
               </li>
@@ -276,6 +278,7 @@
               <button type="button" class="zoom-btn" onclick="resetZoomGraph();return false;" title="Reset zoom (100%)">100%</button>
               <button type="button" class="zoom-btn" onclick="fitGraph();return false;" title="Fit graph to view">Fit</button>
               <button type="button" class="zoom-btn" id="diagrammer-debug-bbox-btn" onclick="toggleDebugBBoxes();return false;" title="Toggle Bounding Boxes Debug Overlay">BBoxes</button>
+              <a id="diagrammer-help-graph" class="zoom-btn" href="https://github.com/ede73/diagrammer/blob/main/docs/GALLERY.md" target="_blank" rel="noopener noreferrer" title="Visual Gallery & Visual Editing Documentation" style="text-decoration: none;">?</a>
             </div>
           </div>
           <div id="diagrammer-graph-viewport" class="graph-viewport">

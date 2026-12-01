@@ -23,6 +23,10 @@ Diagrammer solves all three in **100% pure Rust + WebAssembly**:
 
 ## 10-Second Taste
 
+<table>
+<tr>
+<td width="48%">
+
 ```diagrammer
 visualizer layered
 
@@ -33,6 +37,13 @@ gw[API Gateway] #2563eb > "HTTPS" (
 
 Order "1" > "0..*" LineItem; contains
 ```
+
+</td>
+<td width="52%" align="center">
+  <img src="docs/images/generated/readme_taste.svg" alt="10-Second Taste Live Render" width="420" />
+</td>
+</tr>
+</table>
 
 - **Concise**: chains, fan-outs (`a > (b, c)`), fan-ins (`(a, b) > c`), freeform `[Visual Nodes]`, multi-line `[...]` labels, scoped namespaces (`{!Class}` & `Class!member`), and bare numeric weights (`a 10 > (b 60%, c)`).
 - **15+ Native Visualizers + Transpilers**: **Layered DAG**, **ISO 5807 Flowchart**, **Native Sequence**, **State Machine**, **Swimlane**, **Tree / Dendrogram**, **Network Bus Grid**, **Force Physics**, **Pie / Donut / Multi-level Sunburst**, **Matrix / RACI / Heatmap**, **2/3/4-Set Venn**, **Chord / Circular Bundling**, **Sankey**, plus transpilation to DOT, Mermaid, and PlantUML when needed.

@@ -167,20 +167,210 @@ export function findEdgeWithIndex(ast, left, right, target = null) {
     return matches[0];
 }
 
-// Parse current editor code to AST object
+// Parse current editor code to AST object (Tier 2 lowered GraphCanvas)
 export async function getCurrentAst() {
     const code = getGraphText();
     const astJson = await generateForVisualizer(code, 'ast');
     return JSON.parse(astJson);
 }
 
-// Commit modified AST back into editor code and re-render
+// Commit modified Tier 2 AST back into editor code and re-render
 export async function commitAst(ast) {
     const astJson = JSON.stringify(ast);
     const newCode = await generateForVisualizer(astJson, 'ast2code');
     setGraphText(newCode);
     parseAndRegenerate();
     showToast('Graph updated & code regenerated');
+}
+
+// Parse current editor code to Tier 1 lossless CstDocument (preserves `a > (b, c, d)`, comments, blank lines, etc.)
+export async function getCurrentCst() {
+    const code = getGraphText();
+    const cstJson = await generateForVisualizer(code, 'cst');
+    return JSON.parse(cstJson);
+}
+
+// Commit modified Tier 1 CstDocument back into lossless Diagrammer code and re-render
+export async function commitCst(cst, toastMsg = 'Graph updated & code regenerated') {
+    const cstJson = JSON.stringify(cst);
+    const newCode = await generateForVisualizer(cstJson, 'cst2code');
+    setGraphText(newCode);
+    parseAndRegenerate();
+    if (toastMsg) showToast(toastMsg);
+}
+
+function findCstGroupNode(cst, groupName) {
+    if (!cst || !Array.isArray(cst.statements) || !groupName) return null;
+
+    // 1. Exact named-group match
+    function searchByName(stmts) {
+        for (const st of stmts || []) {
+            if (!st) continue;
+            if (st.stmt === 'group') {
+                if (st.name === groupName) return st;
+                const found = searchByName(st.statements);
+                if (found) return found;
+            } else if (st.stmt === 'if_block') {
+                const f1 = searchByName(st.then_body);
+                if (f1) return f1;
+                for (const pair of st.else_ifs || []) {
+                    if (Array.isArray(pair) && Array.isArray(pair[1])) {
+                        const f2 = searchByName(pair[1]);
+                        if (f2) return f2;
+                    }
+                }
+                const f3 = searchByName(st.else_body);
+                if (f3) return f3;
+            } else if (st.stmt === 'loop_block') {
+                const f = searchByName(st.body);
+                if (f) return f;
+            }
+        }
+        return null;
+    }
+
+    const direct = searchByName(cst.statements);
+    if (direct) return direct;
+
+    // 2. Anonymous group match: mirror builder.rs `group_ids` 1-based counter
+    if (/^\d+$/.test(String(groupName))) {
+        let nextId = 1;
+        function searchAnon(stmts) {
+            for (const st of stmts || []) {
+                if (!st) continue;
+                if (st.stmt === 'loop_block') {
+                    nextId++;
+                    const f = searchAnon(st.body);
+                    if (f) return f;
+                } else if (st.stmt === 'if_block') {
+                    nextId++; // if
+                    const f1 = searchAnon(st.then_body);
+                    if (f1) return f1;
+                    for (const pair of st.else_ifs || []) {
+                        nextId++; // else if
+                        if (Array.isArray(pair) && Array.isArray(pair[1])) {
+                            const f2 = searchAnon(pair[1]);
+                            if (f2) return f2;
+                        }
+                    }
+                    if (st.else_body) {
+                        nextId++; // else
+                        const f3 = searchAnon(st.else_body);
+                        if (f3) return f3;
+                    }
+                    nextId++; // end if
+                } else if (st.stmt === 'group') {
+                    if (!st.name || !String(st.name).trim()) {
+                        const assigned = String(nextId++);
+                        if (assigned === String(groupName)) return st;
+                    }
+                    const found = searchAnon(st.statements);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+        return searchAnon(cst.statements);
+    }
+
+    return null;
+}
+
+function findCstScopeStatements(cst, scopeType, scopeGroupName) {
+    if (!cst || !Array.isArray(cst.statements)) return null;
+    if (scopeType === 'root' || !scopeGroupName) return cst.statements;
+    const grp = findCstGroupNode(cst, scopeGroupName);
+    if (!grp) return null;
+    if (!Array.isArray(grp.statements)) grp.statements = [];
+    return grp.statements;
+}
+
+function canonicalCstLayoutPropKey(key) {
+    const k = String(key || '').trim().toLowerCase();
+    if (k === 'dir' || k === 'orientation') return 'direction';
+    if (k === 'nodesep' || k === 'node-sep' || k === 'nodeseparation') return 'node-separation';
+    if (k === 'ranksep' || k === 'rank-sep' || k === 'rankseparation') return 'rank-separation';
+    return k;
+}
+
+async function mutateCstScopeLayout(scopeType, scopeGroupName, mutatorFn, toastMsg = 'Graph updated & code regenerated') {
+    const cst = await getCurrentCst();
+    const stmts = findCstScopeStatements(cst, scopeType, scopeGroupName);
+    if (!stmts) return false;
+
+    // Gather existing layout properties, constraints & comments across any layout blocks in this scope
+    const properties = [];
+    const constraints = [];
+    const comments = [];
+    let firstLayoutIdx = -1;
+    for (let i = 0; i < stmts.length; i++) {
+        const st = stmts[i];
+        if (st && st.stmt === 'layout' && Array.isArray(st.items)) {
+            if (firstLayoutIdx === -1) firstLayoutIdx = i;
+            for (let j = 0; j < st.items.length; j++) {
+                const item = st.items[j];
+                if (item.kind === 'property') {
+                    const normKey = canonicalCstLayoutPropKey(item.key);
+                    const existing = properties.find(p => canonicalCstLayoutPropKey(p.key) === normKey);
+                    if (existing) {
+                        existing.key = normKey;
+                        existing.value = item.value;
+                    } else {
+                        properties.push({ key: item.key, value: item.value });
+                    }
+                } else if (item.kind === 'constraint' && item.constraint) {
+                    constraints.push(item.constraint);
+                } else if (item.kind === 'comment' && typeof item.text === 'string') {
+                    comments.push({
+                        kind: 'comment',
+                        text: item.text
+                    });
+                }
+            }
+        }
+    }
+
+    const state = { properties, constraints, comments, clearRootDirectionStmt: false };
+    const shouldCommit = mutatorFn(state);
+    if (shouldCommit === false) return false;
+
+    const hasActiveRules = state.properties.length > 0 || state.constraints.length > 0;
+    const newItems = hasActiveRules
+        ? [
+            ...state.comments,
+            ...state.properties.map(p => ({ kind: 'property', key: p.key, value: p.value })),
+            ...state.constraints.map(c => ({ kind: 'constraint', constraint: c }))
+        ]
+        : [];
+
+    // Replace existing layout block(s) in-place or append a new one
+    if (firstLayoutIdx !== -1) {
+        if (newItems.length > 0) {
+            stmts[firstLayoutIdx] = { stmt: 'layout', items: newItems };
+        }
+        // Remove any secondary layout blocks (or the first one too if now empty)
+        for (let i = stmts.length - 1; i >= 0; i--) {
+            if (stmts[i] && stmts[i].stmt === 'layout') {
+                if (newItems.length === 0 || i !== firstLayoutIdx) {
+                    stmts.splice(i, 1);
+                }
+            }
+        }
+    } else if (newItems.length > 0) {
+        stmts.push({ stmt: 'layout', items: newItems });
+    }
+
+    // If root direction was explicitly updated/cleared in layout { ... }, strip stale top-level LANDSCAPE/PORTRAIT
+    if (scopeType === 'root' && state.clearRootDirectionStmt) {
+        for (let i = stmts.length - 1; i >= 0; i--) {
+            if (stmts[i] && stmts[i].stmt === 'direction') {
+                stmts.splice(i, 1);
+            }
+        }
+    }
+
+    await commitCst(cst, toastMsg);
+    return true;
 }
 
 // Validate a node ID identifier against diagrammer grammar rules and uniqueness
@@ -228,7 +418,408 @@ export function showToast(message, isError = false) {
 }
 
 // =============================================================================
-// Core AST Mutation Operations
+// Tier 1 CST Surgical Mutation Helpers (Preserves `a > (b, c, d)`, chains, etc.)
+// =============================================================================
+
+function cstTargetRename(target, oldName, newName) {
+    if (!target) return;
+    if (target.kind === 'item' && target.value) {
+        if (target.value.name === oldName) target.value.name = newName;
+    } else if (target.kind === 'list' && Array.isArray(target.value)) {
+        for (const v of target.value) {
+            if (v && v.name === oldName) v.name = newName;
+        }
+    } else if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
+        cstRenameInStmts(target.value, oldName, newName);
+    }
+}
+
+function cstRenameInStmts(stmts, oldName, newName) {
+    if (!Array.isArray(stmts)) return;
+    for (const st of stmts) {
+        if (!st) continue;
+        if (st.stmt === 'start' && st.target === oldName) {
+            st.target = newName;
+        } else if (st.stmt === 'equal' || st.stmt === 'vertex_decl') {
+            cstTargetRename(st.target || st, oldName, newName);
+        } else if (st.stmt === 'chain') {
+            cstTargetRename(st.head, oldName, newName);
+            if (Array.isArray(st.steps)) {
+                for (const step of st.steps) {
+                    cstTargetRename(step.target, oldName, newName);
+                }
+            }
+        } else if (st.stmt === 'layout' && Array.isArray(st.items)) {
+            for (const item of st.items) {
+                if (item && item.kind === 'constraint' && item.constraint) {
+                    renameTargetInConstraints([item.constraint], oldName, newName);
+                }
+            }
+        } else if (st.stmt === 'group') {
+            if (st.name === oldName) st.name = newName;
+            cstRenameInStmts(st.statements, oldName, newName);
+        } else if (st.stmt === 'if_block') {
+            cstRenameInStmts(st.then_body, oldName, newName);
+            if (Array.isArray(st.else_ifs)) {
+                for (const pair of st.else_ifs) {
+                    if (Array.isArray(pair) && Array.isArray(pair[1])) cstRenameInStmts(pair[1], oldName, newName);
+                }
+            }
+            cstRenameInStmts(st.else_body, oldName, newName);
+        } else if (st.stmt === 'loop_block') {
+            cstRenameInStmts(st.body, oldName, newName);
+        }
+    }
+}
+
+function cstUpdateVertexSpecAttrs(spec, updates) {
+    if (!spec) return;
+    if (updates.color !== undefined) {
+        if (updates.color) spec.color = updates.color;
+        else delete spec.color;
+    }
+    if (updates.shape !== undefined) {
+        if (updates.shape) spec.shape = updates.shape;
+        else delete spec.shape;
+    }
+    if (updates.style !== undefined) {
+        if (updates.style) spec.style = updates.style;
+        else delete spec.style;
+    }
+}
+
+function cstUpdateSpecsInTarget(target, targetName, updates) {
+    if (!target) return false;
+    let touched = false;
+    if (target.kind === 'item' && target.value && target.value.name === targetName) {
+        cstUpdateVertexSpecAttrs(target.value, updates);
+        touched = true;
+    } else if (target.kind === 'list' && Array.isArray(target.value)) {
+        for (const v of target.value) {
+            if (v && v.name === targetName) {
+                cstUpdateVertexSpecAttrs(v, updates);
+                touched = true;
+            }
+        }
+    } else if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
+        for (const st of target.value) {
+            if (st && st.stmt === 'vertex_decl') {
+                if (cstUpdateSpecsInTarget(st, targetName, updates)) touched = true;
+            } else if (st && st.stmt === 'chain') {
+                if (cstUpdateSpecsInTarget(st.head, targetName, updates)) touched = true;
+                for (const step of st.steps || []) {
+                    if (cstUpdateSpecsInTarget(step.target, targetName, updates)) touched = true;
+                }
+            }
+        }
+    }
+    return touched;
+}
+
+function cstFindAndUpdateStandaloneDecl(stmts, targetName, updates) {
+    if (!Array.isArray(stmts)) return false;
+    let foundStandalone = false;
+    for (let i = 0; i < stmts.length; i++) {
+        const st = stmts[i];
+        if (!st) continue;
+        // Standalone labeled declaration: `node; Label` is parsed as Chain with empty steps
+        if (st.stmt === 'chain' && (!st.steps || st.steps.length === 0) && st.head && st.head.kind === 'item' && st.head.value && st.head.value.name === targetName) {
+            cstUpdateVertexSpecAttrs(st.head.value, updates);
+            if (updates.label !== undefined) {
+                if (updates.label) st.label = updates.label;
+                else delete st.label;
+            }
+            foundStandalone = true;
+        } else if (st.stmt === 'vertex_decl' && st.kind === 'item' && st.value && st.value.name === targetName) {
+            cstUpdateVertexSpecAttrs(st.value, updates);
+            if (updates.label !== undefined && updates.label) {
+                // Upgrade bare vertex_decl to labeled Chain (0 steps)
+                stmts[i] = {
+                    stmt: 'chain',
+                    head: { kind: 'item', value: { ...st.value } },
+                    steps: [],
+                    label: updates.label
+                };
+            }
+            foundStandalone = true;
+        } else if (st.stmt === 'chain') {
+            // Also update inline color/shape/style on occurrences inside edge chains
+            cstUpdateSpecsInTarget(st.head, targetName, updates);
+            for (const step of st.steps || []) {
+                cstUpdateSpecsInTarget(step.target, targetName, updates);
+            }
+        } else if (st.stmt === 'group') {
+            if (cstFindAndUpdateStandaloneDecl(st.statements, targetName, updates)) foundStandalone = true;
+        }
+    }
+    return foundStandalone;
+}
+
+function cstTargetMatchesSingle(target, name) {
+    if (!target) return false;
+    if (target.kind === 'item' && target.value) return target.value.name === name;
+    if (target.kind === 'list' && Array.isArray(target.value) && target.value.length === 1) {
+        return target.value[0] && target.value[0].name === name;
+    }
+    return false;
+}
+
+function cstTargetSpliceVertex(target, name) {
+    if (!target) return { removed: false, nonEmpty: false };
+    if (target.kind === 'item' && target.value) {
+        if (target.value.name === name) return { removed: true, nonEmpty: false };
+        return { removed: false, nonEmpty: true };
+    }
+    if (target.kind === 'list' && Array.isArray(target.value)) {
+        const before = target.value.length;
+        target.value = target.value.filter(v => !v || v.name !== name);
+        if (target.value.length > 0 && target.value[0]) {
+            delete target.value[0].sep_before;
+        }
+        return { removed: target.value.length < before, nonEmpty: target.value.length > 0 };
+    }
+    if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
+        let removed = false;
+        const kept = [];
+        for (const st of target.value) {
+            if (st && st.stmt === 'vertex_decl') {
+                const res = cstTargetSpliceVertex(st, name);
+                if (res.removed) removed = true;
+                if (res.nonEmpty) kept.push(st);
+            } else if (st && st.stmt === 'chain' && (!st.steps || st.steps.length === 0)) {
+                const res = cstTargetSpliceVertex(st.head, name);
+                if (res.removed) removed = true;
+                if (res.nonEmpty) kept.push(st);
+            } else {
+                kept.push(st);
+            }
+        }
+        target.value = kept;
+        const hasSemantic = kept.some(s => s && s.stmt !== 'whitespace' && s.stmt !== 'comment');
+        return { removed, nonEmpty: hasSemantic };
+    }
+    return { removed: false, nonEmpty: true };
+}
+
+function cstPurgeVertexInStmts(stmts, name) {
+    if (!Array.isArray(stmts)) return;
+    const next = [];
+    for (const st of stmts) {
+        if (!st) continue;
+        if (st.stmt === 'vertex_decl') {
+            const res = cstTargetSpliceVertex(st, name);
+            if (res.nonEmpty) next.push(st);
+            continue;
+        }
+        if (st.stmt === 'chain') {
+            if (!st.steps || st.steps.length === 0) {
+                const res = cstTargetSpliceVertex(st.head, name);
+                if (res.nonEmpty) next.push(st);
+                continue;
+            }
+            // Splice vertex out of every chain segment; split chain wherever a segment becomes empty
+            const segments = [st.head, ...st.steps.map(s => s.target)];
+            const connectors = st.steps.map(s => s.connector);
+            let runStart = 0;
+            for (let i = 0; i < segments.length; i++) {
+                const res = cstTargetSpliceVertex(segments[i], name);
+                if (!res.nonEmpty) {
+                    if (i - runStart >= 2) {
+                        next.push({
+                            stmt: 'chain',
+                            head: segments[runStart],
+                            steps: connectors.slice(runStart, i - 1).map((c, k) => ({ connector: c, target: segments[runStart + 1 + k] }))
+                        });
+                    }
+                    runStart = i + 1;
+                }
+            }
+            if (segments.length - runStart >= 2) {
+                const chainOut = {
+                    stmt: 'chain',
+                    head: segments[runStart],
+                    steps: connectors.slice(runStart, segments.length - 1).map((c, k) => ({ connector: c, target: segments[runStart + 1 + k] }))
+                };
+                if (st.label && runStart === 0) chainOut.label = st.label;
+                next.push(chainOut);
+            }
+            continue;
+        }
+        if (st.stmt === 'layout' && Array.isArray(st.items)) {
+            const newItems = [];
+            for (const item of st.items) {
+                if (item && item.kind === 'constraint' && item.constraint) {
+                    const cleaned = clearPriorConstraintsForDraggedNode([item.constraint], name);
+                    if (cleaned.length > 0) newItems.push({ kind: 'constraint', constraint: cleaned[0] });
+                } else {
+                    newItems.push(item);
+                }
+            }
+            const hasRules = newItems.some(it => it && (it.kind === 'property' || it.kind === 'constraint'));
+            if (hasRules) next.push({ stmt: 'layout', items: newItems });
+            continue;
+        }
+        if (st.stmt === 'group') {
+            cstPurgeVertexInStmts(st.statements, name);
+            next.push(st);
+            continue;
+        }
+        if (st.stmt === 'if_block') {
+            cstPurgeVertexInStmts(st.then_body, name);
+            for (const pair of st.else_ifs || []) {
+                if (Array.isArray(pair) && Array.isArray(pair[1])) cstPurgeVertexInStmts(pair[1], name);
+            }
+            cstPurgeVertexInStmts(st.else_body, name);
+            next.push(st);
+            continue;
+        }
+        if (st.stmt === 'loop_block') {
+            cstPurgeVertexInStmts(st.body, name);
+            next.push(st);
+            continue;
+        }
+        next.push(st);
+    }
+    stmts.length = 0;
+    stmts.push(...next);
+}
+
+function cstSpliceSingleEdgeInStmts(stmts, left, right, target, pairCounter = { seen: 0 }, mode = 'delete', mutation = null) {
+    if (!Array.isArray(stmts)) return false;
+    const wantedPairIdx = (target && typeof target.pairIndex === 'number') ? target.pairIndex : null;
+    const wantedLabel = (target && target.label !== undefined && target.label !== '') ? target.label.trim() : null;
+    const wantedType = (target && target.edgeType !== undefined) ? target.edgeType : null;
+
+    function matchesEdgeMeta(connector, chainLabel) {
+        const idx = pairCounter.seen++;
+        if (wantedPairIdx !== null) return idx === wantedPairIdx;
+        if (wantedLabel !== null && (chainLabel || '').trim() !== wantedLabel) return false;
+        if (wantedType !== null && (connector.operator || '>') !== wantedType) return false;
+        return true;
+    }
+
+    for (let i = 0; i < stmts.length; i++) {
+        const st = stmts[i];
+        if (!st) continue;
+        if (st.stmt === 'group') {
+            if (cstSpliceSingleEdgeInStmts(st.statements, left, right, target, pairCounter, mode, mutation)) return true;
+            continue;
+        }
+        if (st.stmt === 'if_block') {
+            if (cstSpliceSingleEdgeInStmts(st.then_body, left, right, target, pairCounter, mode, mutation)) return true;
+            for (const pair of st.else_ifs || []) {
+                if (Array.isArray(pair) && cstSpliceSingleEdgeInStmts(pair[1], left, right, target, pairCounter, mode, mutation)) return true;
+            }
+            if (cstSpliceSingleEdgeInStmts(st.else_body, left, right, target, pairCounter, mode, mutation)) return true;
+            continue;
+        }
+        if (st.stmt === 'loop_block') {
+            if (cstSpliceSingleEdgeInStmts(st.body, left, right, target, pairCounter, mode, mutation)) return true;
+            continue;
+        }
+        if (st.stmt !== 'chain' || !Array.isArray(st.steps) || st.steps.length === 0) continue;
+
+        for (let stepIdx = 0; stepIdx < st.steps.length; stepIdx++) {
+            const src = stepIdx === 0 ? st.head : st.steps[stepIdx - 1].target;
+            const step = st.steps[stepIdx];
+            const dst = step.target;
+
+            // Case A: Direct single-to-single edge `left op right`
+            if (cstTargetMatchesSingle(src, left) && cstTargetMatchesSingle(dst, right)) {
+                if (!matchesEdgeMeta(step.connector, st.label)) continue;
+                if (mode === 'update' && st.steps.length === 1) {
+                    if (mutation.edgeType !== undefined) step.connector.operator = mutation.edgeType || '>';
+                    if (mutation.color !== undefined) {
+                        if (mutation.color) step.connector.color = mutation.color;
+                        else delete step.connector.color;
+                    }
+                    if (mutation.label !== undefined) {
+                        if (mutation.label) st.label = mutation.label;
+                        else delete st.label;
+                    }
+                    return true;
+                }
+                if (mode === 'reverse' && st.steps.length === 1) {
+                    const tmp = st.head;
+                    st.head = step.target;
+                    step.target = tmp;
+                    return true;
+                }
+                // Delete or split chain at stepIdx
+                const replacement = [];
+                if (stepIdx > 0) {
+                    replacement.push({ stmt: 'chain', head: st.head, steps: st.steps.slice(0, stepIdx) });
+                }
+                if (stepIdx + 1 < st.steps.length) {
+                    const tail = { stmt: 'chain', head: dst, steps: st.steps.slice(stepIdx + 1) };
+                    if (st.label) tail.label = st.label;
+                    replacement.push(tail);
+                }
+                if (mode === 'update' || mode === 'reverse') {
+                    const newHead = mode === 'reverse' ? { kind: 'item', value: { name: right } } : { kind: 'item', value: { name: left } };
+                    const newDst = mode === 'reverse' ? { kind: 'item', value: { name: left } } : { kind: 'item', value: { name: right } };
+                    const newConn = { ...step.connector };
+                    if (mode === 'update') {
+                        if (mutation.edgeType !== undefined) newConn.operator = mutation.edgeType || '>';
+                        if (mutation.color !== undefined) {
+                            if (mutation.color) newConn.color = mutation.color;
+                            else delete newConn.color;
+                        }
+                    }
+                    const singleChain = { stmt: 'chain', head: newHead, steps: [{ connector: newConn, target: newDst }] };
+                    const lbl = mode === 'update' && mutation.label !== undefined ? mutation.label : st.label;
+                    if (lbl) singleChain.label = lbl;
+                    replacement.push(singleChain);
+                }
+                stmts.splice(i, 1, ...replacement);
+                return true;
+            }
+
+            // Case B: Fan-out target `left > (b, c, d)` or `left > b, c, d`
+            if (cstTargetMatchesSingle(src, left)) {
+                const probe = JSON.parse(JSON.stringify(dst));
+                const probeRes = cstTargetSpliceVertex(probe, right);
+                if (probeRes.removed) {
+                    if (!matchesEdgeMeta(step.connector, st.label)) continue;
+                    const replacement = [];
+                    if (probeRes.nonEmpty) {
+                        step.target = probe;
+                        replacement.push(st);
+                    } else {
+                        if (stepIdx > 0) {
+                            replacement.push({ stmt: 'chain', head: st.head, steps: st.steps.slice(0, stepIdx) });
+                        }
+                        if (stepIdx + 1 < st.steps.length) {
+                            replacement.push({ stmt: 'chain', head: dst, steps: st.steps.slice(stepIdx + 1) });
+                        }
+                    }
+                    if (mode === 'update' || mode === 'reverse') {
+                        const newHead = mode === 'reverse' ? { kind: 'item', value: { name: right } } : { kind: 'item', value: { name: left } };
+                        const newDst = mode === 'reverse' ? { kind: 'item', value: { name: left } } : { kind: 'item', value: { name: right } };
+                        const newConn = { ...step.connector };
+                        if (mode === 'update') {
+                            if (mutation.edgeType !== undefined) newConn.operator = mutation.edgeType || '>';
+                            if (mutation.color !== undefined) {
+                                if (mutation.color) newConn.color = mutation.color;
+                                else delete newConn.color;
+                            }
+                        }
+                        const singleChain = { stmt: 'chain', head: newHead, steps: [{ connector: newConn, target: newDst }] };
+                        const lbl = mode === 'update' && mutation.label !== undefined ? mutation.label : st.label;
+                        if (lbl) singleChain.label = lbl;
+                        replacement.push(singleChain);
+                    }
+                    stmts.splice(i, 1, ...replacement);
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// =============================================================================
+// Core CST-Backed Mutation Operations (Single Lossless Pipeline)
 // =============================================================================
 
 export async function saveNode(oldName, newName, updates = {}) {
@@ -248,96 +839,45 @@ export async function saveNode(oldName, newName, updates = {}) {
         }
     }
 
+    const scope = findOwningScopeForTarget(ast, cleanOld, 'node');
     const targetName = isRenaming ? cleanNew : cleanOld;
-    let foundInObjects = false;
+    const cst = await getCurrentCst();
 
-    function mutateContainer(container) {
-        if (!container) return;
+    if (isRenaming) {
+        cstRenameInStmts(cst.statements, cleanOld, cleanNew);
+    }
 
-        // 1. Rename edges & layout constraint targets if renaming
-        if (isRenaming && container._OBJECTS) {
-            for (const obj of container._OBJECTS) {
-                if (obj.GraphEdge) {
-                    if (obj.GraphEdge.left === cleanOld) obj.GraphEdge.left = cleanNew;
-                    if (obj.GraphEdge.right === cleanOld) obj.GraphEdge.right = cleanNew;
-                }
+    const hasAttrUpdates =
+        updates.label !== undefined ||
+        updates.color !== undefined ||
+        updates.shape !== undefined ||
+        updates.style !== undefined;
+
+    if (hasAttrUpdates) {
+        const scopeStmts = findCstScopeStatements(cst, scope.scopeType, scope.scopeGroupName) || cst.statements;
+        const foundStandalone = cstFindAndUpdateStandaloneDecl(scopeStmts, targetName, updates);
+        if (!foundStandalone && updates.label) {
+            const spec = { name: targetName };
+            cstUpdateVertexSpecAttrs(spec, updates);
+            const decl = {
+                stmt: 'chain',
+                head: { kind: 'item', value: spec },
+                steps: [],
+                label: updates.label
+            };
+            // Insert right after header directives (visualizer/direction/layout/theme/define)
+            let insertAt = 0;
+            while (
+                insertAt < scopeStmts.length &&
+                ['visualizer', 'direction', 'start', 'shape', 'debug', 'variable', 'theme', 'layout', 'define_shape', 'define_operator', 'include'].includes(scopeStmts[insertAt].stmt)
+            ) {
+                insertAt++;
             }
-        }
-        if (isRenaming && container.layout && Array.isArray(container.layout.constraints)) {
-            renameTargetInConstraints(container.layout.constraints, cleanOld, cleanNew);
-        }
-
-        // 2. Update vertices in _OBJECTS
-        if (container._OBJECTS) {
-            for (const obj of container._OBJECTS) {
-                if (obj.GraphVertex && (obj.GraphVertex.name === cleanOld || obj.GraphVertex.name === targetName)) {
-                    foundInObjects = true;
-                    if (isRenaming) obj.GraphVertex.name = cleanNew;
-                    if (updates.label !== undefined) {
-                        if (updates.label) obj.GraphVertex.label = updates.label;
-                        else delete obj.GraphVertex.label;
-                    }
-                    if (updates.color !== undefined) {
-                        if (updates.color) obj.GraphVertex.color = updates.color;
-                        else delete obj.GraphVertex.color;
-                    }
-                    if (updates.shape !== undefined) {
-                        if (updates.shape) obj.GraphVertex.shape = updates.shape;
-                        else delete obj.GraphVertex.shape;
-                    }
-                    if (updates.style !== undefined) {
-                        if (updates.style) obj.GraphVertex.style = updates.style;
-                        else delete obj.GraphVertex.style;
-                    }
-                }
-                mutateContainer(obj);
-            }
-        }
-
-        // 3. Update vertices in _ROOTVERTICES
-        if (container._ROOTVERTICES) {
-            for (const rv of container._ROOTVERTICES) {
-                if (rv.GraphVertex && (rv.GraphVertex.name === cleanOld || rv.GraphVertex.name === targetName)) {
-                    if (isRenaming) rv.GraphVertex.name = cleanNew;
-                    if (updates.label !== undefined) {
-                        if (updates.label) rv.GraphVertex.label = updates.label;
-                        else delete rv.GraphVertex.label;
-                    }
-                    if (updates.color !== undefined) {
-                        if (updates.color) rv.GraphVertex.color = updates.color;
-                        else delete rv.GraphVertex.color;
-                    }
-                    if (updates.shape !== undefined) {
-                        if (updates.shape) rv.GraphVertex.shape = updates.shape;
-                        else delete rv.GraphVertex.shape;
-                    }
-                    if (updates.style !== undefined) {
-                        if (updates.style) rv.GraphVertex.style = updates.style;
-                        else delete rv.GraphVertex.style;
-                    }
-                }
-            }
+            scopeStmts.splice(insertAt, 0, decl);
         }
     }
 
-    mutateContainer(ast);
-
-    // If node was not in _OBJECTS, add it to ast._OBJECTS
-    if (!foundInObjects) {
-        if (!ast._OBJECTS) ast._OBJECTS = [];
-        const newVertex = {
-            GraphVertex: {
-                name: targetName,
-                label: updates.label || undefined,
-                color: updates.color || undefined,
-                shape: updates.shape || undefined,
-                style: updates.style || undefined
-            }
-        };
-        ast._OBJECTS.unshift(newVertex);
-    }
-
-    await commitAst(ast);
+    await commitCst(cst);
     return true;
 }
 
@@ -345,7 +885,7 @@ export async function addNode(name, label, color, shape) {
     if (!name || !name.trim()) return;
     const cleanName = name.trim();
     const ast = await getCurrentAst();
-    
+
     // Check if node already exists
     const existing = findVertex(ast, cleanName);
     if (existing) {
@@ -364,17 +904,26 @@ export async function addNode(name, label, color, shape) {
         return;
     }
 
-    const newVertex = {
-        GraphVertex: {
-            name: cleanName,
-            label: label && label.trim() ? label.trim() : cleanName,
-            color: color && color.trim() ? color.trim() : undefined,
-            shape: shape && shape.trim() ? shape.trim() : undefined
-        }
-    };
-    if (!ast._OBJECTS) ast._OBJECTS = [];
-    ast._OBJECTS.push(newVertex);
-    await commitAst(ast);
+    const cst = await getCurrentCst();
+    const spec = { name: cleanName };
+    if (color && color.trim()) spec.color = color.trim();
+    if (shape && shape.trim()) spec.shape = shape.trim();
+    const cleanLabel = label && label.trim() && label.trim() !== cleanName ? label.trim() : null;
+    if (cleanLabel) {
+        cst.statements.push({
+            stmt: 'chain',
+            head: { kind: 'item', value: spec },
+            steps: [],
+            label: cleanLabel
+        });
+    } else {
+        cst.statements.push({
+            stmt: 'vertex_decl',
+            kind: 'item',
+            value: spec
+        });
+    }
+    await commitCst(cst);
 }
 
 export async function updateNode(name, updates) {
@@ -382,35 +931,52 @@ export async function updateNode(name, updates) {
 }
 
 export async function deleteNode(name) {
-    const ast = await getCurrentAst();
-    
-    function purgeContainer(container) {
-        if (!container) return;
-        if (container._ROOTVERTICES) {
-            container._ROOTVERTICES = container._ROOTVERTICES.filter(rv => !rv.GraphVertex || rv.GraphVertex.name !== name);
-        }
-        if (container.layout && Array.isArray(container.layout.constraints)) {
-            purgeTargetFromConstraints(container, name);
-        }
-        if (container._OBJECTS) {
-            const res = [];
-            for (const obj of container._OBJECTS) {
-                if (obj.GraphVertex && obj.GraphVertex.name === name) {
-                    continue; // purge vertex
-                }
-                if (obj.GraphEdge && (obj.GraphEdge.left === name || obj.GraphEdge.right === name)) {
-                    continue; // purge incident edge
-                }
-                purgeContainer(obj);
-                res.push(obj);
+    const cst = await getCurrentCst();
+    cstPurgeVertexInStmts(cst.statements, name);
+    await commitCst(cst);
+    closeInspector();
+}
+
+function isBareVertexDecl(st, namesSet) {
+    if (!st || st.stmt !== 'vertex_decl' || st.kind !== 'item' || !st.value) return false;
+    const v = st.value;
+    if (!namesSet.has(v.name)) return false;
+    return !v.inline_label && !v.style && !v.shape && !v.compass && !v.color && !v.image;
+}
+
+function hasInlineCommentAfter(stmts, idx) {
+    const next = stmts[idx + 1];
+    if (!next) return false;
+    if (next.stmt === 'comment') return true;
+    if (next.stmt === 'whitespace' && typeof next.raw === 'string' && !next.raw.includes('\n')) {
+        const after = stmts[idx + 2];
+        return !!(after && after.stmt === 'comment');
+    }
+    return false;
+}
+
+function removeStmtWithLineBreak(stmts, idx) {
+    const next = stmts[idx + 1];
+    stmts.splice(idx, 1);
+    if (next && next.stmt === 'whitespace' && typeof next.raw === 'string') {
+        const rest = next.raw.startsWith('\r\n')
+            ? next.raw.slice(2)
+            : (next.raw.startsWith('\n') ? next.raw.slice(1) : null);
+        if (rest !== null) {
+            if (rest.length === 0) {
+                stmts.splice(idx, 1);
+            } else {
+                next.raw = rest;
             }
-            container._OBJECTS = res;
+            const prev = stmts[idx - 1];
+            if (prev && prev.stmt === 'whitespace' && typeof prev.raw === 'string') {
+                const nl = prev.raw.lastIndexOf('\n');
+                if (nl !== -1 && prev.raw.slice(nl + 1).trim() === '') {
+                    prev.raw = prev.raw.slice(0, nl + 1);
+                }
+            }
         }
     }
-
-    purgeContainer(ast);
-    await commitAst(ast);
-    closeInspector();
 }
 
 export async function addEdge(left, right, edgeType = '>', label, color) {
@@ -418,38 +984,88 @@ export async function addEdge(left, right, edgeType = '>', label, color) {
     const cleanLeft = left.trim();
     const cleanRight = right.trim();
     const ast = await getCurrentAst();
+    const leftScope = findOwningScopeForTarget(ast, cleanLeft, 'node');
+    const rightScope = findOwningScopeForTarget(ast, cleanRight, 'node');
 
-    const newEdge = {
-        GraphEdge: {
-            edgeType: edgeType || '>',
-            left: cleanLeft,
-            right: cleanRight,
-            label: label && label.trim() ? label.trim() : undefined,
-            color: color && color.trim() ? color.trim() : undefined
+    const cst = await getCurrentCst();
+    const sameGroup =
+        leftScope &&
+        rightScope &&
+        leftScope.scopeType === 'group' &&
+        rightScope.scopeType === 'group' &&
+        leftScope.scopeGroupName &&
+        leftScope.scopeGroupName === rightScope.scopeGroupName;
+    const targetStmts = sameGroup
+        ? (findCstScopeStatements(cst, 'group', leftScope.scopeGroupName) || cst.statements)
+        : cst.statements;
+
+    // Nodes are auto-declared in Diagrammer: drop any redundant bare attribute-less
+    // standalone declaration for `cleanLeft` / `cleanRight` in this same scope (unless
+    // separated from the new edge by a vertex style/color/shape directive or carrying
+    // an inline comment).
+    const endpointNames = new Set([cleanLeft, cleanRight]);
+    const redundantIndices = [];
+    for (let i = targetStmts.length - 1; i >= 0; i--) {
+        const st = targetStmts[i];
+        if (!st) continue;
+        if (st.stmt === 'shape' || st.stmt === 'vertex_color' || st.stmt === 'vertex_text_color') {
+            break;
         }
+        if (isBareVertexDecl(st, endpointNames) && !hasInlineCommentAfter(targetStmts, i)) {
+            redundantIndices.push(i);
+        }
+    }
+    for (const idx of redundantIndices) {
+        removeStmtWithLineBreak(targetStmts, idx);
+    }
+
+    const connector = { operator: edgeType || '>' };
+    if (color && color.trim()) connector.color = color.trim();
+    const chain = {
+        stmt: 'chain',
+        head: { kind: 'item', value: { name: cleanLeft } },
+        steps: [
+            {
+                connector,
+                target: { kind: 'item', value: { name: cleanRight } }
+            }
+        ]
     };
-    ast._OBJECTS.push(newEdge);
-    await commitAst(ast);
+    if (label && label.trim()) chain.label = label.trim();
+    targetStmts.push(chain);
+    await commitCst(cst);
 }
 
 export async function updateEdge(left, right, updates, target = null) {
+    const cst = await getCurrentCst();
+    const ok = cstSpliceSingleEdgeInStmts(cst.statements, left, right, target, { seen: 0 }, 'update', updates);
+    if (ok) {
+        await commitCst(cst);
+        return;
+    }
+    // Graceful fallback for complex multi-LHS Cartesian expressions
     const ast = await getCurrentAst();
     const e = findEdge(ast, left, right, target);
     if (!e) return;
-
     if (updates.label !== undefined) e.label = updates.label || undefined;
     if (updates.color !== undefined) e.color = updates.color || undefined;
     if (updates.edgeType !== undefined) e.edgeType = updates.edgeType || '>';
-
     await commitAst(ast);
 }
 
 export async function deleteEdge(left, right, target = null) {
+    const cst = await getCurrentCst();
+    const ok = cstSpliceSingleEdgeInStmts(cst.statements, left, right, target, { seen: 0 }, 'delete');
+    if (ok) {
+        await commitCst(cst);
+        closeInspector();
+        return;
+    }
+    // Graceful fallback for complex multi-LHS Cartesian expressions
     const ast = await getCurrentAst();
     const match = findEdgeWithIndex(ast, left, right, target);
     if (!match) return;
     const targetEdgeIndex = match.edgeIndex;
-
     let currentEdgeIndex = 0;
     function filterContainer(container) {
         if (!container || !container._OBJECTS) return;
@@ -457,22 +1073,27 @@ export async function deleteEdge(left, right, target = null) {
         for (const obj of container._OBJECTS) {
             if (obj.GraphEdge) {
                 const idx = currentEdgeIndex++;
-                if (idx === targetEdgeIndex) {
-                    continue; // delete ONLY the targeted single edge
-                }
+                if (idx === targetEdgeIndex) continue;
             }
             filterContainer(obj);
             res.push(obj);
         }
         container._OBJECTS = res;
     }
-
     filterContainer(ast);
     await commitAst(ast);
     closeInspector();
 }
 
 export async function reverseEdge(left, right, target = null) {
+    const cst = await getCurrentCst();
+    const ok = cstSpliceSingleEdgeInStmts(cst.statements, left, right, target, { seen: 0 }, 'reverse');
+    if (ok) {
+        await commitCst(cst);
+        closeInspector();
+        showToast(`Reversed edge: ${right} -> ${left}`);
+        return;
+    }
     const ast = await getCurrentAst();
     const e = findEdge(ast, left, right, target);
     if (!e) return;
@@ -522,37 +1143,97 @@ export async function addGroup(groupName, label, color) {
 }
 
 export async function addGroupWithNode(groupName, label, color, initialNodeName = null) {
-    if (!groupName || !groupName.trim()) return;
-    const cleanName = groupName.trim();
-    const ast = await getCurrentAst();
+    const cleanName = (groupName || '').trim();
+    const cleanLabel = (label || '').trim();
+    const cst = await getCurrentCst();
 
-    const objects = [];
-    const rootVertices = [];
+    const innerStmts = [];
     if (initialNodeName && initialNodeName.trim()) {
-        const cleanNode = initialNodeName.trim();
-        const v = {
-            GraphVertex: {
-                name: cleanNode
-            }
-        };
-        objects.push(v);
-        rootVertices.push(v);
+        innerStmts.push({
+            stmt: 'vertex_decl',
+            kind: 'item',
+            value: { name: initialNodeName.trim() }
+        });
     }
 
     const newGroup = {
-        __PSEUDOTYPE: 'GraphGroup',
-        name: cleanName,
-        label: label && label.trim() ? label.trim() : cleanName,
-        color: color && color.trim() ? color.trim() : undefined,
-        _ROOTVERTICES: rootVertices,
-        defaults: {},
-        equal: [],
-        _OBJECTS: objects,
-        isInnerGraph: false
+        stmt: 'group',
+        scoped: false,
+        statements: innerStmts
     };
-    if (!ast._OBJECTS) ast._OBJECTS = [];
-    ast._OBJECTS.push(newGroup);
-    await commitAst(ast);
+    if (cleanName) newGroup.name = cleanName;
+    if (color && color.trim()) newGroup.color = color.trim();
+    if (cleanLabel && cleanLabel !== cleanName) newGroup.label = cleanLabel;
+
+    cst.statements.push(newGroup);
+    await commitCst(cst);
+}
+
+/**
+ * Updates a group's logical ID (optional — empty string makes it anonymous `{` or `{; label`)
+ * and visual label (optional), validating against all existing node & group IDs and updating
+ * CST references when renaming a named group.
+ */
+export async function saveGroup(oldGroupName, newGroupName, newLabel) {
+    if (!oldGroupName) return { ok: false, groupName: oldGroupName };
+    const cleanNewName = (newGroupName || '').trim();
+    const cleanNewLabel = (newLabel || '').trim();
+
+    const ast = await getCurrentAst();
+    const cst = await getCurrentCst();
+    const grpNode = findCstGroupNode(cst, oldGroupName);
+    if (!grpNode) {
+        showToast(`Group '${oldGroupName}' not found`, true);
+        return { ok: false, groupName: oldGroupName };
+    }
+
+    const wasNamed = !!(grpNode.name && String(grpNode.name).trim());
+    const currentLogicalName = wasNamed ? String(grpNode.name).trim() : null;
+
+    if (cleanNewName) {
+        const allIds = Array.from(new Set([
+            ...getAllNodeNames(ast),
+            ...findAllGroups(ast).map(g => g.name).filter(Boolean)
+        ]));
+        const validation = validateNodeId(cleanNewName, currentLogicalName, allIds);
+        if (!validation.valid) {
+            showToast(validation.error, true);
+            return { ok: false, groupName: oldGroupName };
+        }
+    }
+
+    // Track ordinal index among all groups so we can re-identify the group if made anonymous
+    const allGroupsBefore = findAllGroups(ast);
+    const groupOrdinal = allGroupsBefore.findIndex(g => g.name === oldGroupName);
+
+    if (wasNamed && cleanNewName && cleanNewName !== currentLogicalName) {
+        cstRenameInStmts(cst.statements, currentLogicalName, cleanNewName);
+    }
+
+    if (cleanNewName) {
+        grpNode.name = cleanNewName;
+    } else {
+        delete grpNode.name;
+    }
+
+    if (cleanNewLabel) {
+        grpNode.label = cleanNewLabel;
+    } else {
+        delete grpNode.label;
+    }
+    delete grpNode.open_raw;
+
+    await commitCst(cst, cleanNewName ? `Updated group '${cleanNewName}'` : 'Updated anonymous group');
+
+    let nextGroupId = cleanNewName;
+    if (!nextGroupId) {
+        const freshAst = await getCurrentAst();
+        const freshGroups = findAllGroups(freshAst);
+        nextGroupId = (groupOrdinal >= 0 && freshGroups[groupOrdinal])
+            ? freshGroups[groupOrdinal].name
+            : oldGroupName;
+    }
+    return { ok: true, groupName: nextGroupId };
 }
 
 // =============================================================================
@@ -570,16 +1251,18 @@ function getVertexNameFromObj(obj) {
     return null;
 }
 
+function isInnerGraphObj(obj) {
+    return Boolean(obj && (obj.isInnerGraph || obj.__PSEUDOTYPE === 'GraphInner'));
+}
+
 function collectGroupOwnedVertexNames(container, outSet) {
     if (!container || !Array.isArray(container._OBJECTS)) return;
     for (const obj of container._OBJECTS) {
         if (!obj) continue;
-        if (obj.__PSEUDOTYPE === 'GraphGroup') {
-            if (obj.isInnerGraph) {
-                collectGroupOwnedVertexNames(obj, outSet);
-            } else {
-                collectOwnedVerticesInsideGroup(obj, outSet);
-            }
+        if (isInnerGraphObj(obj)) {
+            collectGroupOwnedVertexNames(obj, outSet);
+        } else if (obj.__PSEUDOTYPE === 'GraphGroup') {
+            collectOwnedVerticesInsideGroup(obj, outSet);
         }
     }
 }
@@ -591,7 +1274,7 @@ function collectOwnedVerticesInsideGroup(groupObj, outSet) {
         const vName = getVertexNameFromObj(obj);
         if (vName) {
             outSet.add(vName);
-        } else if (obj.__PSEUDOTYPE === 'GraphGroup') {
+        } else if (obj.__PSEUDOTYPE === 'GraphGroup' || isInnerGraphObj(obj)) {
             collectOwnedVerticesInsideGroup(obj, outSet);
         }
     }
@@ -622,10 +1305,10 @@ export function getContainerDirectMembers(container) {
             const vName = getVertexNameFromObj(obj);
             if (vName) {
                 addNodeName(vName);
+            } else if (isInnerGraphObj(obj)) {
+                scanInnerObjects(obj._OBJECTS);
             } else if (obj.__PSEUDOTYPE === 'GraphGroup') {
-                if (obj.isInnerGraph) {
-                    scanInnerObjects(obj._OBJECTS);
-                } else if (obj.name && !seenGroups.has(obj.name)) {
+                if (obj.name && !seenGroups.has(obj.name)) {
                     seenGroups.add(obj.name);
                     groups.push(obj.name);
                 }
@@ -868,134 +1551,118 @@ const OPPOSITE_PIN = {
 };
 
 export async function toggleLayoutPin(scopeType, scopeGroupName, targetId, pinKey) {
-    const ast = await getCurrentAst();
-    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
-    if (!container) return false;
-
-    const layout = ensureLayoutConfig(container);
-    const alreadyActive = hasUnaryPin(container, targetId, pinKey);
-
-    if (alreadyActive) {
-        layout.constraints = removeUnaryPinFromList(layout.constraints, targetId, pinKey);
-    } else {
-        const opp = OPPOSITE_PIN[pinKey];
-        if (opp) {
-            layout.constraints = removeUnaryPinFromList(layout.constraints, targetId, opp);
-        }
-        if (pinKey === 'first' || pinKey === 'last') {
-            layout.constraints.push({ kind: pinKey, targets: [targetId] });
+    return mutateCstScopeLayout(scopeType, scopeGroupName, (state) => {
+        const alreadyActive = state.constraints.some(
+            c => isUnaryPinMatch(c, pinKey) && Array.isArray(c.targets) && c.targets.includes(targetId)
+        );
+        if (alreadyActive) {
+            state.constraints = removeUnaryPinFromList(state.constraints, targetId, pinKey);
         } else {
-            layout.constraints.push({ kind: 'wall', wall: pinKey, targets: [targetId] });
+            const opp = OPPOSITE_PIN[pinKey];
+            if (opp) {
+                state.constraints = removeUnaryPinFromList(state.constraints, targetId, opp);
+            }
+            if (pinKey === 'first' || pinKey === 'last') {
+                state.constraints.push({ kind: pinKey, targets: [targetId] });
+            } else {
+                state.constraints.push({ kind: 'wall', wall: pinKey, targets: [targetId] });
+            }
         }
-    }
-
-    pruneEmptyLayout(container);
-    await commitAst(ast);
-    return true;
+        return true;
+    });
 }
 
 export async function addLayoutConstraint(scopeType, scopeGroupName, relation, primaryTarget, secondaryTarget = null) {
     if (!primaryTarget) return false;
-    const ast = await getCurrentAst();
-    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
-    if (!container) return false;
+    return mutateCstScopeLayout(scopeType, scopeGroupName, (state) => {
+        let newConstraint = null;
 
-    const layout = ensureLayoutConfig(container);
-    let newConstraint = null;
-
-    if (relation === 'before' || relation === 'after') {
-        if (!secondaryTarget || secondaryTarget === primaryTarget) {
-            showToast('Pick two distinct targets in the same scope', true);
+        if (relation === 'before' || relation === 'after') {
+            if (!secondaryTarget || secondaryTarget === primaryTarget) {
+                showToast('Pick two distinct targets in the same scope', true);
+                return false;
+            }
+            newConstraint = { kind: 'order', lhs: [primaryTarget], relation, rhs: [secondaryTarget] };
+        } else if (relation === 'align' || relation === 'adjacent' || relation === 'together') {
+            if (!secondaryTarget || secondaryTarget === primaryTarget) {
+                showToast('Pick two distinct targets in the same scope', true);
+                return false;
+            }
+            newConstraint = { kind: relation, targets: [primaryTarget, secondaryTarget] };
+        } else if (relation === 'first' || relation === 'last') {
+            const opp = OPPOSITE_PIN[relation];
+            if (opp) state.constraints = removeUnaryPinFromList(state.constraints, primaryTarget, opp);
+            newConstraint = { kind: relation, targets: [primaryTarget] };
+        } else if (relation === 'north' || relation === 'south' || relation === 'east' || relation === 'west') {
+            const opp = OPPOSITE_PIN[relation];
+            if (opp) state.constraints = removeUnaryPinFromList(state.constraints, primaryTarget, opp);
+            newConstraint = { kind: 'wall', wall: relation, targets: [primaryTarget] };
+        } else {
             return false;
         }
-        newConstraint = { kind: 'order', lhs: [primaryTarget], relation, rhs: [secondaryTarget] };
-    } else if (relation === 'align' || relation === 'adjacent' || relation === 'together') {
-        if (!secondaryTarget || secondaryTarget === primaryTarget) {
-            showToast('Pick two distinct targets in the same scope', true);
-            return false;
+
+        const newSig = JSON.stringify(newConstraint);
+        if (!state.constraints.some(c => JSON.stringify(c) === newSig)) {
+            state.constraints.push(newConstraint);
         }
-        newConstraint = { kind: relation, targets: [primaryTarget, secondaryTarget] };
-    } else if (relation === 'first' || relation === 'last') {
-        const opp = OPPOSITE_PIN[relation];
-        if (opp) layout.constraints = removeUnaryPinFromList(layout.constraints, primaryTarget, opp);
-        newConstraint = { kind: relation, targets: [primaryTarget] };
-    } else if (relation === 'north' || relation === 'south' || relation === 'east' || relation === 'west') {
-        const opp = OPPOSITE_PIN[relation];
-        if (opp) layout.constraints = removeUnaryPinFromList(layout.constraints, primaryTarget, opp);
-        newConstraint = { kind: 'wall', wall: relation, targets: [primaryTarget] };
-    } else {
-        return false;
-    }
-
-    const newSig = JSON.stringify(newConstraint);
-    if (!layout.constraints.some(c => JSON.stringify(c) === newSig)) {
-        layout.constraints.push(newConstraint);
-    }
-
-    await commitAst(ast);
-    return true;
+        return true;
+    });
 }
 
 export async function removeLayoutConstraint(scopeType, scopeGroupName, constraintIndex) {
-    const ast = await getCurrentAst();
-    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
-    if (!container || !container.layout || !Array.isArray(container.layout.constraints)) return false;
+    return mutateCstScopeLayout(scopeType, scopeGroupName, (state) => {
+        if (constraintIndex >= 0 && constraintIndex < state.constraints.length) {
+            state.constraints.splice(constraintIndex, 1);
+            return true;
+        }
+        return false;
+    });
+}
 
-    if (constraintIndex >= 0 && constraintIndex < container.layout.constraints.length) {
-        container.layout.constraints.splice(constraintIndex, 1);
+function setOrDeleteCstProp(properties, canonicalKey, rawVal) {
+    const val = String(rawVal || '').trim();
+    const idx = properties.findIndex(p => canonicalCstLayoutPropKey(p.key) === canonicalKey);
+    if (val) {
+        if (idx !== -1) {
+            properties[idx] = { key: canonicalKey, value: val };
+        } else {
+            properties.push({ key: canonicalKey, value: val });
+        }
+    } else if (idx !== -1) {
+        properties.splice(idx, 1);
     }
-    pruneEmptyLayout(container);
-    await commitAst(ast);
-    return true;
 }
 
 export async function updateContainerLayoutSettings(scopeType, scopeGroupName, settings = {}) {
-    const ast = await getCurrentAst();
-    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
-    if (!container) return false;
-
-    const layout = ensureLayoutConfig(container);
-
-    if (settings.direction !== undefined) {
-        const dirVal = String(settings.direction || '').trim();
-        if (dirVal) {
-            layout.direction = dirVal;
-            if (scopeType === 'root') ast.direction = dirVal;
-        } else {
-            delete layout.direction;
-            if (scopeType === 'root') delete ast.direction;
+    return mutateCstScopeLayout(scopeType, scopeGroupName, (state) => {
+        if (settings.direction !== undefined) {
+            setOrDeleteCstProp(state.properties, 'direction', settings.direction);
+            state.clearRootDirectionStmt = true;
         }
-    }
-    if (settings.ranksep !== undefined) {
-        const val = String(settings.ranksep || '').trim();
-        if (val) {
-            const num = Number(val);
-            if (!Number.isFinite(num) || num < 0) {
-                showToast('rank-separation must be a non-negative number', true);
-                return false;
+        if (settings.ranksep !== undefined) {
+            const val = String(settings.ranksep || '').trim();
+            if (val) {
+                const num = Number(val);
+                if (!Number.isFinite(num) || num < 0) {
+                    showToast('rank-separation must be a non-negative number', true);
+                    return false;
+                }
             }
-            layout.ranksep = val;
-        } else {
-            delete layout.ranksep;
+            setOrDeleteCstProp(state.properties, 'rank-separation', val);
         }
-    }
-    if (settings.nodesep !== undefined) {
-        const val = String(settings.nodesep || '').trim();
-        if (val) {
-            const num = Number(val);
-            if (!Number.isFinite(num) || num < 0) {
-                showToast('node-separation must be a non-negative number', true);
-                return false;
+        if (settings.nodesep !== undefined) {
+            const val = String(settings.nodesep || '').trim();
+            if (val) {
+                const num = Number(val);
+                if (!Number.isFinite(num) || num < 0) {
+                    showToast('node-separation must be a non-negative number', true);
+                    return false;
+                }
             }
-            layout.nodesep = val;
-        } else {
-            delete layout.nodesep;
+            setOrDeleteCstProp(state.properties, 'node-separation', val);
         }
-    }
-
-    pruneEmptyLayout(container);
-    await commitAst(ast);
-    return true;
+        return true;
+    });
 }
 
 // =============================================================================
@@ -1027,12 +1694,52 @@ function findSvgElementForTarget(targetId) {
 }
 
 /**
- * Pure geometric heuristic that infers a declarative layout hint when dragging
- * `nodeName` to `(dropX, dropY)` relative to direct siblings in its owning scope.
+ * Pure geometric heuristic that infers either:
+ *  - Group reparenting (`move_to_group` when dropped on/inside another group's border,
+ *    or `move_to_root` when pulled clearly outside the node's current group box), OR
+ *  - A declarative layout hint (`adjacent`, `wall`, `order`) relative to direct siblings.
  */
 export function inferDragLayoutHint(dropX, dropY, ctx) {
     if (!ctx || !ctx.nodeName) return null;
-    const { nodeName, isLR, siblings, scopeBounds } = ctx;
+    const { nodeName, isLR, siblings, scopeBounds, scopeType, scopeGroupName, ownGroupBounds, groups } = ctx;
+
+    // 0a. Dropping onto/inside a DIFFERENT group's border/box -> Move into that group
+    const borderHalo = 6;
+    if (Array.isArray(groups) && groups.length > 0) {
+        for (const g of groups) {
+            if (!g || !g.name || g.name === scopeGroupName) continue;
+            if (
+                dropX >= g.left - borderHalo &&
+                dropX <= g.right + borderHalo &&
+                dropY >= g.top - borderHalo &&
+                dropY <= g.bottom + borderHalo
+            ) {
+                return {
+                    kind: 'move_to_group',
+                    targetGroup: g.name,
+                    targetGroupEl: g.el || null,
+                    dsl: `Move to Group: ${g.name}`
+                };
+            }
+        }
+    }
+
+    // 0b. Pulling a grouped node clearly outside its own group box -> Move out to Root (or parent group)
+    if (scopeType === 'group' && scopeGroupName && ownGroupBounds) {
+        const outLeft = ownGroupBounds.left - dropX;
+        const outRight = dropX - ownGroupBounds.right;
+        const outTop = ownGroupBounds.top - dropY;
+        const outBottom = dropY - ownGroupBounds.bottom;
+        const outsideDist = Math.max(outLeft, outRight, outTop, outBottom);
+        const pullOutThreshold = (siblings && siblings.length > 0) ? 38 : 18;
+        if (outsideDist >= pullOutThreshold) {
+            return {
+                kind: 'move_to_root',
+                fromGroup: scopeGroupName,
+                dsl: `Move out of ${scopeGroupName} (to Root)`
+            };
+        }
+    }
 
     // 1. Find closest direct sibling in the same container
     let closest = null;
@@ -1120,77 +1827,324 @@ export function inferDragLayoutHint(dropX, dropY, ctx) {
     return null;
 }
 
-function removeConflictingConstraintsForDrag(constraints, nodeName, hint) {
-    const peerId = hint.targetSibling;
+/**
+ * Last-drag-wins cleanup: removes all prior layout constraints referencing `nodeName`
+ * inside the active scope (splicing it cleanly out of multi-target lists while leaving
+ * every other node's constraints untouched) so the user's latest drag-and-drop stands cleanly.
+ */
+function clearPriorConstraintsForDraggedNode(constraints, nodeName) {
     const out = [];
     for (const c of constraints) {
         if (!c || !c.kind) continue;
-
-        // If dropping onto a compass wall, clear prior walls & extreme pins for nodeName
-        if (hint.kind === 'wall') {
-            if ((c.kind === 'wall' || c.kind === 'first' || c.kind === 'last') && Array.isArray(c.targets) && c.targets.includes(nodeName)) {
-                const rem = c.targets.filter(t => t !== nodeName);
-                if (rem.length > 0) out.push({ ...c, targets: rem });
-                continue;
+        if (c.kind === 'order') {
+            const lhs = (c.lhs || []).filter(t => t !== nodeName);
+            const rhs = (c.rhs || []).filter(t => t !== nodeName);
+            if (lhs.length > 0 && rhs.length > 0) {
+                out.push({ ...c, lhs, rhs });
             }
+        } else if (Array.isArray(c.targets)) {
+            const rem = c.targets.filter(t => t !== nodeName);
+            const minLen = (c.kind === 'align' || c.kind === 'adjacent' || c.kind === 'together') ? 2 : 1;
+            if (rem.length >= minLen) {
+                out.push({ ...c, targets: rem });
+            }
+        } else {
             out.push(c);
-            continue;
         }
-
-        // If snapping relative to a sibling (adjacent or before/after), clear direct pair conflicts
-        if (peerId) {
-            if (c.kind === 'order') {
-                const mentionsNode = (c.lhs || []).includes(nodeName) || (c.rhs || []).includes(nodeName);
-                const mentionsPeer = (c.lhs || []).includes(peerId) || (c.rhs || []).includes(peerId);
-                if (mentionsNode && mentionsPeer) continue;
-            }
-            if ((c.kind === 'adjacent' || c.kind === 'align' || c.kind === 'together') && Array.isArray(c.targets)) {
-                if (c.targets.includes(nodeName) && c.targets.includes(peerId)) {
-                    const rem = c.targets.filter(t => t !== nodeName);
-                    if (rem.length >= 2) out.push({ ...c, targets: rem });
-                    continue;
-                }
-            }
-            // Also clear conflicting extreme pins on the dragged node so the drop takes effect visibly
-            if ((c.kind === 'first' || c.kind === 'last' || c.kind === 'wall') && Array.isArray(c.targets) && c.targets.includes(nodeName)) {
-                const rem = c.targets.filter(t => t !== nodeName);
-                if (rem.length > 0) out.push({ ...c, targets: rem });
-                continue;
-            }
-        }
-
-        out.push(c);
     }
     return out;
 }
 
+function cstTargetAllNames(target) {
+    if (!target) return [];
+    if (target.kind === 'item' && target.value && target.value.name) {
+        return [target.value.name];
+    }
+    if (target.kind === 'list' && Array.isArray(target.value)) {
+        return target.value.filter(v => v && v.name).map(v => v.name);
+    }
+    if (target.kind === 'inner_graph' && Array.isArray(target.value)) {
+        const names = [];
+        for (const st of target.value) {
+            names.push(...cstStmtAllVertexNames(st));
+        }
+        return names;
+    }
+    return [];
+}
+
+function cstStmtAllVertexNames(st) {
+    const names = [];
+    if (!st) return names;
+    if (st.stmt === 'vertex_decl') {
+        return cstTargetAllNames(st);
+    }
+    if (st.stmt === 'equal') {
+        return cstTargetAllNames(st.target);
+    }
+    if (st.stmt === 'chain') {
+        names.push(...cstTargetAllNames(st.head));
+        for (const step of st.steps || []) {
+            names.push(...cstTargetAllNames(step.target));
+        }
+        return names;
+    }
+    if (st.stmt === 'group') {
+        for (const child of st.statements || []) {
+            names.push(...cstStmtAllVertexNames(child));
+        }
+        return names;
+    }
+    if (st.stmt === 'if_block') {
+        for (const child of st.then_body || []) names.push(...cstStmtAllVertexNames(child));
+        for (const pair of st.else_ifs || []) {
+            if (Array.isArray(pair) && Array.isArray(pair[1])) {
+                for (const child of pair[1]) names.push(...cstStmtAllVertexNames(child));
+            }
+        }
+        for (const child of st.else_body || []) names.push(...cstStmtAllVertexNames(child));
+        return names;
+    }
+    if (st.stmt === 'loop_block') {
+        for (const child of st.body || []) names.push(...cstStmtAllVertexNames(child));
+        return names;
+    }
+    return names;
+}
+
+function cstStmtContainsGroup(st, groupName) {
+    if (!st || !groupName) return false;
+    if (st.stmt === 'group') {
+        if (st.name === groupName) return true;
+        return (st.statements || []).some(child => cstStmtContainsGroup(child, groupName));
+    }
+    return false;
+}
+
+function isStandaloneDeclForNode(st, nodeName) {
+    if (!st) return false;
+    if (st.stmt === 'vertex_decl' && st.kind === 'item' && st.value && st.value.name === nodeName) {
+        return true;
+    }
+    if (
+        st.stmt === 'chain' &&
+        (!st.steps || st.steps.length === 0) &&
+        st.head &&
+        st.head.kind === 'item' &&
+        st.head.value &&
+        st.head.value.name === nodeName
+    ) {
+        return true;
+    }
+    return false;
+}
+
+function stripConstraintsForNodeInScopeStmts(stmts, nodeName) {
+    if (!Array.isArray(stmts)) return;
+    for (let i = stmts.length - 1; i >= 0; i--) {
+        const st = stmts[i];
+        if (!st || st.stmt !== 'layout' || !Array.isArray(st.items)) continue;
+        const nextItems = [];
+        for (const item of st.items) {
+            if (item && item.kind === 'constraint' && item.constraint) {
+                const cleaned = clearPriorConstraintsForDraggedNode([item.constraint], nodeName);
+                if (cleaned.length > 0) {
+                    nextItems.push({ kind: 'constraint', constraint: cleaned[0] });
+                }
+            } else {
+                nextItems.push(item);
+            }
+        }
+        const hasRules = nextItems.some(it => it && (it.kind === 'property' || it.kind === 'constraint'));
+        if (hasRules) {
+            st.items = nextItems;
+        } else {
+            removeStmtWithLineBreak(stmts, i);
+        }
+    }
+}
+
+/**
+ * Surgically reparents `nodeName` in the Tier 1 CST:
+ *  - `targetGroupName = "G"`: moves `nodeName` into group `{G}` (preserving labels/attributes,
+ *    hoisting cross-group edges cleanly, and ordering `{G}` before first root reference if needed
+ *    so Diagrammer assigns ownership to `{G}` while keeping fan-outs like `a>(b,c,d)` verbatim).
+ *  - `targetGroupName = null`: pulls `nodeName` out of its owning group into Root.
+ */
+export async function moveNodeToGroup(nodeName, targetGroupName = null) {
+    if (!nodeName) return false;
+    const ast = await getCurrentAst();
+    const oldScope = findOwningScopeForTarget(ast, nodeName, 'node');
+    if (
+        (oldScope.scopeType === 'root' && !targetGroupName) ||
+        (oldScope.scopeType === 'group' && oldScope.scopeGroupName === targetGroupName)
+    ) {
+        return false;
+    }
+
+    const cst = await getCurrentCst();
+    const eol = cst.eol || '\n';
+    const oldStmts = findCstScopeStatements(cst, oldScope.scopeType, oldScope.scopeGroupName);
+    if (!oldStmts) return false;
+
+    // 1. Clean up stale layout constraints mentioning `nodeName` in its old scope
+    stripConstraintsForNodeInScopeStmts(oldStmts, nodeName);
+
+    // 2. Extract any standalone declaration for `nodeName` from `oldStmts` (preserving label/color/shape)
+    let extractedDecl = null;
+    for (let i = oldStmts.length - 1; i >= 0; i--) {
+        if (isStandaloneDeclForNode(oldStmts[i], nodeName)) {
+            if (!extractedDecl) extractedDecl = JSON.parse(JSON.stringify(oldStmts[i]));
+            removeStmtWithLineBreak(oldStmts, i);
+        }
+    }
+
+    // 3. When moving OUT of a group, hoist any intra-group edges referencing `nodeName` to Root
+    //    so `nodeName` is no longer first-declared inside `oldGroup`, while keeping all other
+    //    group-owned nodes declared inside `oldGroup`.
+    const hoistedEdges = [];
+    if (oldScope.scopeType === 'group') {
+        const oldGroupName = oldScope.scopeGroupName;
+        const otherNamesFromHoisted = new Set();
+        for (let i = oldStmts.length - 1; i >= 0; i--) {
+            const st = oldStmts[i];
+            if (st && st.stmt === 'chain' && Array.isArray(st.steps) && st.steps.length > 0) {
+                const referenced = cstStmtAllVertexNames(st);
+                if (referenced.includes(nodeName)) {
+                    for (const n of referenced) {
+                        if (n !== nodeName) otherNamesFromHoisted.add(n);
+                    }
+                    hoistedEdges.unshift(JSON.parse(JSON.stringify(st)));
+                    removeStmtWithLineBreak(oldStmts, i);
+                }
+            }
+        }
+
+        // Ensure every other node that belonged to `oldGroupName` stays declared inside `oldGroupName`
+        if (otherNamesFromHoisted.size > 0) {
+            const stillInOldGroup = new Set();
+            for (const st of oldStmts) {
+                for (const n of cstStmtAllVertexNames(st)) stillInOldGroup.add(n);
+            }
+            for (const other of otherNamesFromHoisted) {
+                if (stillInOldGroup.has(other)) continue;
+                const otherScope = findOwningScopeForTarget(ast, other, 'node');
+                if (otherScope.scopeType === 'group' && otherScope.scopeGroupName === oldGroupName) {
+                    oldStmts.push({ stmt: 'vertex_decl', kind: 'item', value: { name: other } });
+                }
+            }
+        }
+    }
+
+    // 4. Insert into target scope
+    if (targetGroupName) {
+        const targetStmts = findCstScopeStatements(cst, 'group', targetGroupName);
+        if (!targetStmts) {
+            showToast(`Group '${targetGroupName}' not found`, true);
+            return false;
+        }
+        const declToInsert = extractedDecl || {
+            stmt: 'vertex_decl',
+            kind: 'item',
+            value: { name: nodeName }
+        };
+        targetStmts.push(declToInsert);
+
+        // Declaration-before-first-use ordering: if a root statement BEFORE `{targetGroupName}`
+        // already references `nodeName` (e.g. `a>(b,c,d)` above `{group_1}`), move the group block
+        // ahead of that first root reference so Diagrammer assigns `nodeName` to `{targetGroupName}`
+        // while keeping `a>(b,c,d)` 100% verbatim!
+        const grpIdx = cst.statements.findIndex(st => cstStmtContainsGroup(st, targetGroupName));
+        if (grpIdx > 0) {
+            let firstUseIdx = -1;
+            for (let i = 0; i < grpIdx; i++) {
+                const st = cst.statements[i];
+                if (!st || st.stmt === 'whitespace' || st.stmt === 'comment') continue;
+                if (cstStmtAllVertexNames(st).includes(nodeName)) {
+                    firstUseIdx = i;
+                    break;
+                }
+            }
+            if (firstUseIdx !== -1 && firstUseIdx < grpIdx) {
+                const grpNode = cst.statements[grpIdx];
+                removeStmtWithLineBreak(cst.statements, grpIdx);
+                cst.statements.splice(firstUseIdx, 0, grpNode, { stmt: 'whitespace', raw: eol });
+            }
+        }
+
+        for (const edgeStmt of hoistedEdges) {
+            cst.statements.push(edgeStmt);
+        }
+
+        await commitCst(cst, `Moved '${nodeName}' into group '${targetGroupName}'`);
+        return true;
+    } else {
+        // Moving OUT of a group to Root
+        const alreadyReferencedAtRoot = cst.statements.some(
+            st => st && st.stmt !== 'group' && cstStmtAllVertexNames(st).includes(nodeName)
+        );
+        const hasAttrDecl = extractedDecl && (
+            extractedDecl.stmt === 'chain' ||
+            (extractedDecl.value && (
+                extractedDecl.value.inline_label ||
+                extractedDecl.value.style ||
+                extractedDecl.value.shape ||
+                extractedDecl.value.compass ||
+                extractedDecl.value.color ||
+                extractedDecl.value.image
+            ))
+        );
+
+        if (hasAttrDecl) {
+            cst.statements.push(extractedDecl);
+        } else if (!alreadyReferencedAtRoot && hoistedEdges.length === 0) {
+            cst.statements.push(extractedDecl || {
+                stmt: 'vertex_decl',
+                kind: 'item',
+                value: { name: nodeName }
+            });
+        }
+        for (const edgeStmt of hoistedEdges) {
+            cst.statements.push(edgeStmt);
+        }
+
+        await commitCst(cst, `Moved '${nodeName}' out of '${oldScope.scopeGroupName}' to Root`);
+        return true;
+    }
+}
+
 async function applySynthesizedDragHint(scopeType, scopeGroupName, nodeName, hint) {
     if (!hint) return false;
-    const ast = await getCurrentAst();
-    const container = resolveScopeContainer(ast, scopeType, scopeGroupName);
-    if (!container) return false;
-
-    const layout = ensureLayoutConfig(container);
-    layout.constraints = removeConflictingConstraintsForDrag(layout.constraints, nodeName, hint);
-
-    let newConstraint = null;
-    if (hint.kind === 'adjacent') {
-        newConstraint = { kind: 'adjacent', targets: [...hint.targets] };
-    } else if (hint.kind === 'wall') {
-        newConstraint = { kind: 'wall', wall: hint.wall, targets: [nodeName] };
-    } else if (hint.kind === 'order') {
-        newConstraint = { kind: 'order', lhs: [...hint.lhs], relation: hint.relation, rhs: [...hint.rhs] };
+    if (hint.kind === 'move_to_group') {
+        return moveNodeToGroup(nodeName, hint.targetGroup);
     }
-    if (!newConstraint) return false;
-
-    const sig = JSON.stringify(newConstraint);
-    if (!layout.constraints.some(c => JSON.stringify(c) === sig)) {
-        layout.constraints.push(newConstraint);
+    if (hint.kind === 'move_to_root') {
+        return moveNodeToGroup(nodeName, null);
     }
+    return mutateCstScopeLayout(
+        scopeType,
+        scopeGroupName,
+        (state) => {
+            state.constraints = clearPriorConstraintsForDraggedNode(state.constraints, nodeName);
 
-    await commitAst(ast);
-    showToast(`Layout hint: ${hint.dsl}`);
-    return true;
+            let newConstraint = null;
+            if (hint.kind === 'adjacent') {
+                newConstraint = { kind: 'adjacent', targets: [...hint.targets] };
+            } else if (hint.kind === 'wall') {
+                newConstraint = { kind: 'wall', wall: hint.wall, targets: [nodeName] };
+            } else if (hint.kind === 'order') {
+                newConstraint = { kind: 'order', lhs: [...hint.lhs], relation: hint.relation, rhs: [...hint.rhs] };
+            }
+            if (!newConstraint) return false;
+
+            const sig = JSON.stringify(newConstraint);
+            if (!state.constraints.some(c => JSON.stringify(c) === sig)) {
+                state.constraints.push(newConstraint);
+            }
+            return true;
+        },
+        `Layout hint: ${hint.dsl}`
+    );
 }
 
 function ensureDragOverlayElements() {
@@ -1217,6 +2171,9 @@ function cleanupDragVisuals() {
     }
     document.querySelectorAll('.visual-drag-target-sibling').forEach(el => {
         el.classList.remove('visual-drag-target-sibling');
+    });
+    document.querySelectorAll('.visual-drag-target-group').forEach(el => {
+        el.classList.remove('visual-drag-target-group');
     });
     const ghost = document.getElementById('visual-drag-ghost');
     if (ghost) ghost.remove();
@@ -1296,18 +2253,39 @@ async function buildDragContext(nodeName, nodeEl) {
     }
 
     let scopeBounds = null;
+    let ownGroupBounds = null;
     if (scope.scopeType === 'group' && scope.scopeGroupName) {
         const grpEl = findSvgElementForTarget(scope.scopeGroupName);
         if (grpEl) {
             const gr = grpEl.getBoundingClientRect();
             if (gr.width > 0 && gr.height > 0) {
                 scopeBounds = { left: gr.left, top: gr.top, right: gr.right, bottom: gr.bottom };
+                ownGroupBounds = { ...scopeBounds };
             }
         }
     }
     if (!scopeBounds && Number.isFinite(minX)) {
         scopeBounds = { left: minX, top: minY, right: maxX, bottom: maxY };
     }
+
+    // Collect all visible group boxes on the canvas (sorted smallest/innermost first)
+    const groups = [];
+    for (const g of findAllGroups(ast)) {
+        const grpEl = findSvgElementForTarget(g.name);
+        if (!grpEl) continue;
+        const gr = grpEl.getBoundingClientRect();
+        if (gr.width <= 0 || gr.height <= 0) continue;
+        groups.push({
+            name: g.name,
+            el: grpEl,
+            left: gr.left,
+            top: gr.top,
+            right: gr.right,
+            bottom: gr.bottom,
+            area: gr.width * gr.height
+        });
+    }
+    groups.sort((a, b) => a.area - b.area);
 
     return {
         nodeName,
@@ -1316,7 +2294,9 @@ async function buildDragContext(nodeName, nodeEl) {
         scopeLabel: scope.scopeLabel,
         isLR,
         siblings,
-        scopeBounds
+        scopeBounds,
+        ownGroupBounds,
+        groups
     };
 }
 
@@ -1355,20 +2335,30 @@ function handleDragMouseMove(e) {
         document.querySelectorAll('.visual-drag-target-sibling').forEach(el => {
             el.classList.remove('visual-drag-target-sibling');
         });
+        document.querySelectorAll('.visual-drag-target-group').forEach(el => {
+            el.classList.remove('visual-drag-target-group');
+        });
         if (hint && hint.targetSibling) {
             const match = dragSession.ctx.siblings.find(s => s.id === hint.targetSibling);
             if (match && match.el) match.el.classList.add('visual-drag-target-sibling');
         }
+        if (hint && hint.kind === 'move_to_group' && hint.targetGroupEl) {
+            hint.targetGroupEl.classList.add('visual-drag-target-group');
+        }
 
+        const isReparent = !!(hint && (hint.kind === 'move_to_group' || hint.kind === 'move_to_root'));
+        pill.classList.toggle('is-reparent', isReparent);
         pill.innerHTML = '';
         if (hint) {
             pill.appendChild(document.createTextNode('Drop \u2192 '));
             const codeEl = document.createElement('code');
             codeEl.textContent = hint.dsl;
             pill.appendChild(codeEl);
-            pill.appendChild(document.createTextNode(` (${dragSession.ctx.scopeLabel})`));
+            if (!isReparent) {
+                pill.appendChild(document.createTextNode(` (${dragSession.ctx.scopeLabel})`));
+            }
         } else {
-            pill.textContent = `Drag ${dragSession.nodeName} near a sibling or edge`;
+            pill.textContent = `Drag ${dragSession.nodeName} near a sibling, group, or edge`;
         }
     } else {
         pill.textContent = `Dragging ${dragSession.nodeName}...`;
@@ -1460,7 +2450,7 @@ export function startConnectMode(sourceNode = null) {
 
     if (sourceNode) {
         const escaped = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(sourceNode) : sourceNode.replace(/["\\]/g, '\\$&');
-        const el = document.querySelector(`[data-node-name="${escaped}"], [id="node-${escaped}"]`);
+        const el = document.querySelector(`[data-node-name="${escaped}"], [id="node-${escaped}"], [data-group-name="${escaped}"], [id="group-${escaped}"]`);
         if (el) el.classList.add('visual-selected-node');
     }
 
@@ -1525,39 +2515,62 @@ function hideConnectBanner() {
     if (banner) banner.classList.add('is-hidden');
 }
 
+async function handleConnectPick(targetName, targetEl, isGroup) {
+    if (!targetName) return;
+    if (isGroup) {
+        const cst = await getCurrentCst();
+        const grpNode = findCstGroupNode(cst, targetName);
+        const logicalName = grpNode && grpNode.name ? String(grpNode.name).trim() : '';
+        if (!logicalName) {
+            showToast('Anonymous group needs a Group ID before linking with an edge (click the group to name it).', true);
+            return;
+        }
+        targetName = logicalName;
+    }
+    if (!connectSourceNode) {
+        connectSourceNode = targetName;
+        if (targetEl) targetEl.classList.add('visual-selected-node');
+        showConnectBanner();
+        showToast(`Selected '${targetName}'. Now tap target node or group.`);
+    } else if (connectSourceNode === targetName) {
+        showToast('Source and target cannot be the same');
+    } else {
+        const from = connectSourceNode;
+        const to = targetName;
+        cancelConnectMode();
+        await addEdge(from, to, '>');
+        showToast(`Connected ${from} -> ${to}`);
+    }
+}
+
 function handleGraphClick(e) {
     if (!isVisualEditingActive) return;
     if (window.__isGraphPanning || window.__isNodeDragging) return;
     const graphContainer = document.getElementById('diagrammer-graph');
 
-    // Handle interactive Connect Mode
+    // Handle interactive Connect Mode (supports nodes AND named groups: X > Y, node > Group, Group > node)
     if (isConnectMode) {
         const nodeEl = e.target.closest('.dl-node, .ds-node, .dt-node, .grid-node, [data-node-name], g.node, [id^="node-"]');
         if (nodeEl) {
             e.stopPropagation();
             const nodeName = extractNodeName(nodeEl);
             if (nodeName) {
-                if (!connectSourceNode) {
-                    connectSourceNode = nodeName;
-                    nodeEl.classList.add('visual-selected-node');
-                    showConnectBanner();
-                    showToast(`Selected '${nodeName}'. Now tap target node.`);
-                } else if (connectSourceNode === nodeName) {
-                    showToast('Source and target cannot be the same node');
-                } else {
-                    const from = connectSourceNode;
-                    const to = nodeName;
-                    cancelConnectMode();
-                    addEdge(from, to, '>');
-                    showToast(`Connected ${from} -> ${to}`);
-                }
+                handleConnectPick(nodeName, nodeEl, false);
                 return;
             }
-        } else {
-            // Tapping background cancels connect mode
-            cancelConnectMode();
-            return;
         }
+        const groupEl = e.target.closest('.dl-group, [data-group-name], g.cluster');
+        if (groupEl) {
+            e.stopPropagation();
+            const groupName = extractGroupName(groupEl);
+            if (groupName) {
+                handleConnectPick(groupName, groupEl, true);
+                return;
+            }
+        }
+        // Tapping background cancels connect mode
+        cancelConnectMode();
+        return;
     }
 
     // Check if clicked a node
@@ -1974,18 +2987,14 @@ async function showNodeInspector(vertex, otherNodes) {
         }
         const newName = nameInput.value.trim();
         if (newName && newName !== vertex.name) {
-            const success = await saveNode(vertex.name, newName, {});
+            const oldName = vertex.name;
+            const success = await saveNode(oldName, newName, {});
             if (success) {
-                const oldName = vertex.name;
-                vertex.name = newName;
-                const titleEl = bar.querySelector('.inspector-title');
-                if (titleEl) titleEl.textContent = vertex.name;
-                const idx = otherNodes.indexOf(newName);
-                if (idx !== -1) otherNodes.splice(idx, 1);
-                otherNodes.push(oldName);
-                checkNameValidity();
-                await refreshNodeLayoutSection();
-                showToast(`Renamed node '${oldName}' to '${vertex.name}'`);
+                const freshAst = await getCurrentAst();
+                const freshV = findVertex(freshAst, newName) || { name: newName };
+                const freshOthers = getAllNodeNames(freshAst).filter(n => n !== newName);
+                await showNodeInspector(freshV, freshOthers);
+                showToast(`Renamed node '${oldName}' to '${newName}'`);
             }
         }
     };
@@ -2000,24 +3009,18 @@ async function showNodeInspector(vertex, otherNodes) {
                 return;
             }
         }
-        const success = await saveNode(vertex.name, newName || vertex.name, {
+        const targetId = newName || vertex.name;
+        const success = await saveNode(vertex.name, targetId, {
             label: labelInput.value.trim() || undefined,
             color: colorText.value.trim() || undefined,
             shape: shapeSelect.value || undefined
         });
         if (success) {
-            if (didRename) {
-                const oldName = vertex.name;
-                vertex.name = newName;
-                const idx = otherNodes.indexOf(newName);
-                if (idx !== -1) otherNodes.splice(idx, 1);
-                otherNodes.push(oldName);
-            }
-            const titleEl = bar.querySelector('.inspector-title');
-            if (titleEl) titleEl.textContent = vertex.name;
-            checkNameValidity();
-            if (didRename) await refreshNodeLayoutSection();
-            showToast(`Updated node '${vertex.name}'`);
+            const freshAst = await getCurrentAst();
+            const freshV = findVertex(freshAst, targetId) || { name: targetId };
+            const freshOthers = getAllNodeNames(freshAst).filter(n => n !== targetId);
+            await showNodeInspector(freshV, freshOthers);
+            showToast(`Updated node '${targetId}'`);
         }
     };
 
@@ -2457,6 +3460,17 @@ export async function showGroupInspector(groupName) {
         return;
     }
 
+    const cst = await getCurrentCst();
+    const cstGroupNode = findCstGroupNode(cst, entry.name);
+    const logicalName = (cstGroupNode && cstGroupNode.name) ? String(cstGroupNode.name).trim() : '';
+    const visualLabel = (cstGroupNode && cstGroupNode.label)
+        ? String(cstGroupNode.label)
+        : (entry.label && entry.label !== entry.name ? entry.label : '');
+    const allIds = Array.from(new Set([
+        ...getAllNodeNames(ast),
+        ...findAllGroups(ast).map(g => g.name).filter(Boolean)
+    ]));
+
     const bar = ensureInspectorBar();
     bar.classList.remove('is-hidden');
 
@@ -2467,19 +3481,115 @@ export async function showGroupInspector(groupName) {
             <button type="button" class="inspector-close-btn" id="inspector-group-close-btn">&times;</button>
         </div>
         <div class="inspector-body">
-            <div class="inspector-layout-section" style="border-top:none;padding-top:0;margin-top:0;" id="inspector-group-parent-layout"></div>
+            <div class="inspector-field">
+                <label>Group ID (Logical Name — blank for anonymous <code>{ }</code>):</label>
+                <input type="text" id="inspector-group-name" autocomplete="off" spellcheck="false" placeholder="(anonymous)" />
+                <div class="inspector-validation-error" id="inspector-group-name-error"></div>
+            </div>
+            <div class="inspector-field">
+                <label>Visual Label (Optional):</label>
+                <input type="text" id="inspector-group-label" placeholder="Display label (can have spaces)" />
+            </div>
+            <div class="inspector-actions" style="margin-bottom: 10px;">
+                <button type="button" class="inspector-btn inspector-btn-save" id="inspector-group-save-btn" style="background:#8b5cf6;">Save Group</button>
+                <button type="button" class="inspector-btn" id="inspector-group-connect-btn" style="background:#0284c7;" ${logicalName ? '' : 'disabled title="Assign a Group ID first to link with an edge"'}>+ Connect Edge</button>
+            </div>
+            <div class="inspector-layout-section" id="inspector-group-parent-layout"></div>
             <div class="inspector-layout-section" id="inspector-group-internal-layout"></div>
         </div>
     `;
 
     const titleEl = document.getElementById('inspector-group-title');
     const closeBtn = document.getElementById('inspector-group-close-btn');
+    const nameInput = document.getElementById('inspector-group-name');
+    const labelInput = document.getElementById('inspector-group-label');
+    const nameErrorEl = document.getElementById('inspector-group-name-error');
+    const saveGroupBtn = document.getElementById('inspector-group-save-btn');
+    const connectGroupBtn = document.getElementById('inspector-group-connect-btn');
+    if (connectGroupBtn && logicalName) {
+        connectGroupBtn.addEventListener('click', () => startConnectMode(logicalName));
+    }
+
     if (titleEl) {
-        titleEl.textContent = entry.label && entry.label !== entry.name
-            ? `${entry.name} (${entry.label})`
-            : entry.name;
+        if (logicalName && visualLabel && visualLabel !== logicalName) {
+            titleEl.textContent = `${logicalName} (${visualLabel})`;
+        } else if (logicalName) {
+            titleEl.textContent = logicalName;
+        } else if (visualLabel) {
+            titleEl.textContent = `(anonymous) ${visualLabel}`;
+        } else {
+            titleEl.textContent = `(anonymous #${entry.name})`;
+        }
     }
     if (closeBtn) closeBtn.addEventListener('click', () => closeInspector());
+
+    if (nameInput) nameInput.value = logicalName;
+    if (labelInput) labelInput.value = visualLabel;
+
+    function validateGroupNameInput() {
+        const val = (nameInput ? nameInput.value : '').trim();
+        if (!val) {
+            // Blank is valid -> anonymous group `{` or `{; visual text`
+            if (nameInput) nameInput.classList.remove('is-invalid');
+            if (nameErrorEl) {
+                nameErrorEl.textContent = '';
+                nameErrorEl.classList.remove('is-visible');
+            }
+            if (saveGroupBtn) saveGroupBtn.disabled = false;
+            return true;
+        }
+        const res = validateNodeId(val, logicalName || null, allIds);
+        if (!res.valid) {
+            if (nameInput) nameInput.classList.add('is-invalid');
+            if (nameErrorEl) {
+                nameErrorEl.textContent = res.error;
+                nameErrorEl.classList.add('is-visible');
+            }
+            if (saveGroupBtn) saveGroupBtn.disabled = true;
+            return false;
+        }
+        if (nameInput) nameInput.classList.remove('is-invalid');
+        if (nameErrorEl) {
+            nameErrorEl.textContent = '';
+            nameErrorEl.classList.remove('is-visible');
+        }
+        if (saveGroupBtn) saveGroupBtn.disabled = false;
+        return true;
+    }
+
+    async function handleSaveGroup() {
+        if (!validateGroupNameInput()) return;
+        const nextName = nameInput ? nameInput.value.trim() : '';
+        const nextLabel = labelInput ? labelInput.value.trim() : '';
+        const res = await saveGroup(entry.name, nextName, nextLabel);
+        if (res && res.ok) {
+            await showGroupInspector(res.groupName);
+        }
+    }
+
+    if (nameInput) {
+        nameInput.addEventListener('input', validateGroupNameInput);
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === ' ') {
+                e.preventDefault();
+                if (nameErrorEl) {
+                    nameErrorEl.textContent = 'Spaces are not allowed in Group ID. (Use "Visual Label" for spaces).';
+                    nameErrorEl.classList.add('is-visible');
+                }
+                showToast('Spaces not allowed in Group ID (use Visual Label for spaces)', true);
+            } else if (e.key === 'Enter') {
+                handleSaveGroup();
+            }
+        });
+    }
+    if (labelInput) {
+        labelInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSaveGroup();
+        });
+    }
+    if (saveGroupBtn) {
+        saveGroupBtn.addEventListener('click', handleSaveGroup);
+    }
 
     // 1. Group's own placement inside its parent container
     const parentLayoutEl = document.getElementById('inspector-group-parent-layout');
@@ -2828,8 +3938,8 @@ export async function showAddGroupDialog() {
         </div>
         <div class="inspector-body">
             <div class="inspector-field">
-                <label>Group ID (Name):</label>
-                <input type="text" id="inspector-new-group-id" autocomplete="off" spellcheck="false" />
+                <label>Group ID (Optional — blank for anonymous <code>{ }</code>):</label>
+                <input type="text" id="inspector-new-group-id" autocomplete="off" spellcheck="false" placeholder="(anonymous)" />
                 <div class="inspector-validation-error" id="inspector-new-group-error"></div>
             </div>
             <div class="inspector-field">
@@ -2870,8 +3980,22 @@ export async function showAddGroupDialog() {
     if (addGroupCancelBtn) addGroupCancelBtn.addEventListener('click', () => closeInspector());
 
     function checkValidity() {
-        const val = idInput.value;
-        const res = validateNodeId(val, null, allNames);
+        const val = idInput.value.trim();
+        if (!val) {
+            // Blank Group ID is valid -> creates an anonymous group `{` or `{; visual text`
+            idInput.classList.remove('is-invalid');
+            if (errorEl) {
+                errorEl.textContent = '';
+                errorEl.classList.remove('is-visible');
+            }
+            createBtn.disabled = false;
+            return true;
+        }
+        const allIds = Array.from(new Set([
+            ...allNames,
+            ...findAllGroups(ast).map(g => g.name).filter(Boolean)
+        ]));
+        const res = validateNodeId(val, null, allIds);
         if (!res.valid) {
             idInput.classList.add('is-invalid');
             if (errorEl) {
@@ -2925,7 +4049,7 @@ export async function showAddGroupDialog() {
 
         await addGroupWithNode(groupId, groupLabel, color, initialNode);
         closeInspector();
-        showToast(`Created group '${groupId}'`);
+        showToast(groupId ? `Created group '${groupId}'` : 'Created anonymous group');
     };
 
     setTimeout(() => { idInput.focus(); idInput.select(); }, 50);

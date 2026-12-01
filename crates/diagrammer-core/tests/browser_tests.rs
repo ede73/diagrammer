@@ -3906,6 +3906,75 @@ fn test_pure_rust_browser_all_sankey_data_and_weights_examples() {
     println!("Pure Rust browser test passed: ALL 4 Sankey examples (weights, csv, json, xml) rendered 14 nodes & 21 links cleanly in D3.js!");
 }
 
+#[test]
+fn test_pure_rust_browser_pie_donut_and_multipie_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/pie_donut.txt",
+                "test_inputs/pie_multilevel.txt",
+                "test_inputs/pie_budget.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 700));
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-pie-svg");
+                const sliceCount = svg ? svg.querySelectorAll("g.dp-slice").length : 0;
+                const labelTexts = svg ? Array.from(svg.querySelectorAll("text")).map(t => t.textContent.trim()) : [];
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, sliceCount, labelTexts, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating pie examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("PIE EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    // 1. pie_donut.txt: 4 slices + legend + callouts (14.9%, 43.6%)
+    let donut = val.get("test_inputs/pie_donut.txt").expect("pie_donut missing");
+    assert_eq!(donut.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(donut.get("sliceCount").and_then(|v| v.as_u64()), Some(4));
+    assert_eq!(donut.get("errText").and_then(|v| v.as_str()), Some(""));
+    let donut_labels = donut.get("labelTexts").unwrap().to_string();
+    assert!(donut_labels.contains("Machinist") && donut_labels.contains("43.6%"), "Donut labels: {}", donut_labels);
+
+    // 2. pie_multilevel.txt: 9 slices (center A + ring1 B,C + ring2 D,E,F,G,H,I)
+    let multi = val.get("test_inputs/pie_multilevel.txt").expect("pie_multilevel missing");
+    assert_eq!(multi.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(multi.get("sliceCount").and_then(|v| v.as_u64()), Some(9));
+    assert_eq!(multi.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    // 3. pie_budget.txt: 12 slices (total + 3 depts + 8 teams)
+    let budget = val.get("test_inputs/pie_budget.txt").expect("pie_budget missing");
+    assert_eq!(budget.get("hasSvg").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(budget.get("sliceCount").and_then(|v| v.as_u64()), Some(12));
+    assert_eq!(budget.get("errText").and_then(|v| v.as_str()), Some(""));
+
+    println!("Pure Rust browser test passed: ALL 3 Pie / Donut / Multi-level Pie examples rendered cleanly in live Chrome!");
+}
+
+
 
 
 

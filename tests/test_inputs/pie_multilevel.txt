@@ -1,0 +1,10 @@
+visualizer multipie
+
+// Multi-level Pie Chart with automatic remainder calculation:
+// C = 38% (B automatically gets remaining 62%)
+// D = 65% of C (E automatically gets remaining 35%)
+// F, G, H specify shares of B; I automatically gets the rest!
+A #166534 > (C 38% #052e16, B #15803d)
+C > (D 65%, E)
+B > (F 20%, G 32%, H 26%, I)
+

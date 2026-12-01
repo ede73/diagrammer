@@ -3,7 +3,18 @@
 WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
 COMMENT = _{ "//" ~ (!"\n" ~ ANY)* }
 
-COLOR = @{ "#" ~ ASCII_HEX_DIGIT{6} }
+COLOR = @{
+    "#" ~ (ASCII_HEX_DIGIT{8} | ASCII_HEX_DIGIT{6} | ASCII_HEX_DIGIT{4} | ASCII_HEX_DIGIT{3}) ~ !ASCII_HEX_DIGIT
+  | ^"transparent" ~ !(ASCII_ALPHANUMERIC | "_")
+}
+// Inside `edge_connector`, require a separator after 8-digit `#RRGGBBAA` so legacy
+// zero-space `a1>#ff0000b1` keeps `#ff0000` as color and `b1` as the target node.
+EDGE_COLOR = @{
+    "#" ~ ASCII_HEX_DIGIT{8} ~ &(SAME_LINE_SPACE | "\"" | "@")
+  | "#" ~ ASCII_HEX_DIGIT{6}
+  | "#" ~ (ASCII_HEX_DIGIT{4} | ASCII_HEX_DIGIT{3}) ~ &(SAME_LINE_SPACE | "\"" | "@")
+  | ^"transparent" ~ !(ASCII_ALPHANUMERIC | "_")
+}
 VARIABLE = @{ "$(" ~ (!")" ~ ANY)+ ~ ")" }
 INLINE_STRING = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
 NODE_BRACKET_LABEL = @{ "[" ~ ("\\]" | !"]" ~ ANY)* ~ "]" }
@@ -44,6 +55,7 @@ EVENT = @{
 NAME = @{ (ASCII_ALPHA | "!") ~ (ASCII_ALPHANUMERIC | "_" | "!")* ~ (":" ~ !COMPASS_DIR ~ (ASCII_ALPHANUMERIC | "_" | "!")*)? }
 
 color_or_variable = { COLOR | VARIABLE }
+edge_color_or_variable = { EDGE_COLOR | VARIABLE }
 shape_or_variable = { SHAPES | VARIABLE }
 
 landscape = @{ (^"landscape" | ^"horizontal" | ^"left-right" | ^"lr") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
@@ -203,7 +215,7 @@ vertex_target = {
   | list_item
 }
 
-edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ color_or_variable? ~ WEIGHT? ~ INLINE_STRING? }
+edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ edge_color_or_variable? ~ WEIGHT? ~ INLINE_STRING? }
 
 event_chain = {
     vertex_target ~ (edge_connector ~ vertex_target)+ ~ LABEL?

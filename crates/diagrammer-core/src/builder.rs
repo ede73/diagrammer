@@ -1507,7 +1507,7 @@ impl AstBuilder {
         if s.starts_with("$(") {
             return Ok(self.handle_variable(s));
         }
-        if s.starts_with('#') {
+        if s.starts_with('#') || s.eq_ignore_ascii_case("transparent") {
             return Ok(s.to_string());
         }
         for inner in pair.into_inner() {
@@ -2332,7 +2332,7 @@ impl AstBuilder {
                                     conn.rcompass = Some(c);
                                 }
                             }
-                            Rule::color_or_variable => {
+                            Rule::color_or_variable | Rule::edge_color_or_variable => {
                                 conn.color = Some(self.extract_color_or_var(ec)?);
                             }
                             Rule::WEIGHT => {

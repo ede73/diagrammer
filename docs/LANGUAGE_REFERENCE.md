@@ -2,7 +2,13 @@
 
 # Diagrammer Language Reference
 
-Diagrammer is a concise, pure-graph diagramming language built on **four orthogonal pillars**:
+## Core Design Principles
+
+- **Concise** — Express complete graphs, fan-outs, and weighted flows in a single line (`a > (b 60%, c)`), with zero boilerplate.
+- **Flexible & Engine-Agnostic** — Write the topology once and project it onto any visualizer: Layered DAG, State Machine, Sequence, Swimlane, Tree, Network Grid, Pie/Donut, Multi-level Pie, Matrix/Heatmap, Venn, Chord, Sankey, Graphviz DOT, Mermaid, or PlantUML.
+- **Self-Extensible** — A language that can extend itself at runtime: define new vector shapes (`define`), custom edge operators (`define operator`), reusable themes (`theme {}`), spatial constraints (`layout {}`), external CSV/JSON/XML data bindings (`data {}`), variables (`$(...)`), and composable modules (`include`).
+
+Diagrammer separates every diagram into **four orthogonal pillars**:
 
 | Pillar | Syntax | Role |
 |---|---|---|

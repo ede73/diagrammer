@@ -1,48 +1,26 @@
-# Introduction
-I'm a visual learner and I've always liked visual representation instead of reading boring endless blahblah from a book. Or just documenting my own projects.
+# Diagrammer
 
-There are plethora of awesome visualization tools available for any of your needs:
-- Sequence diagrams
-- Graphs circular, directed, undirected
-- Network / activity diagrams
-- Dendograms, Genograms, Family trees, UMLs
+> **Documentation:** **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visual Gallery (Live-Rendered SVGs)](docs/GALLERY.md)** · **[Layout Engines](docs/LAYOUT_ENGINES.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
 
-And so so many tools to choose from:
-- [mscgen](https://www.mcternan.me.uk/mscgen/)
-- [plantuml](https://plantuml.com/) (that probably includes most comprehensive selection of tools)
-- [graphviz](https://graphviz.org/)
-- [blockdiag](http://blockdiag.com/en/index.html) also actdiag, seqdiag, nwdiag
-- [GoJS](https://gojs.net/latest/samples/parseTree.html) and it's parse trees and other goodies
-- [d3.js](https://d3js.org/) and it's awesome visualization
+## Why Diagrammer Exists
+I'm a visual learner and system architect who has always preferred crisp diagrams over walls of text — especially when documenting living systems.
 
-Alas all suffer from the same dilemma, make one graph/diagram, and it **can't be re-used** anywhere :) Not without a lot of editing.
+Back around 2012–2013, great tools existed ([mscgen](https://www.mcternan.me.uk/mscgen/), [PlantUML](https://plantuml.com/), [Graphviz](https://graphviz.org/), [blockdiag](http://blockdiag.com/en/index.html), [D3.js](https://d3js.org/)), so I wrote wiki modules to keep diagram code as text right alongside docs. That was super handy, yet every tool still shared the same trap: **no single diagram fits all**, every engine had its own awkward syntax, and once you wrote a graph for one tool, you couldn't reuse it in another.
 
-And to add the visualization to your document, it's on track to be outdated. And You don't want to update it, because it is **hard to maintain**, you have to re-run the visualization again, export the image to the doc ans so forth.
+Then a wave of breakthroughs arrived — **Node.js & Jison** made it possible to build a single, clean diagram language that could transpile to any engine across browser, server, and CLI. **Emscripten** and **D3.js** brought Graphviz and MSCGen directly into the browser with zero server required (keeping private architecture diagrams 100% local). Over time, maintaining a patchwork of external runtimes proved heavier than owning the stack — so Diagrammer evolved into a **100% pure-Rust + WebAssembly** core with its own verbatim Concrete Syntax Tree (CST), native zero-dependency layout & routing engines, declarative `theme {}` / `layout {}` / `data {}` blocks, and live in-browser visual editing.
 
-Also **privacy**, many online visualization tools are available, but would you use that to visualize your secrets? You've no control over how the remote site might use information on your graph.
-
-And not limited there, but who ever designed those graph representations in the first place didn't think of simplicity. Some are really awkward to write and learn.
-(Of course in the end, this project is no exception :) )
-
-All the graphs have something in common, they describe simple relations between edges and vertices.
-```
+All graphs share the same simple core:
+```diagrammer
 a > b > c < d
 ```
-
-Also lot of other interesting things popped up and was available 2013 :)
-LLVM! Anything to anything transpiler (well kinda). Node.js, javascript on server side. JISON! Lexer/Grammar for JS!
-
-That's so cool! I could have graphviz run in browser! And I could use the SAME rendering engine from command line.
-
-AND I could finally design a proper lexer/parser for the language to be. This could just as well be integrated into the wiki.
 
 # Diagrammer and the language
 
 Main components:
-- 100% Rust core in `crates/diagrammer-core`: Pest PEG grammar (`src/diagrammer.pest`), AST builder, and all 13 diagram generators
-- WebAssembly package in `build/wasm` enabling fast, zero-server client-side execution in the browser
-- Interactive Ace editor and zero-build web frontend in `web/`
-- Native CLI binary `./diagrammer` for direct generation, image rendering, and embedded dev server
+- **100% Rust core** in `crates/diagrammer-core`: Pest PEG grammar (`src/diagrammer.pest`), lossless verbatim CST, AST/desugarer, declarative `data {}` CSV/JSON/XML engine, and native pure-Rust SVG layout engines (`layered`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`/`donut`/`multipie`, `matrix`/`heatmap`, `venn`, `chord`) plus transpilers (`dot`, `mermaid`, `plantuml`, `mscgen`, `sankey`)
+- **WebAssembly package** in `build/wasm` for instant, zero-server, privacy-first execution in the browser
+- **Zero-build web frontend** in `web/` with Ace editor, live interactive Visual Editor, and drag-to-layout/reparenting
+- **Native CLI binary** `./diagrammer` for direct SVG/code generation, image rendering, and embedded dev server (`./diagrammer serve`)
 - Comprehensive test coverage: Rust unit tests, AST parity tests across 53 fixtures, generator parity across all 12 formats, and Jest/Puppeteer browser visual regression suites
 
 # Web Interface

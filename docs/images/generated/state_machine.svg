@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860.0 600.0" width="860.0" height="600.0" class="diagrammer-state-svg" style="background-color: transparent; font-family: system-ui, -apple-system, sans-serif;">
+  <rect width="100%" height="100%" fill="transparent"/>
+  <defs>
+    <filter id="ds-shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <marker id="ds-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="ds-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="ds-arrow-alert" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f43f5e"/>
+    </marker>
+  </defs>
+  <!-- Transitions -->
+  <g class="ds-edges">
+    <path d="M 437.0 207.0 C 437.0 234.5, 370.0 234.5, 370.0 262.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(417.5, 234.5)">
+      <rect x="-29.8" y="-10" width="59.6" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">login()</text>
+    </g>
+    <path d="M 292.5 284.0 L 178.0 284.0 L 178.0 79.0 L 315.0 79.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow-alert)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(166.0, 181.5)">
+      <rect x="-33.2" y="-10" width="66.4" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">verified</text>
+    </g>
+    <path d="M 370.0 306.0 L 370.0 361.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(382.0, 333.5)">
+      <rect x="-36.6" y="-10" width="73.2" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">3x failed</text>
+    </g>
+    <path d="M 315.0 383.0 L 178.0 383.0 L 178.0 185.0 L 382.0 185.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow-alert)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(166.0, 284.0)">
+      <rect x="-29.8" y="-10" width="59.6" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">reset()</text>
+    </g>
+    <path d="M 370.0 108.0 C 370.0 135.5, 437.0 135.5, 437.0 163.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(417.5, 135.5)">
+      <rect x="-29.8" y="-10" width="59.6" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">timeout</text>
+    </g>
+    <path d="M 370.0 108.0 C 370.0 135.5, 303.0 135.5, 303.0 163.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(350.5, 135.5)">
+      <rect x="-33.2" y="-10" width="66.4" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">logout()</text>
+    </g>
+  </g>
+
+  <!-- States -->
+  <g class="ds-nodes">
+    <g class="dl-node" id="node-closed" filter="url(#ds-shadow)">
+      <rect x="248.0" y="163.0" width="110.0" height="44.0" fill="#dc2626" stroke="#10b981" stroke-width="1.5" />
+      <text x="303.0" y="185.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Closed</text>
+    </g>
+    <g class="dl-node" id="node-auth" filter="url(#ds-shadow)">
+      <rect x="292.5" y="262.0" width="155.0" height="44.0" fill="#2563eb" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="370.0" y="284.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Authenticating</text>
+    </g>
+    <g class="dl-node" id="node-idle" filter="url(#ds-shadow)">
+      <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="#334155" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="437.0" y="185.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Idle</text>
+    </g>
+    <g class="dl-node" id="node-locked" filter="url(#ds-shadow)">
+      <rect x="315.0" y="361.0" width="110.0" height="44.0" fill="#d97706" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="370.0" y="383.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">Locked</text>
+    </g>
+    <g class="dl-node" id="node-active" filter="url(#ds-shadow)">
+      <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="#059669" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="370.0" y="70.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;"><tspan x="370.0" y="70.0">Active</tspan><tspan x="370.0" dy="18.0">Session</tspan></text>
+    </g>
+  </g>
+
+  <!-- Debug Bounding Boxes Overlay -->
+  <g class="diagrammer-debug-bounding-boxes ds-debug-bounding-boxes" style="display: none; pointer-events: none;">
+    <rect x="248.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="252.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: closed [248.0, 163.0, 110.0, 44.0]</text>
+    <rect x="292.5" y="262.0" width="155.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="296.5" y="258.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [292.5, 262.0, 155.0, 44.0]</text>
+    <rect x="382.0" y="163.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="386.0" y="159.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: idle [382.0, 163.0, 110.0, 44.0]</text>
+    <rect x="315.0" y="361.0" width="110.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="319.0" y="357.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: locked [315.0, 361.0, 110.0, 44.0]</text>
+    <rect x="315.0" y="50.0" width="110.0" height="58.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="319.0" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: active [315.0, 50.0, 110.0, 58.0]</text>
+  </g>
+
+</svg>

@@ -22,7 +22,10 @@ wasm_pkg:
 	@if [ -f "$$HOME/.cargo/env" ]; then . "$$HOME/.cargo/env"; fi; \
 	wasm-pack build crates/diagrammer-core --target web --out-dir ../../build/wasm --no-typescript
 
-.PHONY: clean sub_tests wasm_pkg pest_parser_bin parser
+.PHONY: clean sub_tests wasm_pkg pest_parser_bin parser docs
+
+docs:
+	@./docs/make_docs.sh
 
 all: _all
 	@touch $(LOCK_FILE)

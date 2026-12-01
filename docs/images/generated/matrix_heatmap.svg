@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 342" width="440" height="342" class="diagrammer-matrix-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dm-cell { transition: filter 0.12s ease; cursor: pointer; }
+    .dm-cell:hover { filter: brightness(1.12); }
+  </style>
+  <g class="dm-col-header" data-node-id="Mon">
+    <rect x="121.6" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="150.6" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Mon</text>
+  </g>
+  <g class="dm-col-header" data-node-id="Tue">
+    <rect x="179.6" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="208.6" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Tue</text>
+  </g>
+  <g class="dm-col-header" data-node-id="Wed">
+    <rect x="237.6" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="266.6" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Wed</text>
+  </g>
+  <g class="dm-col-header" data-node-id="Thu">
+    <rect x="295.6" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="324.6" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Thu</text>
+  </g>
+  <g class="dm-col-header" data-node-id="Fri">
+    <rect x="353.6" y="28.0" width="58.0" height="46.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="382.6" y="51.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Fri</text>
+  </g>
+  <g class="dm-row-header" data-node-id="n_auth_api_0bc2719f">
+    <rect x="28.0" y="74.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="98.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Auth API</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="n_auth_api_0bc2719f" data-col="Mon">
+    <title>Auth API → Mon: 18</title>
+    <rect x="121.6" y="74.0" width="58.0" height="48.0" fill="#195489" stroke="#334155" stroke-width="1.2" />
+    <text x="150.6" y="98.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">18</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="n_auth_api_0bc2719f" data-col="Tue">
+    <title>Auth API → Tue: 24</title>
+    <rect x="179.6" y="74.0" width="58.0" height="48.0" fill="#146d89" stroke="#334155" stroke-width="1.2" />
+    <text x="208.6" y="98.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">24</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="n_auth_api_0bc2719f" data-col="Wed">
+    <title>Auth API → Wed: 42</title>
+    <rect x="237.6" y="74.0" width="58.0" height="48.0" fill="#16a976" stroke="#334155" stroke-width="1.2" />
+    <text x="266.6" y="98.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">42</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="n_auth_api_0bc2719f" data-col="Thu">
+    <title>Auth API → Thu: 31</title>
+    <rect x="295.6" y="74.0" width="58.0" height="48.0" fill="#0f8b88" stroke="#334155" stroke-width="1.2" />
+    <text x="324.6" y="98.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">31</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="n_auth_api_0bc2719f" data-col="Fri">
+    <title>Auth API → Fri: 15</title>
+    <rect x="353.6" y="74.0" width="58.0" height="48.0" fill="#1c478a" stroke="#334155" stroke-width="1.2" />
+    <text x="382.6" y="98.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">15</text>
+  </g>
+  <g class="dm-row-header" data-node-id="Checkout">
+    <rect x="28.0" y="122.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="146.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Checkout</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Checkout" data-col="Mon">
+    <title>Checkout → Mon: 55</title>
+    <rect x="121.6" y="122.0" width="58.0" height="48.0" fill="#2cc35a" stroke="#334155" stroke-width="1.2" />
+    <text x="150.6" y="146.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">55</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Checkout" data-col="Tue">
+    <title>Checkout → Tue: 72</title>
+    <rect x="179.6" y="122.0" width="58.0" height="48.0" fill="#d7a417" stroke="#334155" stroke-width="1.2" />
+    <text x="208.6" y="146.0" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">72</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Checkout" data-col="Wed">
+    <title>Checkout → Wed: 96</title>
+    <rect x="237.6" y="122.0" width="58.0" height="48.0" fill="#ef4444" stroke="#334155" stroke-width="1.2" />
+    <text x="266.6" y="146.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">96</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Checkout" data-col="Thu">
+    <title>Checkout → Thu: 81</title>
+    <rect x="295.6" y="122.0" width="58.0" height="48.0" fill="#f3841b" stroke="#334155" stroke-width="1.2" />
+    <text x="324.6" y="146.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">81</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Checkout" data-col="Fri">
+    <title>Checkout → Fri: 64</title>
+    <rect x="353.6" y="122.0" width="58.0" height="48.0" fill="#86b236" stroke="#334155" stroke-width="1.2" />
+    <text x="382.6" y="146.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">64</text>
+  </g>
+  <g class="dm-row-header" data-node-id="Search">
+    <rect x="28.0" y="170.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="194.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Search</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Search" data-col="Mon">
+    <title>Search → Mon: 12</title>
+    <rect x="121.6" y="170.0" width="58.0" height="48.0" fill="#1e3a8a" stroke="#334155" stroke-width="1.2" />
+    <text x="150.6" y="194.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">12</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Search" data-col="Tue">
+    <title>Search → Tue: 19</title>
+    <rect x="179.6" y="170.0" width="58.0" height="48.0" fill="#185889" stroke="#334155" stroke-width="1.2" />
+    <text x="208.6" y="194.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">19</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Search" data-col="Wed">
+    <title>Search → Wed: 28</title>
+    <rect x="237.6" y="170.0" width="58.0" height="48.0" fill="#117f88" stroke="#334155" stroke-width="1.2" />
+    <text x="266.6" y="194.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">28</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Search" data-col="Thu">
+    <title>Search → Thu: 35</title>
+    <rect x="295.6" y="170.0" width="58.0" height="48.0" fill="#0f9984" stroke="#334155" stroke-width="1.2" />
+    <text x="324.6" y="194.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">35</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Search" data-col="Fri">
+    <title>Search → Fri: 22</title>
+    <rect x="353.6" y="170.0" width="58.0" height="48.0" fill="#166589" stroke="#334155" stroke-width="1.2" />
+    <text x="382.6" y="194.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">22</text>
+  </g>
+  <g class="dm-row-header" data-node-id="Billing">
+    <rect x="28.0" y="218.0" width="93.6" height="48.0" fill="#1e293b" stroke="#334155" stroke-width="1.2" />
+    <text x="74.8" y="242.0" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central">Billing</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Billing" data-col="Mon">
+    <title>Billing → Mon: 40</title>
+    <rect x="121.6" y="218.0" width="58.0" height="48.0" fill="#14a47a" stroke="#334155" stroke-width="1.2" />
+    <text x="150.6" y="242.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">40</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Billing" data-col="Tue">
+    <title>Billing → Tue: 48</title>
+    <rect x="179.6" y="218.0" width="58.0" height="48.0" fill="#1cb76a" stroke="#334155" stroke-width="1.2" />
+    <text x="208.6" y="242.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">48</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Billing" data-col="Wed">
+    <title>Billing → Wed: 62</title>
+    <rect x="237.6" y="218.0" width="58.0" height="48.0" fill="#72b63e" stroke="#334155" stroke-width="1.2" />
+    <text x="266.6" y="242.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">62</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Billing" data-col="Thu">
+    <title>Billing → Thu: 79</title>
+    <rect x="295.6" y="218.0" width="58.0" height="48.0" fill="#f48d16" stroke="#334155" stroke-width="1.2" />
+    <text x="324.6" y="242.0" fill="#0f172a" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">79</text>
+  </g>
+  <g class="dm-cell dm-heat-cell" data-row="Billing" data-col="Fri">
+    <title>Billing → Fri: 91</title>
+    <rect x="353.6" y="218.0" width="58.0" height="48.0" fill="#f05936" stroke="#334155" stroke-width="1.2" />
+    <text x="382.6" y="242.0" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">91</text>
+  </g>
+  <defs>
+    <linearGradient id="dm-heat-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e3a8a" />
+      <stop offset="25%" stop-color="#0d9488" />
+      <stop offset="50%" stop-color="#22c55e" />
+      <stop offset="75%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#ef4444" />
+    </linearGradient>
+  </defs>
+  <g class="dm-heatmap-legend">
+    <rect x="121.6" y="282.0" width="260.0" height="12" rx="4" fill="url(#dm-heat-grad)" />
+    <text x="121.6" y="307.0" fill="#e2e8f0" font-size="11.5" text-anchor="start">12</text>
+    <text x="381.6" y="307.0" fill="#e2e8f0" font-size="11.5" text-anchor="end">96</text>
+  </g>
+</svg>

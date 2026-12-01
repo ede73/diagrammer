@@ -1,0 +1,42 @@
+visualizer native_sequence
+
+theme {
+    background: transparent
+}
+
+client[Web Client] #2563eb
+gw[API Gateway] #7c3aed
+auth[Auth Service] #059669
+worker[Job Worker] #d97706
+
+// Broadcast & Auto-Return
+client <> client; Broadcast: session_init
+client <> gw; GET /health (auto-return)
+
+// Phase Divider Banner
+client -$(b:#1e3a8a) client; Phase 1: Authentication
+
+// Sync Call with Inline Note & Self-Call
+client > "POST /login::Verifies credentials & MFA" auth
+auth > auth; verifySignature()
+
+// Conditional Alt Frame (if / else)
+if token valid then
+    auth .> #22c55e client; 200 OK (JWT)
+    client > "POST /jobs (JWT)" gw
+    gw > "enqueue(jobId)" worker
+
+    // Time-gap separator
+    client .$(r:#64748b) client; Async Job Polling
+
+    // Loop Frame (while)
+    while job running do
+        gw > "pollStatus()" worker
+        worker .> gw; progress(75%)
+    endwhile
+
+    worker > #22c55e client; webhook: jobComplete()
+else
+    auth /> #ef4444 client; 401 Lost / Rejected
+endif
+

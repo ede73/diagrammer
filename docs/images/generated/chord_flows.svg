@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 620" width="700" height="620" class="diagrammer-chord-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <style>
+    .dc-ribbon { fill-opacity: 0.48; transition: fill-opacity 0.15s ease; cursor: pointer; }
+    .dc-ribbon:hover { fill-opacity: 0.85; }
+    .dc-arc { transition: filter 0.15s ease; cursor: pointer; }
+    .dc-arc:hover { filter: brightness(1.1); }
+  </style>
+  <g class="dc-ribbons">
+    <path d="M 350.00 113.50 A 196.50 196.50 0 0 1 433.77 132.25 Q 350.00 310.00 546.43 304.85 A 196.50 196.50 0 0 1 529.88 389.09 Q 350.00 310.00 350.00 113.50 Z" fill="#0072bc" stroke="#0072bc" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Alfa" data-to="Bravo"><title>Alfa → Bravo: 42</title></path>
+    <path d="M 433.77 132.25 A 196.50 196.50 0 0 1 465.64 151.13 Q 350.00 310.00 303.06 500.81 A 196.50 196.50 0 0 1 268.09 488.62 Q 350.00 310.00 433.77 132.25 Z" fill="#0072bc" stroke="#0072bc" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Alfa" data-to="Charlie"><title>Alfa → Charlie: 18</title></path>
+    <path d="M 465.64 151.13 A 196.50 196.50 0 0 1 487.64 169.75 Q 350.00 310.00 154.47 290.46 A 196.50 196.50 0 0 1 159.44 262.06 Q 350.00 310.00 465.64 151.13 Z" fill="#0072bc" stroke="#0072bc" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Alfa" data-to="Delta"><title>Alfa → Delta: 14</title></path>
+    <path d="M 529.88 389.09 A 196.50 196.50 0 0 1 503.24 433.00 Q 350.00 310.00 487.64 169.75 A 196.50 196.50 0 0 1 519.28 210.22 Q 350.00 310.00 529.88 389.09 Z" fill="#a800b8" stroke="#a800b8" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Bravo" data-to="Alfa"><title>Bravo → Alfa: 25</title></path>
+    <path d="M 503.24 433.00 A 196.50 196.50 0 0 1 447.11 480.83 Q 350.00 310.00 268.09 488.62 A 196.50 196.50 0 0 1 208.02 445.85 Q 350.00 310.00 503.24 433.00 Z" fill="#a800b8" stroke="#a800b8" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Bravo" data-to="Charlie"><title>Bravo → Charlie: 36</title></path>
+    <path d="M 447.11 480.83 A 196.50 196.50 0 0 1 389.48 502.49 Q 350.00 310.00 159.44 262.06 A 196.50 196.50 0 0 1 183.62 205.45 Q 350.00 310.00 447.11 480.83 Z" fill="#a800b8" stroke="#a800b8" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Bravo" data-to="Delta"><title>Bravo → Delta: 30</title></path>
+    <path d="M 208.02 445.85 A 196.50 196.50 0 0 1 192.09 426.95 Q 350.00 310.00 519.28 210.22 A 196.50 196.50 0 0 1 530.46 232.25 Q 350.00 310.00 208.02 445.85 Z" fill="#eb7800" stroke="#eb7800" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Charlie" data-to="Alfa"><title>Charlie → Alfa: 12</title></path>
+    <path d="M 192.09 426.95 A 196.50 196.50 0 0 1 169.54 387.75 Q 350.00 310.00 389.48 502.49 A 196.50 196.50 0 0 1 344.42 506.42 Q 350.00 310.00 192.09 426.95 Z" fill="#eb7800" stroke="#eb7800" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Charlie" data-to="Bravo"><title>Charlie → Bravo: 22</title></path>
+    <path d="M 169.54 387.75 A 196.50 196.50 0 0 1 155.86 340.36 Q 350.00 310.00 183.62 205.45 A 196.50 196.50 0 0 1 214.90 167.31 Q 350.00 310.00 169.54 387.75 Z" fill="#eb7800" stroke="#eb7800" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Charlie" data-to="Delta"><title>Charlie → Delta: 24</title></path>
+    <path d="M 214.90 167.31 A 196.50 196.50 0 0 1 269.42 130.78 Q 350.00 310.00 530.46 232.25 A 196.50 196.50 0 0 1 546.00 296.02 Q 350.00 310.00 214.90 167.31 Z" fill="#12a146" stroke="#12a146" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Delta" data-to="Alfa"><title>Delta → Alfa: 32</title></path>
+    <path d="M 269.42 130.78 A 196.50 196.50 0 0 1 300.48 119.84 Q 350.00 310.00 344.42 506.42 A 196.50 196.50 0 0 1 311.70 502.73 Q 350.00 310.00 269.42 130.78 Z" fill="#12a146" stroke="#12a146" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Delta" data-to="Bravo"><title>Delta → Bravo: 16</title></path>
+    <path d="M 300.48 119.84 A 196.50 196.50 0 0 1 341.16 113.70 Q 350.00 310.00 155.86 340.36 A 196.50 196.50 0 0 1 153.79 299.27 Q 350.00 310.00 300.48 119.84 Z" fill="#12a146" stroke="#12a146" stroke-width="0.6" stroke-opacity="0.45" class="dc-ribbon" data-from="Delta" data-to="Charlie"><title>Delta → Charlie: 20</title></path>
+  </g>
+  <g class="dc-arcs">
+    <g class="dc-arc" data-node-id="Alfa">
+      <title>Alfa</title>
+      <path d="M 350.00 85.00 A 225.00 225.00 0 0 1 574.43 293.99 L 547.50 295.91 A 198.00 198.00 0 0 0 350.00 112.00 Z" fill="#0072bc" stroke="#0f172a" stroke-width="2" />
+      <text x="515.6" y="132.2" fill="#e2e8f0" font-size="14" font-weight="600" text-anchor="start" dominant-baseline="central">Alfa</text>
+    </g>
+    <g class="dc-arc" data-node-id="Bravo">
+      <title>Bravo</title>
+      <path d="M 574.92 304.10 A 225.00 225.00 0 0 1 306.14 530.68 L 311.40 504.20 A 198.00 198.00 0 0 0 547.93 304.81 Z" fill="#a800b8" stroke="#0f172a" stroke-width="2" />
+      <text x="506.6" y="495.8" fill="#e2e8f0" font-size="14" font-weight="600" text-anchor="start" dominant-baseline="central">Bravo</text>
+    </g>
+    <g class="dc-arc" data-node-id="Charlie">
+      <title>Charlie</title>
+      <path d="M 296.26 528.49 A 225.00 225.00 0 0 1 125.34 297.72 L 152.30 299.19 A 198.00 198.00 0 0 0 302.71 502.27 Z" fill="#eb7800" stroke="#0f172a" stroke-width="2" />
+      <text x="154.7" y="454.6" fill="#e2e8f0" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central">Charlie</text>
+    </g>
+    <g class="dc-arc" data-node-id="Delta">
+      <title>Delta</title>
+      <path d="M 126.12 287.62 A 225.00 225.00 0 0 1 339.88 85.23 L 341.09 112.20 A 198.00 198.00 0 0 0 152.98 290.31 Z" fill="#12a146" stroke="#0f172a" stroke-width="2" />
+      <text x="182.9" y="133.5" fill="#e2e8f0" font-size="14" font-weight="600" text-anchor="end" dominant-baseline="central">Delta</text>
+    </g>
+  </g>
+</svg>

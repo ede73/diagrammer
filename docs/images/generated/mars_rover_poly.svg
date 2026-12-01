@@ -1,0 +1,366 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1209.0 1312.0" width="1209.0" height="1312.0" class="diagrammer-state-svg" style="background-color: #0f172a; font-family: system-ui, -apple-system, sans-serif;">
+  <rect width="100%" height="100%" fill="#0f172a"/>
+  <defs>
+    <filter id="ds-shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <marker id="ds-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+    <marker id="ds-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="ds-arrow-alert" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#f43f5e"/>
+    </marker>
+  </defs>
+  <!-- Transitions -->
+  <g class="ds-edges">
+    <path d="M 584.5 94.0 L 584.5 149.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <path d="M 584.5 193.0 L 584.5 248.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <path d="M 584.5 756.0 C 584.5 783.5, 665.5 783.5, 665.5 811.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <path d="M 665.5 927.0 C 665.5 954.5, 228.8 954.5, 228.8 982.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <path d="M 584.5 193.0 L 584.5 205.0 L 60.0 205.0 L 60.0 970.0 L 695.2 970.0 L 695.2 982.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(48.0, 587.5)">
+      <rect x="-67.2" y="-10" width="134.4" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">Heatshield Anomaly</text>
+    </g>
+    <path d="M 584.5 756.0 C 584.5 783.5, 228.8 783.5, 228.8 811.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(420.6, 783.5)">
+      <rect x="-63.8" y="-10" width="127.6" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">Thruster Flameout</text>
+    </g>
+    <path d="M 665.5 927.0 C 665.5 954.5, 695.2 954.5, 695.2 982.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(694.4, 954.5)">
+      <rect x="-40.0" y="-10" width="80.0" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">Dust Storm</text>
+    </g>
+    <path d="M 351.5 1040.0 L 60.0 1040.0 L 60.0 869.0 L 321.8 869.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow-alert)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(48.0, 954.5)">
+      <rect x="-63.8" y="-10" width="127.6" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">Reboot &amp; Sun-Lock</text>
+    </g>
+    <path d="M 695.2 1098.0 C 695.2 1125.5, 584.5 1125.5, 584.5 1153.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+    <g class="ds-edge-label" transform="translate(653.9, 1125.5)">
+      <rect x="-60.4" y="-10" width="120.8" height="20" rx="6" fill="#1e293b" fill-opacity="0.85" stroke="#334155" stroke-width="0.8"/>
+      <text x="0" y="3.5" font-size="10" font-weight="500" fill="#94a3b8" text-anchor="middle">Battery Depleted</text>
+    </g>
+    <path d="M 228.8 855.0 L 228.8 867.0 L 60.0 867.0 L 60.0 1141.0 L 584.5 1141.0 L 584.5 1153.0" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ds-arrow)" class="ds-edge"/>
+  </g>
+
+  <!-- States -->
+  <g class="ds-nodes">
+    <g class="dl-node" id="node-AbortFlyaway" filter="url(#ds-shadow)">
+      <rect x="159.8" y="811.0" width="138.0" height="44.0" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="228.8" y="833.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">AbortFlyaway</text>
+    </g>
+    <!-- Composite State: PoweredTerminalDescent -->
+    <g class="dl-node ds-composite-node" id="node-PoweredTerminalDescent">
+      <rect x="240.8" y="248.0" width="687.5" height="508.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
+      <line x1="240.8" y1="284.0" x2="928.2" y2="284.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
+      <text x="258.8" y="271.0" font-size="13" font-weight="700" fill="#38bdf8">PoweredTerminalDescent</text>
+      <text x="455.8" y="271.0" font-size="12" font-weight="500" fill="#94a3b8">[Sky Crane Descent Protocol]</text>
+      <g class="ds-poly-archetype-subgraph" transform="translate(264.8, 292.0)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24.0 4.0 639.5 454.0" width="639.5" height="454.0" class="diagrammer-sequence">
+  <defs>
+    <filter id="ds-shadow" x="-8%" y="-12%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="ds-part-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <marker id="ds-arrow-right" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="currentColor"/>
+    </marker>
+    <marker id="ds-arrow-left" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 9 1.5 L 0 5 L 9 8.5 z" fill="currentColor"/>
+    </marker>
+    <marker id="ds-arrow-open-right" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    .diagrammer-sequence {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+    .ds-lifeline {
+      stroke: #475569;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 4;
+      opacity: 0.65;
+    }
+    .ds-activation {
+      fill: #1e293b;
+      stroke: #38bdf8;
+      stroke-width: 1.5;
+      rx: 3px;
+      ry: 3px;
+    }
+    .ds-note-box {
+      fill: #1e293b;
+      stroke: #f59e0b;
+      stroke-width: 1.5;
+      filter: url(#ds-shadow);
+      rx: 4px;
+      ry: 4px;
+    }
+    .ds-note-text {
+      font-size: 11px;
+      fill: #fef3c7;
+      dominant-baseline: central;
+      text-anchor: middle;
+    }
+    .ds-divider-line {
+      stroke: #64748b;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      opacity: 0.7;
+    }
+    .ds-divider-rect {
+      fill: #1e293b;
+      stroke: #475569;
+      stroke-width: 1;
+      rx: 4px;
+      ry: 4px;
+    }
+    .ds-divider-text {
+      font-size: 11px;
+      font-weight: 600;
+      fill: #94a3b8;
+      dominant-baseline: central;
+      text-anchor: middle;
+      letter-spacing: 0.5px;
+    }
+    .ds-frame-box {
+      fill: #0f172a;
+      fill-opacity: 0.25;
+      stroke: #475569;
+      stroke-width: 1.5;
+      stroke-dasharray: 6 3;
+      rx: 6px;
+      ry: 6px;
+    }
+    .ds-frame-tag-bg {
+      fill: #334155;
+      stroke: #475569;
+      stroke-width: 1;
+      rx: 3px;
+      ry: 3px;
+    }
+    .ds-frame-tag-text {
+      font-size: 11px;
+      font-weight: 700;
+      fill: #38bdf8;
+      dominant-baseline: central;
+      text-anchor: start;
+    }
+    .ds-box {
+      rx: 8px;
+      ry: 8px;
+      stroke-width: 1.5;
+      filter: url(#ds-shadow);
+    }
+    .ds-part-text {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      dominant-baseline: central;
+      text-anchor: middle;
+    }
+    .ds-msg-line {
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ds-msg-label {
+      font-size: 12px;
+      font-weight: 500;
+      dominant-baseline: central;
+      text-anchor: middle;
+    }
+    .ds-pill-bg {
+      rx: 5px;
+      ry: 5px;
+      opacity: 0.88;
+    }
+  </style>
+  <!-- Lifelines -->
+  <g class="ds-lifelines-group">
+    <line x1="103.0" y1="66.0" x2="103.0" y2="396.0" class="ds-lifeline" />
+    <line x1="266.8" y1="66.0" x2="266.8" y2="396.0" class="ds-lifeline" />
+    <line x1="430.5" y1="66.0" x2="430.5" y2="396.0" class="ds-lifeline" />
+    <line x1="584.5" y1="66.0" x2="584.5" y2="396.0" class="ds-lifeline" />
+  </g>
+
+  <!-- Activations -->
+  <g class="ds-activations-group">
+    <rect x="578.5" y="204.0" width="12.0" height="62.0" class="ds-activation" />
+    <rect x="424.5" y="150.0" width="12.0" height="170.0" class="ds-activation" />
+    <rect x="260.8" y="96.0" width="12.0" height="54.0" class="ds-activation" />
+  </g>
+
+  <!-- Sequence Steps -->
+  <g class="ds-steps-group">
+    <g color="#60a5fa">
+      <line x1="107.0" y1="102.0" x2="262.8" y2="102.0" stroke="#60a5fa" class="ds-msg-line" marker-end="url(#ds-arrow-right)" />
+      <rect x="116.7" y="82.0" width="136.4" height="18" fill="#0f172a" class="ds-pill-bg" />
+      <text x="184.9" y="91.0" fill="#f1f5f9" class="ds-msg-label">1. Alt Lock (50m)</text>
+    </g>
+    <g color="#60a5fa">
+      <line x1="270.8" y1="156.0" x2="426.5" y2="156.0" stroke="#60a5fa" class="ds-msg-line" marker-end="url(#ds-arrow-right)" />
+      <rect x="271.8" y="136.0" width="153.8" height="18" fill="#0f172a" class="ds-pill-bg" />
+      <text x="348.6" y="145.0" fill="#f1f5f9" class="ds-msg-label">2. Fire Retro-Rockets</text>
+    </g>
+    <g color="#60a5fa">
+      <line x1="434.5" y1="210.0" x2="580.5" y2="210.0" stroke="#60a5fa" class="ds-msg-line" marker-end="url(#ds-arrow-right)" />
+      <rect x="435.5" y="190.0" width="144.0" height="18" fill="#0f172a" class="ds-pill-bg" />
+      <text x="507.5" y="199.0" fill="#f1f5f9" class="ds-msg-label">3. Lower Tether (30m/s)</text>
+    </g>
+    <g color="#60a5fa">
+      <line x1="580.5" y1="264.0" x2="434.5" y2="264.0" stroke="#60a5fa" class="ds-msg-line" marker-end="url(#ds-arrow-right)" />
+      <rect x="435.5" y="244.0" width="144.0" height="18" fill="#0f172a" class="ds-pill-bg" />
+      <text x="507.5" y="253.0" fill="#f1f5f9" class="ds-msg-label">4. Weight on Wheels!</text>
+    </g>
+    <g color="#60a5fa">
+      <line x1="426.5" y1="318.0" x2="270.8" y2="318.0" stroke="#60a5fa" class="ds-msg-line" marker-end="url(#ds-arrow-right)" />
+      <rect x="271.8" y="298.0" width="153.8" height="18" fill="#0f172a" class="ds-pill-bg" />
+      <text x="348.6" y="307.0" fill="#f1f5f9" class="ds-msg-label">5. Sever Bridle &amp; Flyaway</text>
+    </g>
+  </g>
+
+  <!-- Participants -->
+  <g class="ds-participants-group">
+    <!-- Participant: Radar -->
+    <g class="ds-part-node" id="node-Radar">
+      <rect x="48.0" y="24.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="103.0" y="45.0" fill="#f8fafc" class="ds-part-text">Radar</text>
+    </g>
+    <g class="ds-part-node" id="node-Radar-bottom">
+      <rect x="48.0" y="396.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="103.0" y="417.0" fill="#f8fafc" class="ds-part-text">Radar</text>
+    </g>
+    <!-- Participant: NavComputer -->
+    <g class="ds-part-node" id="node-NavComputer">
+      <rect x="202.0" y="24.0" width="129.5" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="266.8" y="45.0" fill="#f8fafc" class="ds-part-text">NavComputer</text>
+    </g>
+    <g class="ds-part-node" id="node-NavComputer-bottom">
+      <rect x="202.0" y="396.0" width="129.5" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="266.8" y="417.0" fill="#f8fafc" class="ds-part-text">NavComputer</text>
+    </g>
+    <!-- Participant: SkyCrane -->
+    <g class="ds-part-node" id="node-SkyCrane">
+      <rect x="375.5" y="24.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="430.5" y="45.0" fill="#f8fafc" class="ds-part-text">SkyCrane</text>
+    </g>
+    <g class="ds-part-node" id="node-SkyCrane-bottom">
+      <rect x="375.5" y="396.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="430.5" y="417.0" fill="#f8fafc" class="ds-part-text">SkyCrane</text>
+    </g>
+    <!-- Participant: Rover -->
+    <g class="ds-part-node" id="node-Rover">
+      <rect x="529.5" y="24.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="584.5" y="45.0" fill="#f8fafc" class="ds-part-text">Rover</text>
+    </g>
+    <g class="ds-part-node" id="node-Rover-bottom">
+      <rect x="529.5" y="396.0" width="110.0" height="42.0" fill="url(#ds-part-grad)" stroke="#3b82f6" class="ds-box" />
+      <text x="584.5" y="417.0" fill="#f8fafc" class="ds-part-text">Rover</text>
+    </g>
+  </g>
+</svg>
+
+      </g>
+    </g>
+    <g class="dl-node" id="node-AtmosphericEntry" filter="url(#ds-shadow)">
+      <rect x="498.5" y="149.0" width="172.0" height="44.0" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+      <text x="584.5" y="171.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">AtmosphericEntry</text>
+    </g>
+    <g class="dl-node" id="node-LostContact" filter="url(#ds-shadow)">
+      <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
+      <text x="584.5" y="1175.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">LostContact</text>
+    </g>
+    <g class="dl-node" id="node-OrbitalCruise" filter="url(#ds-shadow)">
+      <rect x="511.2" y="50.0" width="146.5" height="44.0" fill="#1e293b" stroke="#10b981" stroke-width="1.5" />
+      <text x="584.5" y="72.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">OrbitalCruise</text>
+    </g>
+    <g class="dl-node" id="node-MissionAccomplished" filter="url(#ds-shadow)">
+      <rect x="130.0" y="982.0" width="197.5" height="44.0" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
+      <text x="228.8" y="1004.0" class="dl-node-label" fill="#f8fafc" style="text-anchor: middle; dominant-baseline: central;">MissionAccomplished</text>
+    </g>
+    <!-- Composite State: SafeMode -->
+    <g class="dl-node ds-composite-node" id="node-SafeMode">
+      <rect x="351.5" y="982.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
+      <line x1="351.5" y1="1018.0" x2="1039.0" y2="1018.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
+      <text x="369.5" y="1005.0" font-size="13" font-weight="700" fill="#38bdf8">SafeMode</text>
+      <text x="447.5" y="1005.0" font-size="12" font-weight="500" fill="#94a3b8">[Emergency Autonomy Fallback]</text>
+      <g class="ds-sub-task" id="subtask-SafeMode-KillNonCriticalBus">
+        <rect x="371.5" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="416.5" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">KillNonCriticalBus</text>
+      </g>
+      <path d="M 461.5 1058.0 L 650.2 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SafeMode-ReorientSolarToSun">
+        <rect x="650.2" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="695.2" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">ReorientSolarToSun</text>
+      </g>
+      <path d="M 740.2 1058.0 L 929.0 1058.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SafeMode-BeaconDeepSpaceNet">
+        <rect x="929.0" y="1040.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="974.0" y="1058.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">BeaconDeepSpaceNet</text>
+      </g>
+    </g>
+    <!-- Composite State: SurfaceOperations -->
+    <g class="dl-node ds-composite-node" id="node-SurfaceOperations">
+      <rect x="321.8" y="811.0" width="687.5" height="116.0" rx="14" ry="14" fill="#1e293b" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.8" filter="url(#ds-shadow)"/>
+      <line x1="321.8" y1="847.0" x2="1009.2" y2="847.0" stroke="#38bdf8" stroke-width="1.0" stroke-opacity="0.4"/>
+      <text x="339.8" y="834.0" font-size="13" font-weight="700" fill="#38bdf8">SurfaceOperations</text>
+      <text x="494.2" y="834.0" font-size="12" font-weight="500" fill="#94a3b8">[Scientific Exploration Pipeline]</text>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-DeploySolarPanels">
+        <rect x="341.8" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="386.8" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DeploySolarPanels</text>
+      </g>
+      <path d="M 431.8 887.0 L 481.1 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-CalibrateSpectrometer">
+        <rect x="481.1" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="526.1" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">CalibrateSpectrometer</text>
+      </g>
+      <path d="M 571.1 887.0 L 620.5 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-DrillSample">
+        <rect x="620.5" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="665.5" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">DrillSample</text>
+      </g>
+      <path d="M 710.5 887.0 L 759.9 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-RamanAnalysis">
+        <rect x="759.9" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="804.9" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">RamanAnalysis</text>
+      </g>
+      <path d="M 849.9 887.0 L 899.2 887.0" stroke="#64748b" stroke-width="1.5" marker-end="url(#ds-arrow)"/>
+      <g class="ds-sub-task" id="subtask-SurfaceOperations-TransmitToEarth">
+        <rect x="899.2" y="869.0" width="90.0" height="36.0" rx="8" ry="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="944.2" y="887.0" font-size="11" font-weight="600" fill="#f8fafc" text-anchor="middle" dominant-baseline="central">TransmitToEarth</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Debug Bounding Boxes Overlay -->
+  <g class="diagrammer-debug-bounding-boxes ds-debug-bounding-boxes" style="display: none; pointer-events: none;">
+    <rect x="159.8" y="811.0" width="138.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="163.8" y="807.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AbortFlyaway [159.8, 811.0, 138.0, 44.0]</text>
+    <rect x="240.8" y="248.0" width="687.5" height="508.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="244.8" y="244.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: PoweredTerminalDescent [240.8, 248.0, 687.5, 508.0]</text>
+    <rect x="498.5" y="149.0" width="172.0" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="502.5" y="145.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: AtmosphericEntry [498.5, 149.0, 172.0, 44.0]</text>
+    <rect x="519.8" y="1153.0" width="129.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="523.8" y="1149.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: LostContact [519.8, 1153.0, 129.5, 44.0]</text>
+    <rect x="511.2" y="50.0" width="146.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="515.2" y="46.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: OrbitalCruise [511.2, 50.0, 146.5, 44.0]</text>
+    <rect x="130.0" y="982.0" width="197.5" height="44.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="134.0" y="978.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: MissionAccomplished [130.0, 982.0, 197.5, 44.0]</text>
+    <rect x="351.5" y="982.0" width="687.5" height="116.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="355.5" y="978.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SafeMode [351.5, 982.0, 687.5, 116.0]</text>
+    <rect x="321.8" y="811.0" width="687.5" height="116.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="325.8" y="807.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: SurfaceOperations [321.8, 811.0, 687.5, 116.0]</text>
+  </g>
+
+</svg>

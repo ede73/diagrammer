@@ -352,6 +352,116 @@ H2_B > Out_Softmax, Out_Loss
 
 ## 4. Test Harness & Regression Suite
 
+---
+
+## 5. Visualizer Reference & Practical Hints
+
+Quick tips, syntax idioms, and quirks for every native visualizer. Click any section from the Web UI's **Vis Help** / **Help** button to jump straight here.
+
+### `layered`
+- **Directive**: `visualizer layered`
+- **Best for**: Architecture DAGs, microservices, UML class diagrams, scoped namespaces (`{!Class}` & `Class!member`), and polymorphic multi-engine containers.
+- **Tips & Quirks**:
+  - Use `layout { direction left-right; first a; a before b; adjacent x, y }` to steer rank & ordering cleanly ([Layout Hints](DECLARATIVE_LAYOUT_HINTS.md)).
+  - Use `{!ClassName; Label ...}` to isolate local member IDs so `Person!name` and `Course!name` never collide.
+  - Embed another `visualizer <engine>` inside any `{Group ...}` to compose multiple visualizers in one render.
+- **Links**: [Visual Gallery](GALLERY.md#3-layered-dag-architecture--declarative-layout-hints) · [UML & Scoping](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Language Reference](LANGUAGE_REFERENCE.md)
+
+### `flowchart`
+- **Directive**: `visualizer flowchart` (alias: `flow`)
+- **Best for**: Structured ISO 5807 control flow (`if / elseif / else / end if`, `while ... end while`, `do ... until ...`).
+- **Tips & Quirks**:
+  - `Start` and `End` stadium terminators are synthesized automatically.
+  - Condition text automatically receives a trailing `?` in the decision diamond; branches are labeled `Yes` / `No`.
+  - Both `elseif` / `else if` and `endif` / `end if` forms are supported at arbitrary nesting depth.
+  - Same source can also be transpiled to Graphviz DOT via `./diagrammer dot`.
+- **Links**: [Visual Gallery](GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until) · [Language Reference](LANGUAGE_REFERENCE.md)
+
+### `native_sequence`
+- **Directive**: `visualizer native_sequence`
+- **Best for**: Protocol handshakes, API call flows, RPCs, activation bars, `alt`/`loop` frames.
+- **Tips & Quirks**:
+  - Operators: `>` sync call, `.>` async/dashed return, `<>` auto-return, `a <> a` broadcast, `/>` lost signal, `a > a` self-call.
+  - Inline notes: append `::note text` inside the edge label (`a > "POST /login::Checks MFA" b`).
+  - Phase dividers & time gaps: `a -$(b:#1e3a8a) a; Phase 1` and `a .$(r:#64748b) a; 5s later`.
+  - Control frames: wrap calls in `if ... else ... endif` (`alt`) and `while ... endwhile` (`loop`).
+- **Links**: [Visual Gallery](GALLERY.md#2-native-sequence-diagram-full-feature-showcase) · [Language Reference](LANGUAGE_REFERENCE.md#edge-operator-event)
+
+### `state`
+- **Directive**: `visualizer state`
+- **Best for**: Finite state machines, lifecycle transitions, nested composite states, and polymorphic state machines.
+- **Tips & Quirks**:
+  - Use `beginpoint` / `endpoint` shapes or labeled nodes with transition labels (`idle > "login()" auth`).
+  - Supports `layout { first ...; last ...; north ...; south ... }` compass walls and exact `adjacent` ordering.
+- **Links**: [Visual Gallery](GALLERY.md#5-state-machine) · [Language Reference](LANGUAGE_REFERENCE.md)
+
+### `swimlane`
+- **Directive**: `visualizer swimlane`
+- **Best for**: Cross-functional workflows across teams, actors, or services.
+- **Tips & Quirks**:
+  - Each top-level group (`{; Customer ...}`, `{; Backend API ...}`) becomes one lane; edges crossing groups automatically route across lane boundaries.
+- **Links**: [Visual Gallery](GALLERY.md#6-swimlane-process) · [Language Reference](LANGUAGE_REFERENCE.md#groups--scoping)
+
+### `tree`
+- **Directive**: `visualizer tree` (alias: `dendrogram`)
+- **Best for**: Org charts, ASTs, taxonomies, file trees, and decision hierarchies.
+- **Tips & Quirks**:
+  - Parenthesized fan-outs (`Root > (Core, Modules, Storage)`) are the fastest way to declare subtrees.
+  - Automatically computes tidy Reingold-Tilford non-overlapping subtree spacing.
+- **Links**: [Visual Gallery](GALLERY.md#7-tree--dendrogram) · [Language Reference](LANGUAGE_REFERENCE.md#parenthesized-fan-out--subgraph-inner_graph)
+
+### `grid`
+- **Directive**: `visualizer grid` (alias: `network_bus`)
+- **Best for**: Subnet bus diagrams, DMZ/LAN/VPC topologies, multi-homed hosts, and 2D rack grids.
+- **Tips & Quirks**:
+  - Groups become horizontal network buses (`{dmz; DMZ (10.0.1.0/24) ...}`); nodes appearing in multiple groups automatically render vertical multi-homed drop lines across buses.
+- **Links**: [Visual Gallery](GALLERY.md#8-network-bus--multi-homed-enterprise-topology) · [Language Reference](LANGUAGE_REFERENCE.md#groups--scoping)
+
+### `force`
+- **Directive**: `visualizer force`
+- **Best for**: Undirected/directed meshes, peer-to-peer networks, social/dependency clusters.
+- **Tips & Quirks**:
+  - Deterministic force-directed simulation — no layout hints needed; fan-outs (`hub > (a, b, c)`) form natural radial stars.
+- **Links**: [Visual Gallery](GALLERY.md#9-force-directed-physics-network) · [Language Reference](LANGUAGE_REFERENCE.md)
+
+### `pie`
+- **Directive**: `visualizer pie`, `visualizer donut`, `visualizer multipie`, or `visualizer sunburst`
+- **Best for**: Proportional breakdowns, budgets, and hierarchical multi-ring allocations.
+- **Tips & Quirks**:
+  - Assign weights inline (`Engineering 45%`, `Design 20`) or via `data { csv { ... } }`.
+  - In `multipie` / `sunburst`, child weights under a parent automatically compute any unallocated remainder slice.
+  - Default background is `transparent` so charts adapt cleanly to light and dark themes.
+- **Links**: [Visual Gallery](GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder) · [Language Reference](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
+
+### `matrix`
+- **Directive**: `visualizer matrix` or `visualizer heatmap`
+- **Best for**: Relationship grids (`>` filled dot, `.>` hollow dot, `<>` double ring), RACI matrices, and numeric heatmaps.
+- **Tips & Quirks**:
+  - For RACI, put per-item role labels inside fan-outs: `[Auth API] > ("R" [Alice], "A" [Bob], "C" [Carol])`.
+  - For `heatmap`, attach numeric weights or a `data { csv { ... } }` block to auto-generate the 5-stop perceptual color ramp and legend.
+- **Links**: [Visual Gallery](GALLERY.md#13-relationship-matrix-raci--data-driven-heatmap) · [Language Reference](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
+
+### `venn`
+- **Directive**: `visualizer venn`
+- **Best for**: 2-set area-proportional circles, 3-set classic circles, and 4-set Grünbaum/McCandless ellipses — using standard Diagrammer groups with zero extra syntax.
+- **Tips & Quirks**:
+  - Put shared items into multiple groups to populate intersections automatically; add numeric weights on 2-set groups for area-proportional sizing.
+- **Links**: [Visual Gallery](GALLERY.md#14-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax) · [Language Reference](LANGUAGE_REFERENCE.md#groups--scoping)
+
+### `chord`
+- **Directive**: `visualizer chord`
+- **Best for**: Weighted flow ribbons between entities and grouped circular hierarchical edge bundling.
+- **Tips & Quirks**:
+  - Weighted edges (`a > b 45` or `data { csv { ... } }`) render proportional Bezier chord ribbons; grouping nodes (`{Group ...}`) arranges sectors around the circle with bundled cross-group curves.
+- **Links**: [Visual Gallery](GALLERY.md#15-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling) · [Language Reference](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
+
+### `sankey`
+- **Directive**: `visualizer sankey`
+- **Best for**: Multi-stage funnels, energy/traffic/budget flows.
+- **Tips & Quirks**:
+  - Supports all 4 data-binding styles on the exact same topology: inline weights (`enter > (ad 700, search 200)`), inline `csv {}`, inline `json {}` + JSONPath, and inline `xml {}` + XPath.
+- **Links**: [Visual Gallery](GALLERY.md#11-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources) · [Language Reference](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
+
 Diagrammer maintains a native Rust integration test suite in [`crates/diagrammer-core/tests/native_layout_engines.rs`](../crates/diagrammer-core/tests/native_layout_engines.rs):
 ```bash
 cargo test --test native_layout_engines

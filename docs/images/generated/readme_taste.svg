@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 484.0 240.0" width="484.0" height="240.0" class="diagrammer-layered-svg">
+  <defs>
+    <filter id="dl-shadow" x="-8%" y="-8%" width="120%" height="125%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.25" flood-color="#000000" />
+    </filter>
+    <!-- Arrowhead markers -->
+    <marker id="dl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#94a3b8" />
+    </marker>
+    <marker id="dl-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#38bdf8" />
+    </marker>
+    <marker id="dl-arrow-inheritance" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <polygon points="0,1 12,6 0,11" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+    </marker>
+  </defs>
+
+  <style>
+    .dl-bg { fill: transparent; }
+    .dl-node { cursor: pointer; transition: transform 0.15s ease; }
+    .dl-node:hover { filter: brightness(1.08); }
+    .dl-node-box {
+      stroke-width: 1.5;
+      rx: 6px;
+      ry: 6px;
+    }
+    .dl-class-box {
+      stroke-width: 1.5;
+      rx: 4px;
+      ry: 4px;
+    }
+    .dl-class-header {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-class-member {
+      font-family: "SF Mono", Monaco, Menlo, Consolas, monospace;
+      font-size: 11px;
+      fill: #cbd5e1;
+      dominant-baseline: central;
+    }
+    .dl-node-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .dl-group {
+      cursor: pointer;
+    }
+    .dl-group:hover .dl-group-box {
+      stroke: #38bdf8;
+      stroke-width: 2.0;
+    }
+    .dl-group-box {
+      fill: rgba(30, 41, 59, 0.35);
+      stroke-width: 1.5;
+      stroke-dasharray: 5,4;
+      transition: stroke 0.15s ease, stroke-width 0.15s ease;
+    }
+    .dl-group-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .dl-edge-path {
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: stroke-width 0.2s ease, stroke 0.2s ease;
+    }
+    .dl-edge-path:hover {
+      stroke-width: 3.5px !important;
+      stroke: #38bdf8 !important;
+      marker-end: url(#dl-arrow-active) !important;
+    }
+    .dl-edge-label {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      fill: #cbd5e1;
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke fill;
+      stroke: transparent;
+      stroke-width: 3.5px;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" class="dl-bg" />
+
+  <!-- Edges -->
+  <g class="dl-edges-group">
+    <path d="M 279.9 80.0 L 279.9 110.0 L 253.2 110.0 L 253.2 140.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="266.5" y="103.0" class="dl-edge-label">HTTPS</text>
+    <path d="M 324.1 80.0 L 324.1 124.0 L 402.0 124.0 L 402.0 140.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="363.1" y="117.0" class="dl-edge-label">HTTPS</text>
+    <path d="M 157.6 80.0 L 157.6 96.0 L 93.2 96.0 L 93.2 140.0" class="dl-edge-path" stroke="#94a3b8" marker-end="url(#dl-arrow-inheritance)" />
+    <text x="125.4" y="89.0" class="dl-edge-label">contains</text>
+    <text x="169.6" y="91.2" class="dl-edge-label dl-edge-tail-label" style="text-anchor: start;">1</text>
+    <text x="105.2" y="129.9" class="dl-edge-label dl-edge-head-label" style="text-anchor: start;">0..*</text>
+  </g>
+
+  <!-- Nodes -->
+  <g class="dl-nodes-group">
+    <g class="dl-node" id="node-Order" filter="url(#dl-shadow)">
+      <rect x="115.6" y="40.0" width="84.0" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="157.6" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Order</text>
+    </g>
+    <g class="dl-node" id="node-gw" filter="url(#dl-shadow)">
+      <rect x="235.6" y="40.0" width="132.8" height="40.0" rx="8.0" ry="8.0" fill="#2563eb" stroke="#334155" stroke-width="1.5" />
+      <text x="302.0" y="60.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">API Gateway</text>
+    </g>
+    <g class="dl-node" id="node-LineItem" filter="url(#dl-shadow)">
+      <rect x="40.0" y="140.0" width="106.4" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="93.2" y="160.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">LineItem</text>
+    </g>
+    <g class="dl-node" id="node-auth" filter="url(#dl-shadow)">
+      <rect x="182.4" y="140.0" width="141.6" height="40.0" rx="8.0" ry="8.0" fill="#3b82f6" stroke="#334155" stroke-width="1.5" />
+      <text x="253.2" y="160.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Auth Service</text>
+    </g>
+    <g class="dl-node" id="node-cache" filter="url(#dl-shadow)">
+      <rect x="360.0" y="140.0" width="84.0" height="40.0" rx="8.0" ry="8.0" fill="#38bdf8" stroke="#334155" stroke-width="1.5" />
+      <text x="402.0" y="160.0" class="dl-node-label" fill="#ffffff" style="text-anchor: middle; dominant-baseline: central;">Redis</text>
+    </g>
+  </g>
+
+  <!-- Debug Bounding Boxes Overlay -->
+  <g class="diagrammer-debug-bounding-boxes dl-debug-bounding-boxes" style="display: none; pointer-events: none;">
+    <rect x="40.0" y="140.0" width="106.4" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="44.0" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: LineItem [40.0, 140.0, 106.4, 40.0]</text>
+    <rect x="360.0" y="140.0" width="84.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="364.0" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: cache [360.0, 140.0, 84.0, 40.0]</text>
+    <rect x="115.6" y="40.0" width="84.0" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="119.6" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: Order [115.6, 40.0, 84.0, 40.0]</text>
+    <rect x="182.4" y="140.0" width="141.6" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="186.4" y="136.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: auth [182.4, 140.0, 141.6, 40.0]</text>
+    <rect x="235.6" y="40.0" width="132.8" height="40.0" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4,3" />
+<text x="239.6" y="36.0" font-size="9" font-weight="600" font-family="monospace" fill="#f43f5e">node: gw [235.6, 40.0, 132.8, 40.0]</text>
+  </g>
+
+</svg>

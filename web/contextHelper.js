@@ -210,6 +210,37 @@ function insertSnippet(snippet) {
     parseAndRegenerate();
 }
 
+const DOCS_BASE = 'https://github.com/ede73/diagrammer/blob/main/docs';
+
+const VISUALIZER_DOC_ANCHORS = {
+    flowchart: `${DOCS_BASE}/LAYOUT_ENGINES.md#flowchart`,
+    flow: `${DOCS_BASE}/LAYOUT_ENGINES.md#flowchart`,
+    native_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
+    mscgen: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
+    plantuml_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
+    mermaid_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
+    layered: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
+    umlclass: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
+    mermaid_class: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
+    state: `${DOCS_BASE}/LAYOUT_ENGINES.md#state`,
+    mermaid_state: `${DOCS_BASE}/LAYOUT_ENGINES.md#state`,
+    swimlane: `${DOCS_BASE}/LAYOUT_ENGINES.md#swimlane`,
+    tree: `${DOCS_BASE}/LAYOUT_ENGINES.md#tree`,
+    dendrogram: `${DOCS_BASE}/LAYOUT_ENGINES.md#tree`,
+    grid: `${DOCS_BASE}/LAYOUT_ENGINES.md#grid`,
+    network_bus: `${DOCS_BASE}/LAYOUT_ENGINES.md#grid`,
+    force: `${DOCS_BASE}/LAYOUT_ENGINES.md#force`,
+    sankey: `${DOCS_BASE}/LAYOUT_ENGINES.md#sankey`,
+    pie: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
+    donut: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
+    multipie: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
+    sunburst: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
+    matrix: `${DOCS_BASE}/LAYOUT_ENGINES.md#matrix`,
+    heatmap: `${DOCS_BASE}/LAYOUT_ENGINES.md#matrix`,
+    venn: `${DOCS_BASE}/LAYOUT_ENGINES.md#venn`,
+    chord: `${DOCS_BASE}/LAYOUT_ENGINES.md#chord`,
+};
+
 export function updateContextHelperBar(visualizer) {
     const bar = document.getElementById('context-helper-bar');
     if (!bar) return;
@@ -218,6 +249,26 @@ export function updateContextHelperBar(visualizer) {
     let data = CONTEXT_HELP_DATA[target];
     if (data && data.alias) {
         data = CONTEXT_HELP_DATA[data.alias];
+    }
+    if (!data && (target === 'flowchart' || target === 'flow')) {
+        data = {
+            title: 'ISO 5807 Flowchart',
+            badge: 'Flowchart',
+            syntax: '<code>if cond then ... else ... end if</code> | <code>while cond ... end while</code> | <code>do ... until cond</code>',
+            tip: 'Use structured control-flow blocks for diamonds and loopback rails.',
+            actions: [
+                {
+                    label: '+ if / else',
+                    tooltip: 'Insert conditional branch',
+                    snippet: 'if condition then\n  step1[Yes Step]\nelse\n  step2[No Step]\nend if\n'
+                },
+                {
+                    label: '+ while',
+                    tooltip: 'Insert while loop',
+                    snippet: 'while condition\n  work[Loop Step]\nend while\n'
+                }
+            ]
+        };
     }
     if (!data) {
         data = {
@@ -235,6 +286,15 @@ export function updateContextHelperBar(visualizer) {
         };
     }
 
+    const docUrl = VISUALIZER_DOC_ANCHORS[target] || `${DOCS_BASE}/LAYOUT_ENGINES.md#5-visualizer-reference--practical-hints`;
+    for (const id of ['diagrammer-help-graph', 'diagrammer-help-visualizer']) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.href = docUrl;
+            el.title = `Open ${data.title || target} documentation, hints & quirks on GitHub`;
+        }
+    }
+
     let actionsHtml = '';
     (data.actions || []).forEach((act, idx) => {
         actionsHtml += `<button type="button" class="context-helper-pill" data-idx="${idx}" tooltip="${act.tooltip || act.label}">${act.label}</button>`;
@@ -242,7 +302,7 @@ export function updateContextHelperBar(visualizer) {
 
     bar.innerHTML = `
         <div class="context-helper-left">
-            <span class="context-helper-badge">${data.badge}</span>
+            <a class="context-helper-badge" href="${docUrl}" target="_blank" rel="noopener noreferrer" onclick="return window.openDocLink ? window.openDocLink(this.href) : true;" title="Open ${data.title || target} documentation & hints on GitHub" style="text-decoration: none; cursor: pointer;">${data.badge} ↗</a>
             <span class="context-helper-syntax">${data.syntax}</span>
         </div>
         <div class="context-helper-actions">

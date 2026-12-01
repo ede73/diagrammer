@@ -44,6 +44,9 @@ fn is_right_pointing(edge: &GraphEdge) -> bool {
 }
 
 fn get_value_and_percentage(edge: &GraphEdge) -> (f64, bool, bool) {
+    if let Some(w) = edge.weight {
+        return (w, true, edge.weight_is_percent.unwrap_or(false));
+    }
     if let Some(ref label) = edge.label {
         let trimmed = label.trim();
         let mut num_str = String::new();

@@ -144,6 +144,8 @@ pub struct CstVertexSpec {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<String>,
     /// Exact verbatim separator (`,`, `, `, `, \n  `, etc.) before this item when inside a `List`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sep_before: Option<String>,
@@ -163,6 +165,7 @@ impl CstVertexSpec {
             compass: None,
             color: None,
             image: None,
+            weight: None,
             sep_before: None,
             raw: None,
         }
@@ -177,6 +180,7 @@ impl CstVertexSpec {
             && self.compass == other.compass
             && self.color == other.color
             && self.image == other.image
+            && self.weight == other.weight
     }
 
     pub fn to_diagrammer(&self) -> String {
@@ -215,11 +219,15 @@ impl CstVertexSpec {
             s.push(' ');
             s.push_str(img);
         }
+        if let Some(ref w) = self.weight {
+            s.push(' ');
+            s.push_str(w);
+        }
         s
     }
 }
 
-/// An edge operator connector with optional tail/head labels, compass ports, color, and verbatim text.
+/// An edge operator connector with optional tail/head labels, compass ports, color, weight, and verbatim text.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CstConnector {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -231,6 +239,8 @@ pub struct CstConnector {
     pub rcompass: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inline_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -245,6 +255,7 @@ impl CstConnector {
             operator: op.into(),
             rcompass: None,
             color: None,
+            weight: None,
             inline_label: None,
             raw: None,
         }
@@ -256,6 +267,7 @@ impl CstConnector {
             && self.operator == other.operator
             && self.rcompass == other.rcompass
             && self.color == other.color
+            && self.weight == other.weight
             && self.inline_label == other.inline_label
     }
 
@@ -280,6 +292,10 @@ impl CstConnector {
         if let Some(ref clr) = self.color {
             s.push(' ');
             s.push_str(clr);
+        }
+        if let Some(ref w) = self.weight {
+            s.push(' ');
+            s.push_str(w);
         }
         if let Some(ref lbl) = self.inline_label {
             s.push(' ');
@@ -597,6 +613,9 @@ pub enum CstStatement {
     DefineOperator {
         raw: String,
     },
+    Data {
+        raw: String,
+    },
     Whitespace {
         raw: String,
     },
@@ -676,6 +695,7 @@ impl CstStatement {
             | CstStatement::Debug { .. }
             | CstStatement::DefineShape { .. }
             | CstStatement::DefineOperator { .. }
+            | CstStatement::Data { .. }
             | CstStatement::Whitespace { .. }
             | CstStatement::Comment { .. } => true,
             CstStatement::Chain(c) => c.has_parsed_raw(),
@@ -854,7 +874,9 @@ impl CstStatement {
                     }
                 }
             }
-            CstStatement::DefineShape { raw } | CstStatement::DefineOperator { raw } => {
+            CstStatement::DefineShape { raw }
+            | CstStatement::DefineOperator { raw }
+            | CstStatement::Data { raw } => {
                 out.push_str(raw);
             }
             CstStatement::Whitespace { raw } => {
@@ -2205,6 +2227,15 @@ fn parse_statement_into(
                     stack,
                 );
             }
+            Rule::data_block => {
+                push_stmt(
+                    CstStatement::Data {
+                        raw: inner.as_str().to_string(),
+                    },
+                    root,
+                    stack,
+                );
+            }
             Rule::include_stmt | Rule::include_block => {
                 let mut paths = Vec::new();
                 for p in inner.into_inner() {
@@ -2709,6 +2740,7 @@ fn parse_vertex_spec(
                             spec.color = Some(attr.as_str().trim().to_string());
                         }
                         Rule::IMAGE => spec.image = Some(attr.as_str().trim().to_string()),
+                        Rule::WEIGHT => spec.weight = Some(attr.as_str().trim().to_string()),
                         _ => {}
                     }
                 }
@@ -2792,6 +2824,7 @@ fn parse_connector(pair: Pair<Rule>, src: &str) -> CstConnector {
                 seen_event = true;
             }
             Rule::color_or_variable => conn.color = Some(p.as_str().trim().to_string()),
+            Rule::WEIGHT => conn.weight = Some(p.as_str().trim().to_string()),
             Rule::INLINE_STRING => {
                 if !seen_event {
                     conn.tail_label = Some(p.as_str().trim().to_string());

@@ -17,6 +17,7 @@ struct ParsedVertex {
     textcolor: Option<String>,
     url: Option<String>,
     compass: Option<String>,
+    weight: Option<(f64, bool)>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -36,6 +37,7 @@ pub struct AstBuilder {
     logical_files: std::collections::HashMap<String, String>,
     explicit_vertex_colors: HashSet<String>,
     explicit_vertex_textcolors: HashSet<String>,
+    last_inner_weights: std::collections::HashMap<String, (f64, bool)>,
     last_seen_vertex: Option<String>,
     pending_endif_group: Option<String>,
     has_inline_theme: bool,
@@ -280,6 +282,7 @@ impl AstBuilder {
             logical_files: std::collections::HashMap::new(),
             explicit_vertex_colors: HashSet::new(),
             explicit_vertex_textcolors: HashSet::new(),
+            last_inner_weights: std::collections::HashMap::new(),
             last_seen_vertex: None,
             pending_endif_group: None,
             has_inline_theme: false,
@@ -1073,6 +1076,9 @@ impl AstBuilder {
                     }
                 }
             }
+            Rule::data_block => {
+                self.process_data_block(pair)?;
+            }
             Rule::define_operator_block => {
                 // Pre-scanned in Pass 1
             }
@@ -1590,6 +1596,128 @@ impl AstBuilder {
         Ok(())
     }
 
+    fn load_external_data_source(&self, target: &str) -> Option<String> {
+        if let Some(content) = self.logical_files.get(target) {
+            return Some(content.clone());
+        }
+        let path_to_try = if let Some(ref base) = self.base_dir {
+            base.join(target)
+        } else {
+            std::path::PathBuf::from(target)
+        };
+        if path_to_try.is_file() {
+            if let Ok(content) = std::fs::read_to_string(&path_to_try) {
+                return Some(content);
+            }
+        }
+        None
+    }
+
+    fn process_data_block(&mut self, pair: Pair<Rule>) -> Result<(), String> {
+        let mut raw_lines: Vec<&str> = Vec::new();
+        for p in pair.into_inner() {
+            if p.as_rule() == Rule::data_line {
+                raw_lines.push(p.as_str());
+            }
+        }
+        let directives = crate::data::parse_data_lines(&raw_lines);
+        let load_target = directives.iter().find_map(|d| match d {
+            crate::data::DataDirective::Load(t) => Some(t.as_str()),
+            _ => None,
+        });
+        let loaded_string = load_target.and_then(|t| self.load_external_data_source(t));
+        let loaded_pair = match (load_target, loaded_string.as_deref()) {
+            (Some(t), Some(c)) => Some((t, c)),
+            _ => None,
+        };
+        let mutations = crate::data::evaluate_data_directives(&directives, loaded_pair);
+        for m in mutations {
+            match m {
+                crate::data::DataMutation::SetNode {
+                    name,
+                    label,
+                    weight,
+                    color,
+                } => {
+                    self.ensure_vertex_exists(&name);
+                    let pv = ParsedVertex {
+                        name: name.clone(),
+                        label,
+                        weight,
+                        color,
+                        ..Default::default()
+                    };
+                    self.update_vertex_attrs(&pv);
+                    self.record_vertex_seen(&name);
+                }
+                crate::data::DataMutation::SetEdge {
+                    left,
+                    right,
+                    edge_type,
+                    label,
+                    weight,
+                    color,
+                } => {
+                    self.ensure_vertex_exists(&left);
+                    self.ensure_vertex_exists(&right);
+                    self.record_vertex_seen(&left);
+                    self.record_vertex_seen(&right);
+
+                    // Update existing matching edge in-place if already declared in topology
+                    let mut updated_existing = false;
+                    for obj in &mut self.canvas.objects {
+                        if let GraphObject::Edge { edge } = obj {
+                            let same_dir = edge.left == left && edge.right == right;
+                            let rev_match = edge_type.starts_with('<')
+                                && !edge_type.ends_with('>')
+                                && edge.left == right
+                                && edge.right == left;
+                            if same_dir || rev_match {
+                                if let Some((w, is_pct)) = weight {
+                                    edge.weight = Some(w);
+                                    edge.weight_is_percent = if is_pct { Some(true) } else { None };
+                                }
+                                if let Some(ref lbl) = label {
+                                    edge.label = Some(lbl.clone());
+                                }
+                                if let Some(ref clr) = color {
+                                    edge.color = Some(clr.clone());
+                                    edge.has_explicit_color = true;
+                                }
+                                updated_existing = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if !updated_existing {
+                        let mut edge = EdgeRef::new(edge_type, left.clone(), right.clone());
+                        if let Some((w, is_pct)) = weight {
+                            edge.weight = Some(w);
+                            edge.weight_is_percent = if is_pct { Some(true) } else { None };
+                        }
+                        if let Some(lbl) = label {
+                            edge.label = Some(lbl);
+                        }
+                        if let Some(clr) = color {
+                            edge.color = Some(clr);
+                            edge.has_explicit_color = true;
+                        } else {
+                            edge.color = self.find_default_edgecolor();
+                        }
+                        edge.textcolor = self.find_default_edgetextcolor();
+                        edge.parent = self.group_stack.last().map(|g| g.name.clone());
+                        self.canvas.objects.push(GraphObject::Edge { edge });
+                        self.maybe_remove_from_root_vertices(&right);
+                        self.noedges.remove(&left);
+                        self.noedges.remove(&right);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn collect_vertex_names(&self, pair: Pair<Rule>) -> Vec<String> {
         let mut names = Vec::new();
         match pair.as_rule() {
@@ -1861,6 +1989,11 @@ impl AstBuilder {
                 Rule::COMPASS => {
                     pv.compass = Some(p.as_str().trim().to_string());
                 }
+                Rule::WEIGHT => {
+                    if let Some(w) = crate::data::parse_weight_token(p.as_str()) {
+                        pv.weight = Some(w);
+                    }
+                }
                 Rule::vertex_name_spec => {
                     self.extract_vertex_attrs_inner(p, pv, custom_type_name, parsed_name);
                 }
@@ -1875,6 +2008,9 @@ impl AstBuilder {
         }
         if pv.textcolor.is_some() {
             self.explicit_vertex_textcolors.insert(pv.name.clone());
+        }
+        if let Some(w) = pv.weight {
+            self.last_inner_weights.insert(pv.name.clone(), w);
         }
         fn update_in_list(list: &mut [GraphObject], pv: &ParsedVertex) -> bool {
             for obj in list {
@@ -1901,6 +2037,10 @@ impl AstBuilder {
                         if let Some(ref u) = pv.url {
                             vertex.url = Some(u.clone());
                         }
+                        if let Some((w, is_pct)) = pv.weight {
+                            vertex.weight = Some(w);
+                            vertex.weight_is_percent = if is_pct { Some(true) } else { None };
+                        }
                         return true;
                     }
                     GraphObject::Vertex(v) if v.name == pv.name => {
@@ -1924,6 +2064,10 @@ impl AstBuilder {
                         }
                         if let Some(ref u) = pv.url {
                             v.url = Some(u.clone());
+                        }
+                        if let Some((w, is_pct)) = pv.weight {
+                            v.weight = Some(w);
+                            v.weight_is_percent = if is_pct { Some(true) } else { None };
                         }
                         return true;
                     }
@@ -1959,6 +2103,7 @@ impl AstBuilder {
         inner_grp.exitvertex = Some(exit_id);
 
         self.group_stack.push(inner_grp);
+        self.last_inner_weights.clear();
 
         let start_obj_len = self.canvas.objects.len();
 
@@ -2071,6 +2216,7 @@ impl AstBuilder {
             color: Option<String>,
             tail_label: Option<String>,
             label: Option<String>,
+            weight: Option<(f64, bool)>,
             lcompass: Option<String>,
             rcompass: Option<String>,
         }
@@ -2129,6 +2275,7 @@ impl AstBuilder {
                             .iter()
                             .map(|n| ParsedVertex {
                                 name: n.clone(),
+                                weight: self.last_inner_weights.get(n).copied(),
                                 ..Default::default()
                             })
                             .collect();
@@ -2174,6 +2321,11 @@ impl AstBuilder {
                             }
                             Rule::color_or_variable => {
                                 conn.color = Some(self.extract_color_or_var(ec)?);
+                            }
+                            Rule::WEIGHT => {
+                                if let Some(w) = crate::data::parse_weight_token(ec.as_str()) {
+                                    conn.weight = Some(w);
+                                }
                             }
                             Rule::INLINE_STRING => {
                                 let s = ec.as_str().trim();
@@ -2266,6 +2418,10 @@ impl AstBuilder {
                     }
                     edge.lcompass = conn.lcompass.clone().or_else(|| lhs.compass.clone());
                     edge.rcompass = conn.rcompass.clone().or_else(|| rhs.compass.clone());
+                    if let Some((w, is_pct)) = conn.weight.or(rhs.weight) {
+                        edge.weight = Some(w);
+                        edge.weight_is_percent = if is_pct { Some(true) } else { None };
+                    }
                     let edge_label = if self.is_group(&rhs.name) {
                         None
                     } else {

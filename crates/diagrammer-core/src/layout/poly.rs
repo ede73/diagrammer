@@ -275,6 +275,8 @@ pub fn render_subgraph(
                 style,
                 image,
                 url,
+                weight: None,
+                weight_is_percent: None,
             }));
         }
     }

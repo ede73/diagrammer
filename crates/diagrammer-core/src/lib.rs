@@ -1,6 +1,7 @@
 pub mod ast;
 pub mod builder;
 pub mod cst;
+pub mod data;
 pub mod generators;
 pub mod layout;
 

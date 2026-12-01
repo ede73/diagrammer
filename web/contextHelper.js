@@ -299,11 +299,10 @@ export function updateContextHelperBar(visualizer) {
     (data.actions || []).forEach((act, idx) => {
         actionsHtml += `<button type="button" class="context-helper-pill" data-idx="${idx}" tooltip="${act.tooltip || act.label}">${act.label}</button>`;
     });
-    actionsHtml += `<a class="context-helper-pill" href="${docUrl}" target="_blank" rel="noopener noreferrer" onclick="return window.openDocLink ? window.openDocLink(this.href) : true;" title="Open ${data.title || target} guide & examples on GitHub" style="text-decoration: none;">Help</a>`;
 
     bar.innerHTML = `
         <div class="context-helper-left">
-            <span class="context-helper-badge">${data.badge}</span>
+            <a class="context-helper-badge" href="${docUrl}" target="_blank" rel="noopener noreferrer" onclick="return window.openDocLink ? window.openDocLink(this.href) : true;" title="Open ${data.title || target} documentation & hints on GitHub" style="text-decoration: none; cursor: pointer;">${data.badge} ↗</a>
             <span class="context-helper-syntax">${data.syntax}</span>
         </div>
         <div class="context-helper-actions">

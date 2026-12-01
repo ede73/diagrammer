@@ -1,11 +1,11 @@
 ================================================================================
 ACTIVE ROADMAP & CHAT TASKS
 ================================================================================
-[ ] AST Multi-Tier Architecture & Syntax Preservation (Lossless Intent vs. Lowered Graph IR):
-    - [ ] Formalize two-layer AST pipeline:
-      * High-Level Syntax Tree (HIR): Preserves original author constructs (Cartesian edge lists `a,b,c > d,e,f`, loop statements with explicit `loop_type` discriminator, conditionals, variables, and comments).
-      * Lowered Graph IR (Adjacency Model): Splayed pair-wise edges `(u, v)` generated on demand via `.iter_splayed_edges()` or `.to_graph_ir()` for layout engines.
-    - [ ] Clean up `DiagrammerGenerator` (AST2CODE) to serialize directly from High-Level Syntax, eliminating heuristic reverse-engineering of chewed graph edges.
+[x] Two-Tier CST Architecture & Verbatim Syntax Preservation (Tier 1 CST vs. Tier 2 Desugared CST):
+    - [x] Formalize two-tier CST pipeline:
+      * Tier 1 Concrete Syntax Tree (CST): Preserves original author constructs verbatim (Cartesian edge lists `a,b,c > d,e,f`, fan-outs `a > (b, c, d)`, loop statements, conditionals, variables, comments, and exact whitespace/tabs/CRLF).
+      * Tier 2 Desugared CST (`GraphCanvas`): Splayed pair-wise edges `(u, v)` generated on demand via `desugar_to_canvas()` for layout engines & 3rd-party generators.
+    - [x] Back Visual Editor and CST2CODE directly on Tier 1 CST for byte-for-byte preservation of untouched source.
 
 [ ] Declarative Abstract Layout Hints (`layout { ... }` Relational Constraints):
     - [ ] Expand emerging `layout { ... }` block to support abstract spatial relationships between nodes and subgraphs independent of orientation:

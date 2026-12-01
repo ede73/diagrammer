@@ -1,5 +1,6 @@
 pub mod ast;
 pub mod builder;
+pub mod cst;
 pub mod generators;
 pub mod layout;
 
@@ -16,21 +17,55 @@ pub fn parse_and_generate_with_files(
     visualizer: &str,
     files_json: Option<&str>,
 ) -> Result<String, String> {
-    let mut builder = builder::AstBuilder::new();
-    if let Some(json_str) = files_json {
-        if let Ok(files) = serde_json::from_str::<std::collections::HashMap<String, String>>(json_str) {
+    let logical_files: Option<std::collections::HashMap<String, String>> = files_json
+        .and_then(|json_str| serde_json::from_str(json_str).ok());
+
+    let trimmed = input.trim_start();
+    let is_cst_json = trimmed.starts_with('{')
+        && trimmed.contains("\"__PSEUDOTYPE\"")
+        && trimmed.contains("\"CstDocument\"");
+    let is_desugared_json = trimmed.starts_with('{')
+        && trimmed.contains("\"__PSEUDOTYPE\"")
+        && trimmed.contains("\"GraphCanvas\"");
+
+    // Tier 1 CST outputs (full verbatim Concrete Syntax Tree)
+    if visualizer == "cst" {
+        let doc = if is_cst_json {
+            serde_json::from_str::<cst::CstDocument>(input)
+                .map_err(|e| format!("Failed to parse CST JSON: {}", e))?
+        } else {
+            cst::CstDocument::parse(input)?
+        };
+        return serde_json::to_string_pretty(&doc)
+            .map_err(|e| format!("CST serialization error: {}", e));
+    }
+    if visualizer == "cst2code" {
+        let doc = if is_cst_json {
+            serde_json::from_str::<cst::CstDocument>(input)
+                .map_err(|e| format!("Failed to parse CST JSON: {}", e))?
+        } else {
+            cst::CstDocument::parse(input)?
+        };
+        return Ok(doc.to_diagrammer());
+    }
+
+    // Tier 2 Desugared CST (`GraphCanvas`) for all 13 generators & layout engines
+    let canvas = if is_desugared_json {
+        serde_json::from_str::<ast::GraphCanvas>(input)
+            .map_err(|e| format!("Failed to parse Desugared CST JSON: {}", e))?
+    } else if is_cst_json {
+        let doc = serde_json::from_str::<cst::CstDocument>(input)
+            .map_err(|e| format!("Failed to parse CST JSON: {}", e))?;
+        doc.desugar_to_canvas_with_files(None, logical_files)?
+    } else {
+        let mut builder = builder::AstBuilder::new();
+        if let Some(files) = logical_files {
             builder = builder.with_logical_files(files);
         }
-    }
-    let trimmed = input.trim_start();
-    let canvas = if trimmed.starts_with('{') && trimmed.contains("\"__PSEUDOTYPE\"") && trimmed.contains("\"GraphCanvas\"") {
-        serde_json::from_str::<ast::GraphCanvas>(input)
-            .map_err(|e| format!("Failed to parse AST JSON: {}", e))?
-    } else {
         builder.build(input)?
     };
 
-    if visualizer == "ast" {
+    if visualizer == "ast" || visualizer == "desugared_cst" {
         serde_json::to_string_pretty(&canvas)
             .map_err(|e| format!("Serialization error: {}", e))
     } else if let Some(generator) = generators::make_generator(visualizer) {

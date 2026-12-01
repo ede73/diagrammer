@@ -157,12 +157,14 @@ const _visualizations = [
         '-o-'
     ], { family: 'Mermaid', engine: 'mermaid.js (Sequence)', description: 'Mermaid sequence diagram in-browser' }),
 
-    new Visualization('ast_record', 'AST: Record Visualizer', 'ast_record', async (g) => {
+    new Visualization('cst', 'CST: Tier 1 CST (Lossless JSON)', 'cst', undefined, undefined, { family: 'CST', visualizerLabel: 'Tier 1 CST (Lossless JSON)', engine: 'Lossless CST JSON', runtime: 'wasm', description: 'Concrete Syntax Tree preserving composition (a > (b, c, d)), comments, blank lines, and indentation' }),
+    new Visualization('cst2code', 'CST: CST2CODE (Code -> CST -> Diagrammer)', 'cst2code', undefined, undefined, { family: 'CST', visualizerLabel: 'CST2CODE (Lossless Diagrammer)', engine: 'Lossless CST Formatter', runtime: 'wasm', description: 'Lossless Diagrammer code emitted directly from Tier 1 CST' }),
+    new Visualization('ast', 'CST: Tier 2 Desugared CST (JSON)', 'ast', undefined, undefined, { family: 'CST', visualizerLabel: 'Tier 2 Desugared CST (JSON)', engine: 'Desugared CST JSON', runtime: 'wasm', description: 'Tier 2 Desugared CST / Graph IR JSON (splayed flat edges for layout engines & 3rd-party backends)' }),
+    new Visualization('ast_record', 'CST: Desugared CST Record Visualizer', 'ast_record', async (g) => {
         await visualizeGraphviz(g, 'dot');
-    }, undefined, { family: 'AST', engine: 'Graphviz Dot', description: 'Abstract Syntax Tree structure rendered as Graphviz records' }),
-    new Visualization('ast', 'AST: JSON Only', 'ast', undefined, undefined, { family: 'AST', engine: 'Raw JSON', runtime: 'wasm', description: 'Abstract Syntax Tree JSON' }),
-    new Visualization('ast2code', 'AST: AST2CODE (Code -> AST -> Diagrammer)', 'ast2code', undefined, undefined, { family: 'AST', visualizerLabel: 'AST2CODE (Code -> AST -> Diagrammer)', engine: 'Diagrammer DSL Generator', runtime: 'wasm', description: 'Canonical Diagrammer DSL code generated from AST (Code -> AST -> Code)' }),
-    new Visualization('diagrammer', 'Diagrammer: AST2CODE [WASM]', 'diagrammer', undefined, undefined, { family: 'Diagrammer Native', visualizerLabel: 'AST2CODE (Canonical DSL)', engine: 'Canonical DSL Formatter', runtime: 'wasm', description: 'Canonical Diagrammer DSL code generated from AST' })
+    }, undefined, { family: 'CST', engine: 'Graphviz Dot', description: 'Tier 2 Desugared CST structure rendered as Graphviz records' }),
+    new Visualization('ast2code', 'CST: Desugared -> Diagrammer', 'ast2code', undefined, undefined, { family: 'CST', visualizerLabel: 'Desugared -> Diagrammer', engine: 'Desugared Code Generator', runtime: 'wasm', description: 'Canonical Diagrammer code generated from Tier 2 Desugared CST' }),
+    new Visualization('diagrammer', 'Diagrammer: Desugared -> Code [WASM]', 'diagrammer', undefined, undefined, { family: 'Diagrammer Native', visualizerLabel: 'Desugared -> Diagrammer', engine: 'Canonical Formatter', runtime: 'wasm', description: 'Canonical Diagrammer code generated from Tier 2 Desugared CST' })
 ];
 export let visualizations = _visualizations;
 export function setVisualizationsForTests(testVisualizations) {

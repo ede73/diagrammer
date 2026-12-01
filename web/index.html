@@ -541,6 +541,27 @@
     }
 
     window.editorCopyToClipboard = async function editorCopyToClipboard() {
+      const tab2 = document.getElementById('tab2');
+      const tab3 = document.getElementById('tab3');
+      if (tab2 && tab2.checked) {
+        const resTa = document.getElementById('diagrammer-result');
+        if (!resTa) return false;
+        const sel = (resTa.selectionEnd > resTa.selectionStart)
+          ? resTa.value.slice(resTa.selectionStart, resTa.selectionEnd)
+          : resTa.value;
+        const ok = await writeClipboardText(sel);
+        flashButtonLabel('diagrammer-editor-copy', ok ? 'Copied!' : 'Copy failed', 'Copy');
+        resTa.focus();
+        return ok;
+      }
+      if (tab3 && tab3.checked) {
+        const beau = document.getElementById('diagrammer-beautified');
+        const selText = window.getSelection ? window.getSelection().toString() : '';
+        const text = selText && selText.length > 0 ? selText : (beau ? beau.innerText : '');
+        const ok = await writeClipboardText(text);
+        flashButtonLabel('diagrammer-editor-copy', ok ? 'Copied!' : 'Copy failed', 'Copy');
+        return ok;
+      }
       const ed = getActiveAceEditor(true);
       if (!ed) return false;
       const selected = ed.getCopyText();
@@ -610,9 +631,28 @@
         const key = e.key ? e.key.toLowerCase() : '';
         if (key !== 'c' && key !== 'x' && key !== 'v') return;
         const ed = getActiveAceEditor(false);
-        if (!ed) return;
-
         const triggeredAt = Date.now();
+        if (!ed) {
+          // Support Cmd/Ctrl+C inside Generated result textarea & beautified tab in embedded webviews
+          if (key === 'c') {
+            const active = document.activeElement;
+            let text = '';
+            if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+              const start = active.selectionStart || 0;
+              const end = active.selectionEnd || 0;
+              if (end > start) text = active.value.slice(start, end);
+            } else if (window.getSelection) {
+              text = window.getSelection().toString();
+            }
+            if (!text) return;
+            setTimeout(() => {
+              if (lastNativeCopyAt >= triggeredAt - 20) return;
+              writeClipboardText(text);
+            }, 35);
+          }
+          return;
+        }
+
         if (key === 'c') {
           const selectedText = ed.getCopyText();
           if (!selectedText) return;

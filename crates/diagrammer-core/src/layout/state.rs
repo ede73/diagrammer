@@ -187,8 +187,9 @@ impl StateGraph {
                             (None, inner_tasks, Some(grp_label), grp.color.clone(), 420.0, 100.0),
                         );
                     }
-                } else {
+                } else if !grp.is_inner_graph {
                     // Cluster group (e.g. PassiveClose or ActiveClose in state_tcp)
+                    // Skip anonymous parenthesized lists like `a > (b, c, d)` (is_inner_graph == true)
                     let mut member_names = Vec::new();
                     for m in &grp.objects {
                         match m {

@@ -76,7 +76,14 @@ export function visualize(visualizer) {
         throw new Error('Visualizer not defined');
     }
     removeOldVisualizations();
-    if (visualizer === 'ast' || visualizer === 'diagrammer' || visualizer === 'ast2code') {
+    if (
+        visualizer === 'cst' ||
+        visualizer === 'cst2code' ||
+        visualizer === 'ast' ||
+        visualizer === 'desugared_cst' ||
+        visualizer === 'diagrammer' ||
+        visualizer === 'ast2code'
+    ) {
         const graphContainer = getHTMLElement('diagrammer-graph');
         if (graphContainer) {
             const container = document.createElement('div');
@@ -84,8 +91,18 @@ export function visualize(visualizer) {
 
             const header = document.createElement('div');
             header.className = 'ast2code-preview-header';
-            const badgeText = visualizer === 'ast' ? 'AST' : 'AST2CODE';
-            const titleText = visualizer === 'ast' ? 'Parsed Abstract Syntax Tree (JSON)' : 'Canonical Diagrammer DSL (Code -> AST -> Code)';
+            let badgeText = 'DESUGARED -> CODE';
+            let titleText = 'Canonical Diagrammer Code (Tier 2 Desugared CST)';
+            if (visualizer === 'cst') {
+                badgeText = 'TIER 1 CST';
+                titleText = 'Lossless Concrete Syntax Tree (JSON)';
+            } else if (visualizer === 'cst2code') {
+                badgeText = 'CST2CODE';
+                titleText = 'Lossless Diagrammer Code (Code -> CST -> Code)';
+            } else if (visualizer === 'ast' || visualizer === 'desugared_cst') {
+                badgeText = 'DESUGARED CST';
+                titleText = 'Tier 2 Desugared CST (JSON)';
+            }
             header.innerHTML = `<span class="ast2code-badge">${badgeText}</span><span class="ast2code-title">${titleText}</span>`;
             container.appendChild(header);
 

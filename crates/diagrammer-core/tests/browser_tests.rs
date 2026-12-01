@@ -2730,7 +2730,7 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
             const vizSel = document.getElementById('diagrammer-visualizer');
             const badge = document.getElementById('diagrammer-runtime-badge');
 
-            familySel.value = 'AST';
+            familySel.value = 'CST';
             window.generatorGroupChanged();
             vizSel.value = 'ast2code';
             window.visualizerChanged();
@@ -2793,7 +2793,7 @@ fn test_pure_rust_browser_workspace_collapse_toggles() {
     assert_eq!(val.get("isTab1Checked").and_then(|v| v.as_bool()), Some(true), "Code tab must be selectable");
     assert_eq!(val.get("isTab1StillCheckedAfterAst2Code").and_then(|v| v.as_bool()), Some(true), "Code tab must stay selected during AST2CODE visualization");
     assert_eq!(val.get("hasAst2CodePreview").and_then(|v| v.as_bool()), Some(true), "AST2CODE preview container must render in right pane");
-    assert_eq!(val.get("astBadgeText").and_then(|v| v.as_str()), Some("⚡ WASM: AST"), "AST2CODE must show WASM badge");
+    assert_eq!(val.get("astBadgeText").and_then(|v| v.as_str()), Some("⚡ WASM: CST"), "CST/Desugared visualizer must show WASM badge");
     assert_eq!(val.get("mermaidBadgeText").and_then(|v| v.as_str()), Some("⚡ Browser: Mermaid"), "Mermaid JS visualizer must show Browser badge, not WASM");
 
     // Reload page to test localStorage persistence

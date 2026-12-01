@@ -84,9 +84,55 @@ fn main() {
     };
 
     let trimmed = input.trim_start();
-    let canvas_res = if trimmed.starts_with('{') && trimmed.contains("\"__PSEUDOTYPE\"") && trimmed.contains("\"GraphCanvas\"") {
+    let is_cst_json = trimmed.starts_with('{')
+        && trimmed.contains("\"__PSEUDOTYPE\"")
+        && trimmed.contains("\"CstDocument\"");
+    let is_desugared_json = trimmed.starts_with('{')
+        && trimmed.contains("\"__PSEUDOTYPE\"")
+        && trimmed.contains("\"GraphCanvas\"");
+
+    if matches!(
+        requested_generator.as_deref(),
+        Some("cst") | Some("cst2code")
+    ) {
+        let doc_res = if is_cst_json {
+            serde_json::from_str::<diagrammer_core::cst::CstDocument>(&input)
+                .map_err(|e| format!("Failed to parse CST JSON: {}", e))
+        } else {
+            diagrammer_core::cst::CstDocument::parse(&input)
+        };
+        match doc_res {
+            Ok(doc) => {
+                if requested_generator.as_deref() == Some("cst") {
+                    match serde_json::to_string_pretty(&doc) {
+                        Ok(json) => println!("{}", json),
+                        Err(e) => {
+                            eprintln!("Serialization error: {}", e);
+                            process::exit(2);
+                        }
+                    }
+                } else {
+                    print!("{}", doc.to_diagrammer());
+                }
+                return;
+            }
+            Err(e) => {
+                eprintln!("Parse error: {}", e);
+                process::exit(3);
+            }
+        }
+    }
+
+    let canvas_res = if is_desugared_json {
         serde_json::from_str::<diagrammer_core::ast::GraphCanvas>(&input)
-            .map_err(|e| format!("Failed to parse AST JSON: {}", e))
+            .map_err(|e| format!("Failed to parse Desugared CST JSON: {}", e))
+    } else if is_cst_json {
+        let base_dir = input_file
+            .as_ref()
+            .and_then(|p| Path::new(p).parent().map(|d| d.to_path_buf()));
+        serde_json::from_str::<diagrammer_core::cst::CstDocument>(&input)
+            .map_err(|e| format!("Failed to parse CST JSON: {}", e))
+            .and_then(|doc| doc.desugar_to_canvas_with_files(base_dir, None))
     } else {
         let mut builder = AstBuilder::new();
         if let Some(ref path) = input_file {
@@ -104,7 +150,7 @@ fn main() {
                 .or(canvas.visualizer.as_deref())
                 .unwrap_or("dot");
 
-            if effective_gen == "ast" {
+            if effective_gen == "ast" || effective_gen == "desugared_cst" {
                 match serde_json::to_string_pretty(&canvas) {
                     Ok(json) => println!("{}", json),
                     Err(e) => {

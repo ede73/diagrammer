@@ -273,11 +273,11 @@ Diagrammer's end goal is to provide its own native, beautifully styled layout en
 ### 1.16 Web UI Workspace Ergonomics
 - **Splitter & Inspector**: Draggable horizontal splitter between the code/AST tabs and the canvas for flexible screen utilization; full vertical and horizontal scrollbars for inspecting deeply nested AST trees.
 
-### 1.17 Multi-Tier AST & Lossless Roundtrip Architecture
-- **Vision**: Formalize a clean separation between high-level author syntax and lowered graph topology:
-  - **High-Level Syntax Tree (HIR)**: Retains author-level constructs without premature desugaring—including multiplexed edge statements (`a,b,c > d,e,f`), explicit control-flow loop discriminators (`loop_type: "while" | "do_until" | "do_loop" | "loop"`), conditional branches (`if`/`elseif`/`else`/`endif`), variable definitions (`$(name:val)`), and inline comments.
-  - **Lowered Adjacency Graph IR**: Provides binary edge pairs `(u, v)` and flat vertex lists on demand via `.iter_splayed_edges()` or `.to_graph_ir()`, feeding the 13 backend layout algorithms without polluting the author's high-level syntax.
-  - **Lossless AST2CODE Roundtripping**: Guarantees that code parsed to AST and regenerated back to code maintains idiomatic DSL structure with zero loss of semantic intent.
+### 1.17 Two-Tier CST & Lossless Roundtrip Architecture
+- **Vision**: Formalize a clean separation between lossless Concrete Syntax Tree (CST) and Desugared CST:
+  - **Tier 1 Concrete Syntax Tree (CST)**: Retains full verbatim author syntax without premature desugaring—including multiplexed edge statements (`a,b,c > d,e,f`), fan-outs (`a > (b, c, d)`), explicit control-flow loop discriminators (`while` / `do..until`), conditional branches (`if`/`elseif`/`else`/`endif`), variable definitions (`$(name:val)`), comments, and exact verbatim whitespace (spaces, tabs, CRLF/LF, blank lines).
+  - **Tier 2 Desugared CST (`GraphCanvas`)**: Provides splayed binary edge pairs `(u, v)`, resolved variables/includes, and flat vertex lists on demand via `desugar_to_canvas()`, feeding all 13 backend layout engines and 3rd-party generators without polluting the author's source syntax.
+  - **Lossless CST2CODE Roundtripping**: Guarantees byte-for-byte preservation of untouched source across `Code -> CST -> Code` and surgical visual edits.
 
 ### 1.18 Declarative Abstract Layout Hints (`layout { ... }`) & Modular Theming
 - **Vision**: Provide user-directed layout hints inspired by modern composable and constraint systems (Jetpack Compose, ConstraintLayout, RelativeLayout) using orientation-invariant relational terms:
@@ -349,6 +349,6 @@ Diagrammer's end goal is to provide its own native, beautifully styled layout en
 | **M15: Dynamic Meta-Graph Language & Self-Hosting Prelude** | Add `define <typename> { ... }` (SVG template injection, primitives DSL, dynamic instantiation), `define operator`, and migrate built-in shapes to self-hosting prelude. | **In Progress** | Part A landed: `define <name>(width=W, height=H) { ... }` (raw SVG and geometry primitives DSL), dynamic instantiation (`custom_type node`), two-pass resolution, and native rendering across all 4 layout engines. |
 | **M16: Native Network Architecture Layout** | First-party multi-subnet bus rails and multi-homed routing in Grid engine. | **Planned** | Native network architecture diagrams with zero external tools. |
 | **M17: Web UI Workspace Ergonomics** | Draggable pane splitter and scrollable AST inspector. | **Planned** | Flexible workspace layout and full AST tree readability. |
-| **M18: AST Multi-Tier Architecture & Lossless Roundtripping** | Formalize HIR (author intent) vs. Lowered Graph IR (layout adjacency); native AST2CODE fidelity. | **In Progress** | AST2CODE roundtrip generator landed in CLI and Web UI; loop and conditional preservation active. |
+| **M18: Two-Tier CST Architecture & Lossless Roundtripping** | Formalize Tier 1 verbatim CST (`CstDocument`) vs. Tier 2 Desugared CST (`GraphCanvas`); native CST2CODE fidelity. | **Done** | Full verbatim CST with comments & whitespace, byte-for-byte roundtrip across all 82 fixtures, and single-pipeline CST visual editor landed in CLI and Web UI. |
 | **M19: Declarative Abstract Layout Constraints** | Orientation-invariant relational hints (`before`, `after`, `side_by_side`, `together`) in `layout { ... }`. | **Planned** | User composition guidance independent of layout rotation and coordinate hardcoding. |
 | **M20: Web UI Bi-directional Visual Editor** | Direct manipulation on SVG canvas continuously synchronized with canonical Diagrammer DSL. | **Planned** | Visual-to-code editable graphs in browser. |

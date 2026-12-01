@@ -5,10 +5,14 @@
 > **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visual Gallery (27 Live SVGs)](docs/GALLERY.md)** · **[Layout Engines](docs/LAYOUT_ENGINES.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
 
 <p align="center">
-  <img src="docs/images/generated/poly_diagram.svg" alt="Polymorphic Multi-Engine Composition" height="260" />
-  <img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" height="260" />
-  <img src="docs/images/generated/venn_4set.svg" alt="4-Set Venn Diagram" height="230" />
-  <img src="docs/images/generated/chord_ecosystem.svg" alt="Grouped Circular Ecosystem" height="230" />
+  <a href="docs/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until"><img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" height="230" /></a>
+  <a href="docs/GALLERY.md#2-native-sequence-diagram-full-feature-showcase"><img src="docs/images/generated/sequence_showcase.svg" alt="Native Sequence Diagram" height="230" /></a>
+  <a href="docs/GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember"><img src="docs/images/generated/umlclass_scoped.svg" alt="UML Class with Scoped Namespaces" height="220" /></a>
+</p>
+<p align="center">
+  <a href="docs/GALLERY.md#14-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax"><img src="docs/images/generated/venn_4set.svg" alt="4-Set Venn Diagram" height="210" /></a>
+  <a href="docs/GALLERY.md#15-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling"><img src="docs/images/generated/chord_ecosystem.svg" alt="Grouped Circular Ecosystem" height="210" /></a>
+  <a href="docs/GALLERY.md#16-polymorphic-multi-engine-composition-multiple-visualizers-in-one-render"><img src="docs/images/generated/poly_diagram.svg" alt="Polymorphic Multi-Engine Composition" height="230" /></a>
 </p>
 
 ## Why Diagrammer Exists

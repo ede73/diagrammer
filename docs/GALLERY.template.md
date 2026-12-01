@@ -13,7 +13,7 @@ Diagrammer can run **multiple interconnected visualization engines inside a sing
 
 <!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=540 -->
 
-<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=layered width=640 -->
+<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=640 -->
 
 ## 2. ISO 5807 Flowcharts (`if / elseif / else`, `while`, `do ... until`)
 

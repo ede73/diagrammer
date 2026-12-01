@@ -38,6 +38,7 @@ pub struct AstBuilder {
     explicit_vertex_colors: HashSet<String>,
     explicit_vertex_textcolors: HashSet<String>,
     last_inner_weights: std::collections::HashMap<String, (f64, bool)>,
+    last_inner_edge_labels: std::collections::HashMap<String, String>,
     last_seen_vertex: Option<String>,
     pending_endif_group: Option<String>,
     has_inline_theme: bool,
@@ -283,6 +284,7 @@ impl AstBuilder {
             explicit_vertex_colors: HashSet::new(),
             explicit_vertex_textcolors: HashSet::new(),
             last_inner_weights: std::collections::HashMap::new(),
+            last_inner_edge_labels: std::collections::HashMap::new(),
             last_seen_vertex: None,
             pending_endif_group: None,
             has_inline_theme: false,
@@ -2025,6 +2027,9 @@ impl AstBuilder {
         if let Some(w) = pv.weight {
             self.last_inner_weights.insert(pv.name.clone(), w);
         }
+        if let Some(ref el) = pv.edge_label {
+            self.last_inner_edge_labels.insert(pv.name.clone(), el.clone());
+        }
         fn update_in_list(list: &mut [GraphObject], pv: &ParsedVertex) -> bool {
             for obj in list {
                 match obj {
@@ -2117,6 +2122,7 @@ impl AstBuilder {
 
         self.group_stack.push(inner_grp);
         self.last_inner_weights.clear();
+        self.last_inner_edge_labels.clear();
 
         let start_obj_len = self.canvas.objects.len();
 
@@ -2289,6 +2295,7 @@ impl AstBuilder {
                             .map(|n| ParsedVertex {
                                 name: n.clone(),
                                 weight: self.last_inner_weights.get(n).copied(),
+                                edge_label: self.last_inner_edge_labels.get(n).cloned(),
                                 ..Default::default()
                             })
                             .collect();

@@ -1,0 +1,8 @@
+visualizer matrix
+
+// RACI Responsibility Matrix using edge labels
+[Auth API] > ("R" [Alice], "A" [Bob], "C" [Carol], "I" [Dave])
+[Billing]  > ("C" [Alice], "R" [Bob], "A" [Carol], "I" [Dave])
+[Frontend] > ("I" [Alice], "C" [Bob], "R" [Carol], "A" [Dave])
+[Infra]    > ("A" [Alice], "I" [Bob], "C" [Carol], "R" [Dave])
+

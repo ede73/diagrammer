@@ -8,6 +8,7 @@ import { visualizeLayered } from './visualizations/visualizeLayered.js';
 import { visualizeSwimlane } from './visualizations/visualizeSwimlane.js';
 import { visualizeTree } from './visualizations/visualizeTree.js';
 import { visualizePie } from './visualizations/visualizePie.js';
+import { visualizeMatrix } from './visualizations/visualizeMatrix.js';
 import { visualizeGrid } from './visualizations/visualizeGrid.js';
 import { visualizeState } from './visualizations/visualizeState.js';
 import { visualizeForce } from './visualizations/visualizeForce.js';
@@ -122,6 +123,8 @@ const _visualizations = [
     new Visualization('pie', 'Diagrammer: Pie Chart [WASM]', 'pie', visualizePie, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency pie & proportional chart engine' }),
     new Visualization('donut', 'Diagrammer: Donut Chart [WASM]', 'donut', visualizePie, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency donut ring chart with legend & callouts' }),
     new Visualization('multipie', 'Diagrammer: Multi-level Pie / Sunburst [WASM]', 'multipie', visualizePie, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency hierarchical multi-level pie / sunburst chart engine' }),
+    new Visualization('matrix', 'Diagrammer: Matrix Diagram [WASM]', 'matrix', visualizeMatrix, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency relationship, RACI, and adjacency matrix engine' }),
+    new Visualization('heatmap', 'Diagrammer: Heatmap Matrix [WASM]', 'heatmap', visualizeMatrix, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency data-driven heatmap matrix engine' }),
 
     new Visualization('plantuml_sequence', 'PlantUML: Sequence Diagram [CLI]', 'plantuml_sequence', undefined, (format) => [
         'java',

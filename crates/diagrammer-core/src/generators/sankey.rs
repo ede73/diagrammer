@@ -103,8 +103,11 @@ impl Generator for Sankey {
         let mut nodes = Vec::new();
 
         let mut index = 0;
-        for vertex in canvas.get_objects(false) {
+        for vertex in canvas.get_flattened_vertices() {
             let name = vertex.get_name();
+            if vertex_indexes.contains_key(name) {
+                continue;
+            }
             let label = vertex.get_label();
             vertex_indexes.insert(name.to_string(), index);
             index += 1;

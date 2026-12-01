@@ -3844,6 +3844,69 @@ fn test_pure_rust_browser_edge_tail_head_center_labels() {
     println!("Pure Rust browser test passed: edge tail/head/center labels verified in Layered SVG, DOT, and WASM CST!");
 }
 
+#[test]
+fn test_pure_rust_browser_all_sankey_data_and_weights_examples() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding diagrammer-example");
+
+    let script = r##"
+        (async () => {
+        try {
+            const fixtures = [
+                "test_inputs/sankey_weights.txt",
+                "test_inputs/sankey_csv.txt",
+                "test_inputs/sankey_json.txt",
+                "test_inputs/sankey_xml.txt"
+            ];
+            const results = {};
+            const sel = document.getElementById("diagrammer-example");
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 800));
+                const svg = document.querySelector("#diagrammer-graph svg#the_SVG_ID");
+                const nodeCount = svg ? svg.querySelectorAll(".sankey-node").length : 0;
+                const linkCount = svg ? svg.querySelectorAll(".sankey-link, .sankey-links path").length : 0;
+                const errEl = document.getElementById("diagrammer-error");
+                const errText = errEl ? errEl.textContent.trim() : "";
+                results[f] = { hasSvg: !!svg, nodeCount, linkCount, errText };
+            }
+            return JSON.stringify(results);
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating sankey examples browser test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("SANKEY EXAMPLES BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    for f in [
+        "test_inputs/sankey_weights.txt",
+        "test_inputs/sankey_csv.txt",
+        "test_inputs/sankey_json.txt",
+        "test_inputs/sankey_xml.txt",
+    ] {
+        let entry = val.get(f).unwrap_or_else(|| panic!("Missing result for {}", f));
+        assert_eq!(entry.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "{} did not render Sankey SVG: {:?}", f, entry);
+        assert_eq!(entry.get("nodeCount").and_then(|v| v.as_u64()), Some(14), "{} expected 14 rendered Sankey nodes: {:?}", f, entry);
+        assert_eq!(entry.get("linkCount").and_then(|v| v.as_u64()), Some(21), "{} expected 21 rendered Sankey links: {:?}", f, entry);
+        assert_eq!(entry.get("errText").and_then(|v| v.as_str()), Some(""), "{} had UI error: {:?}", f, entry);
+    }
+
+    println!("Pure Rust browser test passed: ALL 4 Sankey examples (weights, csv, json, xml) rendered 14 nodes & 21 links cleanly in D3.js!");
+}
+
+
 
 
 

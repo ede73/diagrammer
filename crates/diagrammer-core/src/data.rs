@@ -1388,8 +1388,17 @@ mod tests {
                 .generate(&canvas);
             let doc: serde_json::Value = serde_json::from_str(&sankey_str)
                 .unwrap_or_else(|e| panic!("Invalid Sankey JSON for {}: {}", fname, e));
+            let nodes = doc.get("nodes").and_then(|v| v.as_array()).expect("nodes array missing");
             let links = doc.get("links").and_then(|v| v.as_array()).expect("links array missing");
+            assert_eq!(nodes.len(), 14, "{} should produce all 14 Sankey nodes, got {:?}", fname, nodes);
             assert_eq!(links.len(), 21, "{} should produce all 21 Sankey links, got {}", fname, links.len());
+            for link in links {
+                let s = link.get("source").and_then(|v| v.as_u64()).unwrap();
+                let t = link.get("target").and_then(|v| v.as_u64()).unwrap();
+                let val = link.get("value").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                assert_ne!(s, t, "{} produced circular self-loop link {:?}", fname, link);
+                assert!(val > 0.0, "{} produced non-positive link value {:?}", fname, link);
+            }
             assert!(
                 links.iter().any(|l| l.get("value").and_then(|v| v.as_f64()) == Some(700.0)),
                 "{} must include 700 enter->ad link",

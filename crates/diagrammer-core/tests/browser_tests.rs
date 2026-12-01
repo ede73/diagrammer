@@ -3224,6 +3224,52 @@ fn test_pure_rust_browser_drag_to_layout_heuristic() {
 
             const codeAfterGroupDrag = window.editor.getValue();
 
+            // Verify last-drag-wins cleanup: dragging Taxi to south clears prior Taxi constraints while preserving Alice's
+            window.setGraphText("visualizer layered\nAlice > Bob\nTaxi > Bus\nAlice > Taxi\nlayout {\n    adjacent Taxi, Bob\n    south Alice\n    adjacent Bus, Taxi\n}\n");
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const taxiEl2 = document.querySelector('[data-node-name="Taxi"], #node-Taxi');
+            const aliceEl2 = document.querySelector('[data-node-name="Alice"], #node-Alice');
+            const tr2 = taxiEl2.getBoundingClientRect();
+            const ar2 = aliceEl2.getBoundingClientRect();
+            const tx2 = tr2.left + tr2.width / 2;
+            const ty2 = tr2.top + tr2.height / 2;
+            const dropSouthX = ar2.left + ar2.width / 2;
+            const dropSouthY = ar2.bottom + 80;
+
+            taxiEl2.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: tx2, clientY: ty2 }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: tx2, clientY: ty2 + 16 }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: dropSouthX, clientY: dropSouthY }));
+            await new Promise(r => setTimeout(r, 80));
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: dropSouthX, clientY: dropSouthY }));
+            await new Promise(r => setTimeout(r, 550));
+            const codeAfterSouthTaxi = window.editor.getValue();
+
+            // Verify Tier 1 CST composition preservation: dragging in `a > (b, c, d)` keeps `a > (b, c, d)` verbatim!
+            window.setGraphText("visualizer layered\na > (b, c, d)\ndfgsdf > d\n");
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const dfEl = document.querySelector('[data-node-name="dfgsdf"], #node-dfgsdf');
+            const dEl = document.querySelector('[data-node-name="d"], #node-d');
+            const dfr = dfEl.getBoundingClientRect();
+            const dr = dEl.getBoundingClientRect();
+            const dfx = dfr.left + dfr.width / 2;
+            const dfy = dfr.top + dfr.height / 2;
+            const dropRightOfD_X = dr.right + 45;
+            const dropRightOfD_Y = dr.top + dr.height / 2;
+
+            dfEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: dfx, clientY: dfy }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: dfx + 16, clientY: dfy }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: dropRightOfD_X, clientY: dropRightOfD_Y }));
+            await new Promise(r => setTimeout(r, 80));
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: dropRightOfD_X, clientY: dropRightOfD_Y }));
+            await new Promise(r => setTimeout(r, 550));
+            const codeAfterCstDrag = window.editor.getValue();
+
             return JSON.stringify({
                 pillText,
                 codeAfterDrag,
@@ -3232,7 +3278,9 @@ fn test_pure_rust_browser_drag_to_layout_heuristic() {
                 taxiY: newTaxi ? newTaxi.top : null,
                 busY: newBus ? newBus.top : null,
                 groupPillText,
-                codeAfterGroupDrag
+                codeAfterGroupDrag,
+                codeAfterSouthTaxi,
+                codeAfterCstDrag
             });
         })()
     "##;
@@ -3263,7 +3311,331 @@ fn test_pure_rust_browser_drag_to_layout_heuristic() {
     let adj_idx = code_group.find("adjacent billing, api").expect("adjacent billing, api missing inside Services");
     assert!(adj_idx > svc_idx, "Group drag must synthesize hint INSIDE Services layout, not root:\n{}", code_group);
 
+    let code_south = val.get("codeAfterSouthTaxi").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_south.contains("south Taxi"), "Expected 'south Taxi' after dragging south:\n{}", code_south);
+    assert!(code_south.contains("south Alice"), "Other nodes' rules ('south Alice') must be preserved:\n{}", code_south);
+    assert!(!code_south.contains("adjacent Taxi, Bob"), "Prior 'adjacent Taxi, Bob' must be cleared on drag:\n{}", code_south);
+    assert!(!code_south.contains("adjacent Bus, Taxi"), "Prior 'adjacent Bus, Taxi' must be cleared on drag:\n{}", code_south);
+
+    let code_cst = val.get("codeAfterCstDrag").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_cst.contains("a > (b, c, d)"), "Dragging in CST mode MUST preserve `a > (b, c, d)` verbatim:\n{}", code_cst);
+    assert!(code_cst.contains("adjacent d, dfgsdf"), "Expected `adjacent d, dfgsdf` in layout block:\n{}", code_cst);
+    assert!(!code_cst.contains("a > b\na > c"), "Must NOT splay `a > (b, c, d)` into flat edges:\n{}", code_cst);
+
     println!("Pure Rust browser test passed: Group-aware Drag-to-Layout heuristic verified!");
+}
+
+#[test]
+fn test_pure_rust_browser_visual_editor_preserves_cst_composition() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed to create browser tab");
+    tab.navigate_to(&get_test_url()).expect("Failed to navigate to Diagrammer");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-code").expect("Code editor not found");
+
+    let script = r##"
+        (async () => {
+            window.setGraphText("// Architecture fanout\n\nvisualizer layered // layered mode\n\na > (b, c, d) // main fanout\n\n// End note\n");
+            window.setVisualizer('layered');
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            // 1. Rename node 'c' -> 'c_renamed' via Node Inspector -> must keep `a > (b, c_renamed, d)`, comments, and blank lines
+            const cEl = document.querySelector('[data-node-name="c"], #node-c');
+            if (!cEl) return JSON.stringify({ error: 'node c not found' });
+            cEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 200));
+
+            const nameInput = document.getElementById('inspector-node-name');
+            const renameBtn = document.getElementById('inspector-node-rename-btn');
+            nameInput.value = 'c_renamed';
+            nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+            renameBtn.click();
+            await new Promise(r => setTimeout(r, 350));
+            const afterRename = window.editor.getValue();
+
+            // 2. Delete single edge a -> c_renamed via Connected Edges list -> must splice to `a > (b, d)`
+            const delEdgeBtn = document.querySelector('#inspector-edge-list .inspector-edge-del-btn');
+            if (!delEdgeBtn) return JSON.stringify({ error: 'edge delete btn not found' });
+            delEdgeBtn.click();
+            await new Promise(r => setTimeout(r, 350));
+            const afterEdgeDelete = window.editor.getValue();
+
+            // 3. Add a new node 'e' via Add Node dialog -> must keep `a > (b, d)`, comments, and blank lines verbatim
+            window.promptAddNode();
+            await new Promise(r => setTimeout(r, 150));
+            const newIdInput = document.getElementById('inspector-new-node-id');
+            newIdInput.value = 'e';
+            newIdInput.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('inspector-create-node-btn').click();
+            await new Promise(r => setTimeout(r, 350));
+            const afterAddNode = window.editor.getValue();
+
+            // 4. Connect newly-added bare node 'e' -> 'd' via addEdge -> must absorb redundant bare 'e' line!
+            const mod = await import('/visualEditor.js');
+            await mod.addEdge('e', 'd', '>');
+            await new Promise(r => setTimeout(r, 350));
+            const afterConnectBareNode = window.editor.getValue();
+
+            // 5. Verify group context is respected: bare node inside {G} must NOT be removed when linked to root node
+            window.setGraphText("a>(b,c,d)\n{G\n    node_1\n}\n");
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 450));
+            await mod.addEdge('node_1', 'c', '>');
+            await new Promise(r => setTimeout(r, 350));
+            const afterConnectGroupNode = window.editor.getValue();
+
+            // 6. Switch back to commented diagram & inspect Tier 1 CST visualizer JSON
+            window.setGraphText(afterConnectBareNode);
+            window.setVisualizer('cst');
+            window.parseAndRegenerate(false);
+            await new Promise(r => setTimeout(r, 350));
+            const cstOutput = document.getElementById('diagrammer-result')?.value || '';
+
+            return JSON.stringify({
+                afterRename,
+                afterEdgeDelete,
+                afterAddNode,
+                afterConnectBareNode,
+                afterConnectGroupNode,
+                cstOutput
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating CST visual editor test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("CST VISUAL EDITOR E2E JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let after_rename = val.get("afterRename").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(after_rename.contains("// Architecture fanout\n\nvisualizer layered // layered mode\n\na > (b, c_renamed, d) // main fanout\n\n// End note"), "Rename must preserve comments, blank lines, and fanout verbatim:\n{}", after_rename);
+    assert!(!after_rename.contains("a > b\na > c_renamed"), "Rename must NOT splay fanout:\n{}", after_rename);
+
+    let after_del = val.get("afterEdgeDelete").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(after_del.contains("// Architecture fanout\n\nvisualizer layered // layered mode\n\na > (b, d) // main fanout\n\n// End note"), "Deleting a -> c_renamed must splice fanout to `a > (b, d)` while preserving comments & blank lines:\n{}", after_del);
+
+    let after_add = val.get("afterAddNode").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(after_add.contains("// Architecture fanout\n\nvisualizer layered // layered mode\n\na > (b, d) // main fanout\n\n// End note\ne"), "Adding node e must keep comments, blank lines, and `a > (b, d)` verbatim:\n{}", after_add);
+
+    let after_connect_bare = val.get("afterConnectBareNode").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(after_connect_bare.contains("// End note\ne > d"), "Connecting bare node e -> d must absorb redundant standalone `e` line:\n{}", after_connect_bare);
+    assert!(!after_connect_bare.contains("// End note\ne\ne > d"), "Must NOT leave redundant standalone `e` above `e > d`:\n{}", after_connect_bare);
+
+    let after_connect_group = val.get("afterConnectGroupNode").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(after_connect_group.contains("a>(b,c,d)\n{G\n    node_1\n}\nnode_1 > c"), "Group-scoped bare node must stay inside {{G}} when linked to root node:\n{}", after_connect_group);
+
+    let cst_out = val.get("cstOutput").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(cst_out.contains("\"CstDocument\""), "CST visualizer must output CstDocument JSON:\n{}", cst_out);
+    assert!(cst_out.contains("\"inner_graph\""), "CST JSON must represent (b, d) as inner_graph:\n{}", cst_out);
+    assert!(cst_out.contains("\"stmt\": \"comment\""), "CST JSON must record comments as Tier 1 nodes:\n{}", cst_out);
+    assert!(cst_out.contains("\"stmt\": \"whitespace\""), "CST JSON must record verbatim whitespace as Tier 1 nodes:\n{}", cst_out);
+    assert!(cst_out.contains("\\n\\n"), "CST JSON must preserve verbatim blank-line whitespace:\n{}", cst_out);
+
+    println!("Pure Rust browser test passed: Full Visual Editor single-pipeline Tier 1 CST preservation verified!");
+}
+
+#[test]
+fn test_pure_rust_browser_drag_reparent_and_group_naming() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => {
+            eprintln!("Skipping pure Rust browser test: no Chrome/Chromium binary found");
+            return;
+        }
+    };
+
+    let tab = browser.new_tab().expect("Failed to create browser tab");
+    tab.navigate_to(&get_test_url()).expect("Failed to navigate to Diagrammer");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-code").expect("Code editor not found");
+
+    let script = r##"
+        (async () => {
+        try {
+            // 1. Drag root node `b` (from `a>(b,c,d)`) onto `{group_1}` border -> Move to Group: group_1
+            window.setGraphText("visualizer layered\na>(b,c,d)\n{group_1\n    group_1_node1\n}\n");
+            window.setVisualizer('layered');
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 600));
+
+            const bEl = document.querySelector('[data-node-name="b"], #node-b');
+            const g1El = document.querySelector('[data-group-name="group_1"], #group-group_1');
+            if (!bEl || !g1El) return JSON.stringify({ error: 'b or group_1 not found' });
+
+            const br = bEl.getBoundingClientRect();
+            const gr = g1El.getBoundingClientRect();
+            const bx = br.left + br.width / 2;
+            const by = br.top + br.height / 2;
+            // Drop directly on group_1's top-left border
+            const borderX = gr.left + 4;
+            const borderY = gr.top + 8;
+
+            bEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: bx, clientY: by }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: bx + 16, clientY: by }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: borderX, clientY: borderY }));
+            await new Promise(r => setTimeout(r, 80));
+
+            const moveInPill = document.getElementById('visual-drag-hint-pill')?.textContent || '';
+            const hasTargetGroupHighlight = g1El.classList.contains('visual-drag-target-group');
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: borderX, clientY: borderY }));
+            await new Promise(r => setTimeout(r, 600));
+            const codeAfterMoveIn = window.editor.getValue();
+
+            // 2. Pull `b` OUT of `{group_1}` (clearly outside group_1's border) -> Move out of group_1 (to Root)
+            const bEl2 = document.querySelector('[data-node-name="b"], #node-b');
+            const g1El2 = document.querySelector('[data-group-name="group_1"], #group-group_1');
+            if (!bEl2 || !g1El2) return JSON.stringify({ error: 'b or group_1 not found after move-in' });
+
+            const br2 = bEl2.getBoundingClientRect();
+            const gr2 = g1El2.getBoundingClientRect();
+            const bx2 = br2.left + br2.width / 2;
+            const by2 = br2.top + br2.height / 2;
+            const outsideX = gr2.right + 75;
+            const outsideY = gr2.bottom + 75;
+
+            bEl2.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, clientX: bx2, clientY: by2 }));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: bx2 + 16, clientY: by2 }));
+            await new Promise(r => setTimeout(r, 180));
+            window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: outsideX, clientY: outsideY }));
+            await new Promise(r => setTimeout(r, 80));
+
+            const moveOutPill = document.getElementById('visual-drag-hint-pill')?.textContent || '';
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: outsideX, clientY: outsideY }));
+            await new Promise(r => setTimeout(r, 600));
+            const codeAfterMoveOut = window.editor.getValue();
+
+            // 3. Group Inspector: naming, visual label, conflict check, and anonymous `{` / `{; visual text`
+            const g1El3 = document.querySelector('[data-group-name="group_1"], #group-group_1');
+            if (!g1El3) return JSON.stringify({ error: 'group_1 not found for inspector' });
+            g1El3.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 250));
+
+            // 3a. Conflict check: trying to name group `a` (existing node) must disable Save
+            const gNameInput = document.getElementById('inspector-group-name');
+            const gLabelInput = document.getElementById('inspector-group-label');
+            const gSaveBtn = document.getElementById('inspector-group-save-btn');
+            if (!gNameInput || !gLabelInput || !gSaveBtn) return JSON.stringify({ error: 'group inspector inputs missing' });
+
+            gNameInput.value = 'a';
+            gNameInput.dispatchEvent(new Event('input', { bubbles: true }));
+            const conflictDisabled = gSaveBtn.disabled;
+            const conflictErr = document.getElementById('inspector-group-name-error')?.textContent || '';
+
+            // 3b. Rename group_1 -> Backend + visual label "Backend Cluster" -> `{Backend; Backend Cluster`
+            gNameInput.value = 'Backend';
+            gNameInput.dispatchEvent(new Event('input', { bubbles: true }));
+            gLabelInput.value = 'Backend Cluster';
+            gSaveBtn.click();
+            await new Promise(r => setTimeout(r, 450));
+            const codeNamedWithLabel = window.editor.getValue();
+
+            // 3c. Clear Group ID -> `{; Backend Cluster` (anonymous with visual text)
+            document.getElementById('inspector-group-name').value = '';
+            document.getElementById('inspector-group-name').dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('inspector-group-save-btn').click();
+            await new Promise(r => setTimeout(r, 450));
+            const codeAnonWithLabel = window.editor.getValue();
+
+            // 3d. Clear Visual Label too -> `{` (pure anonymous)
+            document.getElementById('inspector-group-label').value = '';
+            document.getElementById('inspector-group-save-btn').click();
+            await new Promise(r => setTimeout(r, 450));
+            const codePureAnon = window.editor.getValue();
+
+            // 3e. Name the pure anonymous `{` -> `{Core`
+            document.getElementById('inspector-group-name').value = 'Core';
+            document.getElementById('inspector-group-name').dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('inspector-group-save-btn').click();
+            await new Promise(r => setTimeout(r, 450));
+            const codeNamedAgain = window.editor.getValue();
+
+            // 4. Connect two named groups `{X}` -> `{Y}` in Connect Mode -> emits `X > Y`
+            window.setGraphText("visualizer layered\n{X\n    x1\n}\n{Y\n    y1\n}\n");
+            window.parseAndRegenerate(true);
+            await new Promise(r => setTimeout(r, 550));
+            window.promptAddEdge();
+            await new Promise(r => setTimeout(r, 100));
+            const xGrp = document.querySelector('[data-group-name="X"], #group-X');
+            const yGrp = document.querySelector('[data-group-name="Y"], #group-Y');
+            if (!xGrp || !yGrp) return JSON.stringify({ error: 'X or Y group not found for Connect Mode' });
+            xGrp.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 150));
+            yGrp.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await new Promise(r => setTimeout(r, 450));
+            const codeGroupEdge = window.editor.getValue();
+
+            return JSON.stringify({
+                moveInPill,
+                hasTargetGroupHighlight,
+                codeAfterMoveIn,
+                moveOutPill,
+                codeAfterMoveOut,
+                conflictDisabled,
+                conflictErr,
+                codeNamedWithLabel,
+                codeAnonWithLabel,
+                codePureAnon,
+                codeNamedAgain,
+                codeGroupEdge
+            });
+        } catch (err) {
+            return JSON.stringify({ error: String(err && err.stack ? err.stack : err) });
+        }
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating drag-reparent & group naming test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("DRAG REPARENT & GROUP NAMING JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+    assert!(val.get("error").is_none(), "Unexpected JS error: {:?}", val.get("error"));
+
+    let move_in_pill = val.get("moveInPill").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(move_in_pill.contains("Move to Group: group_1"), "Expected 'Move to Group: group_1' pill, got: {}", move_in_pill);
+    assert_eq!(val.get("hasTargetGroupHighlight").and_then(|v| v.as_bool()), Some(true), "Hovered target group must get highlight class");
+
+    let code_in = val.get("codeAfterMoveIn").and_then(|v| v.as_str()).unwrap_or("");
+    let g1_pos = code_in.find("{group_1").expect("{group_1 missing after move-in");
+    let fanout_pos = code_in.find("a>(b,c,d)").expect("a>(b,c,d) must remain verbatim");
+    assert!(g1_pos < fanout_pos, "{{group_1}} must move before `a>(b,c,d)` so `b` is owned by group_1:\n{}", code_in);
+    assert!(code_in.contains("    b\n"), "`b` must be placed inside {{group_1}}:\n{}", code_in);
+
+    let move_out_pill = val.get("moveOutPill").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(move_out_pill.contains("Move out of group_1 (to Root)"), "Expected pull-out pill, got: {}", move_out_pill);
+    let code_out = val.get("codeAfterMoveOut").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(!code_out.contains("    b\n"), "`b` must be removed from {{group_1}} after pull-out:\n{}", code_out);
+    assert!(code_out.contains("a>(b,c,d)"), "`a>(b,c,d)` must stay verbatim after pull-out:\n{}", code_out);
+
+    assert_eq!(val.get("conflictDisabled").and_then(|v| v.as_bool()), Some(true), "Renaming group to existing node ID 'a' must disable Save");
+    let conflict_err = val.get("conflictErr").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(conflict_err.to_lowercase().contains("taken"), "Expected conflict error message, got: {}", conflict_err);
+
+    let code_named = val.get("codeNamedWithLabel").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_named.contains("{Backend; Backend Cluster\n"), "Expected `{{Backend; Backend Cluster`, got:\n{}", code_named);
+
+    let code_anon_lbl = val.get("codeAnonWithLabel").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_anon_lbl.contains("{; Backend Cluster\n"), "Expected `{{; Backend Cluster`, got:\n{}", code_anon_lbl);
+
+    let code_pure_anon = val.get("codePureAnon").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_pure_anon.contains("{\n    group_1_node1\n}"), "Expected pure anonymous `{{`, got:\n{}", code_pure_anon);
+
+    let code_named_again = val.get("codeNamedAgain").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_named_again.contains("{Core\n"), "Expected `{{Core`, got:\n{}", code_named_again);
+
+    let code_grp_edge = val.get("codeGroupEdge").and_then(|v| v.as_str()).unwrap_or("");
+    assert!(code_grp_edge.contains("X > Y"), "Connecting named groups X -> Y must emit `X > Y`, got:\n{}", code_grp_edge);
+
+    println!("Pure Rust browser test passed: Drag-to-Group, Pull-out-of-Group, group-to-group edges, and all 4 group naming/anonymous forms verified!");
 }
 
 

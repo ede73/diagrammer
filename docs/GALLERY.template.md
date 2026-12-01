@@ -1,4 +1,4 @@
-# Diagrammer Visual Gallery
+plic# Diagrammer Visual Gallery
 
 Every diagram below is **auto-rendered directly by `./diagrammer`** into **100% pure standalone vector SVG** from real Diagrammer source — never screenshots, never out of sync, zero runtime JavaScript required.
 Click **Diagrammer Source** under any diagram to see the exact code that produced it.
@@ -12,9 +12,10 @@ Click **Diagrammer Source** under any diagram to see the exact code that produce
 Diagrammer can run **multiple interconnected visualization engines inside a single render** — here a Layered DAG embeds a live Native Sequence diagram and a Tree/Dendrogram and links directly between them.
 *Language Reference*: [`visualizer` & Poly-Diagramming](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer) · [Groups & Scoping](LANGUAGE_REFERENCE.md#groups--scoping)
 
-<!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=540 -->
-
-<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=640 -->
+<!-- @row -->
+<!-- @diagrammer id=poly_diagram src=tests/test_inputs/poly_1_layered_sequence_tree.txt vis=layered width=380 -->
+<!-- @diagrammer id=mars_rover_poly src=tests/test_inputs/mars_rover_poly.txt vis=state width=440 -->
+<!-- @end-row -->
 
 ## 2. ISO 5807 Flowchart (`if / else`, `while`, `do ... until`)
 
@@ -94,13 +95,12 @@ gw[API Gateway] #334155 "req" > "resp" auth[Auth Service] #d97706; authenticates
 
 ## 5. UML Class Diagrams & Scoped Namespaces (`{!Class}` & `Class!member`)
 
-Standard UML class boxes with fields, methods, inheritance, and associations:
+Standard UML class boxes on the left; prefixing a group with `!` (`{!Person; Person ...}`) on the right creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
 
-<!-- @diagrammer id=umlclass src=tests/test_inputs/umlclass.txt vis=layered width=640 -->
-
-Prefixing a group with `!` (`{!Person; Person ...}`) creates a **[scoped namespace](LANGUAGE_REFERENCE.md#group-blocks--scoped-namespaces-group--groupmember-group_start)** so `Person!name` and `Course!name` never collide and can be linked directly member-to-member:
-
-<!-- @diagrammer id=umlclass_scoped src=tests/test_inputs/umlclass_scoped.txt vis=layered width=640 -->
+<!-- @row -->
+<!-- @diagrammer id=umlclass src=tests/test_inputs/umlclass.txt vis=layered width=440 -->
+<!-- @diagrammer id=umlclass_scoped src=tests/test_inputs/umlclass_scoped.txt vis=layered width=440 -->
+<!-- @end-row -->
 
 ## 6. State Machine
 
@@ -150,11 +150,14 @@ visualizer swimlane
 
 <!-- @diagrammer id=tree_dendrogram src=tests/test_inputs/tree_dendrogram.txt vis=tree width=640 -->
 
-## 9. Network Bus Topology
+## 9. Network Bus & Multi-Homed Enterprise Topology
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [`visualizer`](LANGUAGE_REFERENCE.md#visualizer-directive--polymorphic-multi-engine-composition-visualizer)
 
-<!-- @diagrammer id=network_bus src=tests/test_inputs/nwdiag2.txt vis=grid width=640 -->
+<!-- @row -->
+<!-- @diagrammer id=network_bus src=tests/test_inputs/nwdiag2.txt vis=grid width=420 -->
+<!-- @diagrammer id=network_multihome src=tests/test_inputs/network_multihome_enterprise.txt vis=grid width=440 -->
+<!-- @end-row -->
 
 ## 10. Force-Directed Physics Network
 
@@ -179,9 +182,10 @@ svc4 > svc2
 Diagrammer supports attaching [local `.png` icons](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image) (`a/camera.png > b/laptop.png`, see [`tests/test_inputs/state_images.txt`](../tests/test_inputs/state_images.txt)) — **but why carry external raster files when you can embed pure inline `<svg>` shapes directly in your diagram?** Inline SVG stays razor-sharp at any zoom level and ships inside a single portable SVG output.
 *Language Reference*: [Custom Shape Definition (`define`)](LANGUAGE_REFERENCE.md#custom-shape-definition-define_block) · [Custom Operator Definition (`define operator`)](LANGUAGE_REFERENCE.md#custom-operator-definition-define_operator_block) · [Images vs. Inline SVG](LANGUAGE_REFERENCE.md#local-icon-image-png-vs-inline-svg-image)
 
-<!-- @diagrammer id=dynamic_shapes src=tests/test_inputs/dynamic_shapes.txt vis=layered width=620 -->
-
-<!-- @diagrammer id=dynamic_operators src=tests/test_inputs/dynamic_operators.txt vis=layered width=620 -->
+<!-- @row -->
+<!-- @diagrammer id=dynamic_shapes src=tests/test_inputs/dynamic_shapes.txt vis=layered width=430 -->
+<!-- @diagrammer id=dynamic_operators src=tests/test_inputs/dynamic_operators.txt vis=layered width=430 -->
+<!-- @end-row -->
 
 ## 12. Sankey Flow Diagrams (1 Diagram, 4 Equivalent Data Sources)
 
@@ -194,32 +198,35 @@ All 4 data-binding styles — **Inline Weights**, **Inline CSV**, **Inline JSON 
 
 *Language Reference*: [Numeric & Percentage Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
-<!-- @diagrammer id=pie_donut src=tests/test_inputs/pie_donut.txt vis=donut width=540 -->
-
-<!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=540 -->
+<!-- @row -->
+<!-- @diagrammer id=pie_donut src=tests/test_inputs/pie_donut.txt vis=donut width=420 -->
+<!-- @diagrammer id=pie_budget src=tests/test_inputs/pie_budget.txt vis=multipie width=420 -->
+<!-- @end-row -->
 
 ## 14. Relationship Matrix, RACI & Data-Driven Heatmap
 
 *Language Reference*: [Edge Operators](LANGUAGE_REFERENCE.md#edge-operator-event) · [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block)
 
-<!-- @diagrammer id=matrix_relationship src=tests/test_inputs/matrix_relationship.txt vis=matrix width=360 -->
-
-<!-- @diagrammer id=matrix_raci src=tests/test_inputs/matrix_raci.txt vis=matrix width=520 -->
-
-<!-- @diagrammer id=matrix_heatmap src=tests/test_inputs/matrix_heatmap.txt vis=heatmap width=560 -->
+<!-- @row -->
+<!-- @diagrammer id=matrix_relationship src=tests/test_inputs/matrix_relationship.txt vis=matrix width=260 -->
+<!-- @diagrammer id=matrix_raci src=tests/test_inputs/matrix_raci.txt vis=matrix width=320 -->
+<!-- @diagrammer id=matrix_heatmap src=tests/test_inputs/matrix_heatmap.txt vis=heatmap width=340 -->
+<!-- @end-row -->
 
 ## 15. 4-Set & Area-Proportional 2-Set Venn Diagrams (Zero New Syntax)
 
 *Language Reference*: [Groups](LANGUAGE_REFERENCE.md#groups--scoping) · [Numeric Weights](LANGUAGE_REFERENCE.md#numeric--percentage-weight-weight)
 
-<!-- @diagrammer id=venn_4set src=tests/test_inputs/venn_4set.txt vis=venn width=620 -->
-
-<!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=520 -->
+<!-- @row -->
+<!-- @diagrammer id=venn_4set src=tests/test_inputs/venn_4set.txt vis=venn width=440 -->
+<!-- @diagrammer id=venn_proportional src=tests/test_inputs/venn_proportional.txt vis=venn width=400 -->
+<!-- @end-row -->
 
 ## 16. Weighted Chord & Grouped Circular Ecosystem (Hierarchical Edge Bundling)
 
 *Language Reference*: [Declarative `data {}` Block](LANGUAGE_REFERENCE.md#declarative-data-block-data_block) · [Groups](LANGUAGE_REFERENCE.md#groups--scoping)
 
-<!-- @diagrammer id=chord_flows src=tests/test_inputs/chord_flows.txt vis=chord width=560 -->
-
-<!-- @diagrammer id=chord_ecosystem src=tests/test_inputs/chord_ecosystem.txt vis=chord width=640 -->
+<!-- @row -->
+<!-- @diagrammer id=chord_flows src=tests/test_inputs/chord_flows.txt vis=chord width=420 -->
+<!-- @diagrammer id=chord_ecosystem src=tests/test_inputs/chord_ecosystem.txt vis=chord width=440 -->
+<!-- @end-row -->

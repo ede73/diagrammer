@@ -925,80 +925,105 @@ impl AstBuilder {
                 }
                 self.canvas.theme = Some(theme);
             }
-            Rule::auto_block => {
-                for entry in pair.into_inner() {
-                    if entry.as_rule() == Rule::auto_entry {
-                        let mut key = String::new();
-                        let mut val = String::new();
-                        for p in entry.into_inner() {
-                            match p.as_rule() {
-                                Rule::auto_key => key = p.as_str().trim().to_string(),
-                                Rule::auto_value => {
-                                    let raw = p.as_str().trim();
-                                    let unquoted = if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-                                        &raw[1..raw.len() - 1]
-                                    } else {
-                                        raw
-                                    };
-                                    let mut resolved = unquoted.to_string();
-                                    for (k, v) in &self.context.variables {
-                                        let pat = format!("$({})", k);
-                                        resolved = resolved.replace(&pat, v);
-                                    }
-                                    val = resolved.trim().to_string();
+            Rule::auto_block | Rule::auto_stmt => {
+                fn apply_auto_entry(
+                    builder: &mut AstBuilder,
+                    section: Option<&str>,
+                    entry: pest::iterators::Pair<Rule>,
+                ) {
+                    let mut keys: Vec<String> = Vec::new();
+                    let mut val = String::new();
+                    for p in entry.into_inner() {
+                        match p.as_rule() {
+                            Rule::auto_key => keys.push(p.as_str().trim().to_string()),
+                            Rule::auto_value => {
+                                let raw = p.as_str().trim();
+                                let unquoted = if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
+                                    &raw[1..raw.len() - 1]
+                                } else {
+                                    raw
+                                };
+                                let mut resolved = unquoted.to_string();
+                                for (k, v) in &builder.context.variables {
+                                    let pat = format!("$({})", k);
+                                    resolved = resolved.replace(&pat, v);
+                                }
+                                val = resolved.trim().to_string();
+                            }
+                            _ => {}
+                        }
+                    }
+                    if keys.is_empty() {
+                        return;
+                    }
+                    let (eff_sec, eff_key) = if keys.len() >= 2 {
+                        (keys[0].as_str(), keys[1].as_str())
+                    } else {
+                        (section.unwrap_or(""), keys[0].as_str())
+                    };
+                    let norm_sec = eff_sec.to_ascii_lowercase();
+                    let norm_key = eff_key.to_ascii_lowercase().replace(['-', '_'], "");
+                    let is_reset = val.eq_ignore_ascii_case("none") || val.eq_ignore_ascii_case("default");
+                    match (norm_sec.as_str(), norm_key.as_str()) {
+                        ("node" | "", "shape") => {
+                            if is_reset {
+                                builder.auto_shape = None;
+                            } else {
+                                let raw_shape = val.strip_prefix("__custom_shape__").unwrap_or(&val).trim();
+                                let sh = if builder.canvas.type_registry.shapes.contains_key(raw_shape) {
+                                    raw_shape.to_string()
+                                } else {
+                                    raw_shape.to_ascii_lowercase()
+                                };
+                                builder.auto_shape = Some(sh.clone());
+                                if builder.canvas.shape.is_none() {
+                                    builder.canvas.shape = Some(sh);
+                                }
+                            }
+                        }
+                        ("edge", "connect" | "auto") | ("", "edge" | "connect") => {
+                            match val.to_ascii_lowercase().as_str() {
+                                "on" | "true" | "yes" | "1" => {
+                                    builder.auto_edge = Some(true);
+                                }
+                                "off" | "false" | "no" | "0" => {
+                                    builder.auto_edge = Some(false);
+                                    builder.last_auto_edge_vertex = None;
                                 }
                                 _ => {}
                             }
                         }
-                        if key.is_empty() {
-                            continue;
-                        }
-                        let norm_key = key.to_ascii_lowercase().replace(['-', '_'], "");
-                        let is_reset = val.eq_ignore_ascii_case("none") || val.eq_ignore_ascii_case("default");
-                        match norm_key.as_str() {
-                            "shape" => {
-                                if is_reset {
-                                    self.auto_shape = None;
-                                } else {
-                                    let sh = val.to_ascii_lowercase();
-                                    self.auto_shape = Some(sh.clone());
-                                    if self.canvas.shape.is_none() {
-                                        self.canvas.shape = Some(sh);
-                                    }
-                                }
-                            }
-                            "color" | "vertexcolor" => {
-                                self.active_defaults_mut().vertexcolor = if is_reset { None } else { Some(val) };
-                            }
-                            "textcolor" | "vertextextcolor" => {
-                                self.active_defaults_mut().vertextextcolor = if is_reset { None } else { Some(val) };
-                            }
-                            "edgecolor" => {
-                                self.active_defaults_mut().edgecolor = if is_reset { None } else { Some(val) };
-                            }
-                            "edgetextcolor" => {
-                                self.active_defaults_mut().edgetextcolor = if is_reset { None } else { Some(val) };
-                            }
-                            "groupcolor" => {
-                                self.active_defaults_mut().groupcolor = if is_reset { None } else { Some(val) };
-                            }
-                            "edge" | "connect" | "autoedge" => {
-                                match val.to_ascii_lowercase().as_str() {
-                                    "on" | "true" | "yes" | "1" => {
-                                        self.auto_edge = Some(true);
-                                    }
-                                    "off" | "false" | "no" | "0" => {
-                                        self.auto_edge = Some(false);
-                                        self.last_auto_edge_vertex = None;
-                                    }
-                                    _ => {}
-                                }
-                            }
-                            _ => {
-                                // Forward-compatible: ignore unknown auto {} keys cleanly
-                            }
+                        _ => {
+                            // Forward-compatible: ignore unknown sections/keys cleanly
                         }
                     }
+                }
+
+                fn walk_auto_items(
+                    builder: &mut AstBuilder,
+                    section: Option<&str>,
+                    items: pest::iterators::Pairs<Rule>,
+                ) {
+                    for item in items {
+                        match item.as_rule() {
+                            Rule::auto_item => walk_auto_items(builder, section, item.into_inner()),
+                            Rule::auto_subblock => {
+                                let mut inner = item.into_inner();
+                                if let Some(sec_pair) = inner.next() {
+                                    let sec_name = sec_pair.as_str().trim().to_string();
+                                    walk_auto_items(builder, Some(&sec_name), inner);
+                                }
+                            }
+                            Rule::auto_entry => apply_auto_entry(builder, section, item),
+                            _ => {}
+                        }
+                    }
+                }
+
+                if pair.as_rule() == Rule::auto_stmt {
+                    apply_auto_entry(self, None, pair);
+                } else {
+                    walk_auto_items(self, None, pair.into_inner());
                 }
             }
             Rule::layout_block => {

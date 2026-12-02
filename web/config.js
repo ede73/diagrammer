@@ -1,4 +1,3 @@
-import { visualizeGraphviz } from './visualizations/visualizeGraphviz.js';
 import { visualizeSankey } from './visualizations/visualizeSankey.js';
 import { visualizeNativeSequence } from './visualizations/visualizeNativeSequence.js';
 import { visualizeLayered } from './visualizations/visualizeLayered.js';
@@ -66,47 +65,6 @@ function getLocalRepoFont() {
     return localRepoFont;
 }
 const _visualizations = [
-    new Visualization('dot', 'Graphviz: dot (Hierarchical)', 'digraph', async (g) => {
-        await visualizeGraphviz(g, 'dot');
-    }, (format) => [
-        'dot',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'dot', description: 'Hierarchical DAG layout' }),
-    new Visualization('fdp', 'Graphviz: fdp (Force-directed)', 'digraph', async (g) => {
-        await visualizeGraphviz(g, 'fdp');
-    }, (format) => [
-        'fdp',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'fdp', description: 'Force-directed spring model' }),
-    new Visualization('neato', 'Graphviz: neato (Spring model)', 'digraph', async (g) => {
-        await visualizeGraphviz(g, 'neato');
-    }, (format) => [
-        'neato',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'neato', description: 'Spring model layout' }),
-    new Visualization('osage', 'Graphviz: osage (Pack array)', 'digraph', async (g) => {
-        await visualizeGraphviz(g, 'osage');
-    }, (format) => [
-        'osage',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'osage', description: 'Array/pack clustered layout' }),
-    new Visualization('twopi', 'Graphviz: twopi (Radial)', 'digraph', async (g) => {
-        await visualizeGraphviz(g, 'twopi');
-    }, (format) => [
-        'twopi',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'twopi', description: 'Radial layout' }),
-    new Visualization('sfdp', 'Graphviz: sfdp [CLI]', 'digraph', undefined, (format) => [
-        'sfdp',
-        '-q',
-        `-T${format}`
-    ], { family: 'Graphviz', engine: 'sfdp', description: 'Scalable force-directed (CLI only)' }),
-
     new Visualization('native_sequence', 'Diagrammer: Native Sequence [WASM]', 'native_sequence', visualizeNativeSequence, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency vector sequence diagram' }),
     new Visualization('sankey', 'Diagrammer: Sankey Flow [WASM]', 'sankey', visualizeSankey, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency Sankey flow diagram (inline weights, CSV, JSON, XML)' }),
     new Visualization('layered', 'Diagrammer: Layered DAG [WASM]', 'layered', visualizeLayered, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency hierarchical DAG and UML flowchart engine' }),
@@ -126,15 +84,6 @@ const _visualizations = [
     new Visualization('venn', 'Diagrammer: Venn Diagram [WASM]', 'venn', visualizeVenn, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency 2/3/4-set and proportional Venn diagram engine' }),
     new Visualization('chord', 'Diagrammer: Chord & Circular Bundling [WASM]', 'chord', visualizeChord, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency weighted chord ribbon & grouped circular edge bundling engine' }),
 
-    new Visualization('plantuml_sequence', 'PlantUML: Sequence Diagram [CLI]', 'plantuml_sequence', undefined, (format) => [
-        'java',
-        '-Djava.awt.headless=true',
-        '-Xmx2048m',
-        '-jar',
-        'ext/plantuml.jar',
-        `-t${format.toLocaleLowerCase()}`,
-        '-p'
-    ], { family: 'PlantUML', engine: 'plantuml.jar', description: 'PlantUML sequence diagram (Java CLI)' }),
     new Visualization('mermaid', 'Mermaid: Flowchart', 'mermaid', async (g) => {
         await visualizeMermaid(g);
     }, undefined, { family: 'Mermaid', engine: 'mermaid.js (Flowchart)', description: 'Mermaid flowchart in-browser' }),
@@ -167,9 +116,7 @@ const _visualizations = [
     new Visualization('cst', 'CST: Tier 1 CST (Lossless JSON)', 'cst', undefined, undefined, { family: 'CST', visualizerLabel: 'Tier 1 CST (Lossless JSON)', engine: 'Lossless CST JSON', runtime: 'wasm', description: 'Concrete Syntax Tree preserving composition (a > (b, c, d)), comments, blank lines, and indentation' }),
     new Visualization('cst2code', 'CST: CST2CODE (Code -> CST -> Diagrammer)', 'cst2code', undefined, undefined, { family: 'CST', visualizerLabel: 'CST2CODE (Lossless Diagrammer)', engine: 'Lossless CST Formatter', runtime: 'wasm', description: 'Lossless Diagrammer code emitted directly from Tier 1 CST' }),
     new Visualization('ast', 'CST: Tier 2 Desugared CST (JSON)', 'ast', undefined, undefined, { family: 'CST', visualizerLabel: 'Tier 2 Desugared CST (JSON)', engine: 'Desugared CST JSON', runtime: 'wasm', description: 'Tier 2 Desugared CST / Graph IR JSON (splayed flat edges for layout engines & 3rd-party backends)' }),
-    new Visualization('ast_record', 'CST: Desugared CST Record Visualizer', 'ast_record', async (g) => {
-        await visualizeGraphviz(g, 'dot');
-    }, undefined, { family: 'CST', engine: 'Graphviz Dot', description: 'Tier 2 Desugared CST structure rendered as Graphviz records' }),
+    new Visualization('ast_record', 'CST: Desugared CST Record (DOT Text)', 'ast_record', undefined, undefined, { family: 'CST', engine: 'Desugared CST Record', runtime: 'wasm', description: 'Tier 2 Desugared CST structure exported as DOT record text' }),
     new Visualization('ast2code', 'CST: Desugared -> Diagrammer', 'ast2code', undefined, undefined, { family: 'CST', visualizerLabel: 'Desugared -> Diagrammer', engine: 'Desugared Code Generator', runtime: 'wasm', description: 'Canonical Diagrammer code generated from Tier 2 Desugared CST' }),
     new Visualization('diagrammer', 'Diagrammer: Desugared -> Code [WASM]', 'diagrammer', undefined, undefined, { family: 'Diagrammer Native', visualizerLabel: 'Desugared -> Diagrammer', engine: 'Canonical Formatter', runtime: 'wasm', description: 'Canonical Diagrammer code generated from Tier 2 Desugared CST' })
 ];

@@ -95,22 +95,6 @@ install_mscgen() {
   install_pkg mscgen
 }
 
-install_plantuml() {
-  case $OSTYPE in
-  darwin*)
-    brew install plantuml default-jre
-    ;;
-  linux*)
-    sudo apt -qq -y install plantuml default-jre-headless
-    PLANT_JAR=$(dpkg -L plantuml | grep '\.jar$' | head -n 1 || true)
-    if [ -n "$PLANT_JAR" ]; then
-      mkdir -p ext
-      cp "$PLANT_JAR" ext/
-    fi
-    ;;
-  esac
-}
-
 install_python_diags() {
   echo "Installing Python diagram generators via pip (nwdiag, blockdiag, actdiag, seqdiag)..."
   pip install --user nwdiag blockdiag actdiag seqdiag || \
@@ -133,7 +117,7 @@ Diagrammer core is built in 100% Rust and compiles to:
   - WebAssembly (build/wasm) for zero-build browser UI
 
 All 13 diagram formats can be parsed and generated natively.
-Some formats (e.g. Graphviz, PlantUML, mscgen, BlockDiag)
+Some formats (e.g. Graphviz, mscgen, BlockDiag)
 can also utilize host CLI binaries when available.
 ===========================================================
 
@@ -144,7 +128,6 @@ check_core_prereqs
 echo "=== Optional External Visualizer Engines ==="
 confirm install_graphviz "[Optional] Install Graphviz (dot, neato, fdp, sfdp, twopi, osage)?" || true
 confirm install_mscgen "[Optional] Install mscgen (Message Sequence Charts)?" || true
-confirm install_plantuml "[Optional] Install PlantUML + Java runtime?" || true
 confirm install_python_diags "[Optional] Install Python diagram CLI tools (blockdiag, seqdiag, actdiag, nwdiag)?" || true
 
 echo ""

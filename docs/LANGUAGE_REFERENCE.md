@@ -230,6 +230,22 @@ theme {
 }
 ```
 
+### Auto Defaults Block (`auto { ... }`) (`auto_block`)
+
+Sets location-onwards ambient defaults for subsequent declarations until overridden explicitly or by a later `auto { ... }` block. Supports `shape`, `color` (`vertexcolor`), `textcolor` (`vertextextcolor`), `edgecolor`, `edgetextcolor`, `groupcolor`, and `edge` / `connect` (`on` | `off` | `true` | `false`). Replaces the legacy standalone `shape`, `vertexcolor`, `vertextextcolor`, `edgecolor`, `edgetextcolor`, and `groupcolor` directives (still accepted for backwards compatibility). Unknown keys are safely ignored for forward compatibility.
+
+```ebnf
+auto_block ::= AUTO_KW , "{" , auto_entry* , "}" ;
+```
+
+```diagrammer
+auto {
+    shape roundedbox
+    color #2563eb
+    edge on
+}
+```
+
 ### Layout Constraints Block (`layout_block`)
 
 Declarative spatial hints (`direction`, `rank-separation`, `node-separation`, `first`, `last`, `before`/`after`, `align`, `adjacent`, `together`, `north`/`south`/`east`/`west`). Works at root or scoped inside any `{Group}`. *Gallery*: [Declarative Layout Hints](GALLERY.md#declarative-layout-hints-layout--first-before-adjacent-north-south-) · [Full Guide](DECLARATIVE_LAYOUT_HINTS.md).

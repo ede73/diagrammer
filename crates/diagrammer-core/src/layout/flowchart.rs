@@ -140,7 +140,7 @@ fn build_flow_block(
     while i < objects.len() {
         match &objects[i] {
             GraphObject::Vertex(v) => {
-                if seen_steps.insert(v.name.clone()) {
+                if v.autoedge != Some(false) && seen_steps.insert(v.name.clone()) {
                     seq.push(FlowBlock::Step {
                         id: v.name.clone(),
                         label: v.label.clone().unwrap_or_else(|| v.name.clone()),
@@ -152,7 +152,7 @@ fn build_flow_block(
                 i += 1;
             }
             GraphObject::VertexRef { vertex } => {
-                if seen_steps.insert(vertex.name.clone()) {
+                if vertex.autoedge != Some(false) && seen_steps.insert(vertex.name.clone()) {
                     seq.push(FlowBlock::Step {
                         id: vertex.name.clone(),
                         label: vertex.label.clone().unwrap_or_else(|| vertex.name.clone()),
@@ -790,6 +790,64 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
     let _ = theme.fg_text; // retained for future theme extensions
     render_block(&wrapped, spine_x, pad_y, &theme, &mut step_boxes, &mut seq_pairs, &mut body_svg);
 
+    // Place any `auto { edge off }` detached vertices in a clean right-hand side lane
+    // so they are never auto-chained between Start and End, yet can be targets of explicit edges.
+    let mut detached_nodes: Vec<(String, String, String, Option<String>)> = Vec::new();
+    let mut seen_detached: HashSet<String> = HashSet::new();
+    for obj in &canvas.objects {
+        match obj {
+            GraphObject::Vertex(v) if v.autoedge == Some(false) && !step_boxes.contains_key(&v.name) => {
+                if seen_detached.insert(v.name.clone()) {
+                    detached_nodes.push((
+                        v.name.clone(),
+                        v.label.clone().unwrap_or_else(|| v.name.clone()),
+                        v.shape.clone().unwrap_or_else(|| "rect".to_string()),
+                        v.color.clone(),
+                    ));
+                }
+            }
+            GraphObject::VertexRef { vertex } if vertex.autoedge == Some(false) && !step_boxes.contains_key(&vertex.name) => {
+                if seen_detached.insert(vertex.name.clone()) {
+                    detached_nodes.push((
+                        vertex.name.clone(),
+                        vertex.label.clone().unwrap_or_else(|| vertex.name.clone()),
+                        vertex.shape.clone().unwrap_or_else(|| "rect".to_string()),
+                        vertex.color.clone(),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut extra_right = 0.0_f64;
+    let mut extra_bottom = 0.0_f64;
+    if !detached_nodes.is_empty() {
+        let base_right = step_boxes
+            .values()
+            .map(|(x, _, w, _)| x + w)
+            .fold(pad_x + m.width, f64::max);
+        let side_left = base_right + 56.0;
+        let mut side_y = pad_y + 44.0;
+        for (id, label, shape, color) in &detached_nodes {
+            let step_blk = FlowBlock::Step {
+                id: id.clone(),
+                label: label.clone(),
+                shape: shape.clone(),
+                color: color.clone(),
+                edge_label_in: None,
+            };
+            let sm = measure(&step_blk);
+            let cx = side_left + sm.width / 2.0;
+            let fill = color.as_deref().unwrap_or(theme.step_fill);
+            step_boxes.insert(id.clone(), (side_left, side_y, sm.width, sm.height));
+            draw_step(cx, side_y, sm.width, sm.height, id, label, shape, fill, &mut body_svg);
+            extra_right = extra_right.max((side_left + sm.width + pad_x) - (m.width + pad_x * 2.0));
+            extra_bottom = extra_bottom.max((side_y + sm.height + pad_y) - (m.height + pad_y * 2.0));
+            side_y += sm.height + V_GAP;
+        }
+    }
+
     // Render explicit jump / cross edges (`a > b`) that aren't already direct sequential links
     let mut seen_jump_edges: HashSet<(String, String)> = HashSet::new();
     let mut jump_edges: Vec<(String, String, Option<String>)> = Vec::new();
@@ -813,30 +871,37 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
         .map(|(x, _, w, _)| x + w)
         .fold(pad_x + m.width, f64::max);
 
-    let mut extra_right = 0.0_f64;
     for (idx, (src_id, dst_id, lbl)) in jump_edges.iter().enumerate() {
         if let (Some(&(sx, sy, sw, sh)), Some(&(dx, dy, dw, dh))) =
             (step_boxes.get(src_id), step_boxes.get(dst_id))
         {
-            let gutter_x = max_box_right + 28.0 + (idx as f64) * 20.0;
-            extra_right = extra_right.max((gutter_x + 28.0) - (m.width + pad_x * 2.0));
             let s_cy = sy + sh / 2.0;
             let d_cy = dy + dh / 2.0;
-            let pts = [
-                (sx + sw, s_cy),
-                (gutter_x, s_cy),
-                (gutter_x, d_cy),
-                (dx + dw, d_cy),
-            ];
-            let label_spec = lbl
-                .as_deref()
-                .map(|t| (t, gutter_x, (s_cy + d_cy) / 2.0));
-            draw_arrow(&pts, "#38bdf8", label_spec, &theme, &mut body_svg);
+            if seen_detached.contains(dst_id) && sx + sw < dx {
+                // Clean direct orthogonal connection into the left edge of the side-lane node
+                let mid_x = (sx + sw + dx) / 2.0;
+                let pts = [(sx + sw, s_cy), (mid_x, s_cy), (mid_x, d_cy), (dx, d_cy)];
+                let label_spec = lbl.as_deref().map(|t| (t, mid_x, (s_cy + d_cy) / 2.0));
+                draw_arrow(&pts, "#38bdf8", label_spec, &theme, &mut body_svg);
+            } else {
+                let gutter_x = max_box_right + 28.0 + (idx as f64) * 20.0;
+                extra_right = extra_right.max((gutter_x + 28.0) - (m.width + pad_x * 2.0));
+                let pts = [
+                    (sx + sw, s_cy),
+                    (gutter_x, s_cy),
+                    (gutter_x, d_cy),
+                    (dx + dw, d_cy),
+                ];
+                let label_spec = lbl
+                    .as_deref()
+                    .map(|t| (t, gutter_x, (s_cy + d_cy) / 2.0));
+                draw_arrow(&pts, "#38bdf8", label_spec, &theme, &mut body_svg);
+            }
         }
     }
 
     let total_w = (m.width + pad_x * 2.0 + extra_right.max(0.0)).max(320.0);
-    let total_h = (m.height + pad_y * 2.0).max(240.0);
+    let total_h = (m.height + pad_y * 2.0 + extra_bottom.max(0.0)).max(240.0);
 
     let mut svg = String::new();
     svg.push_str(&format!(
@@ -908,5 +973,65 @@ rollback > newNode
         let canvas = AstBuilder::new().build(src).expect("flowchart parse failed");
         let svg = render_flowchart_svg(&canvas);
         assert!(svg.contains(r##"stroke="#38bdf8""##), "Expected explicit jump edge stroke=#38bdf8 in flowchart SVG");
+    }
+
+    #[test]
+    fn test_auto_block_edge_off_detaches_node_in_flowchart_and_edge_on_chains_in_layered() {
+        // 1. Flowchart with `auto { edge off }` detaches `newNode` into side lane
+        let flow_src = r#"
+visualizer flowchart
+auto {
+    edge off
+    shape roundedbox
+    color #2563eb
+}
+newNode[Side Target]
+auto { edge on }
+build[Build & Package]
+if tests pass then
+    stage[Deploy]
+else
+    rollback[Rollback]
+end if
+rollback > newNode
+"#;
+        let flow_canvas = AstBuilder::new().build(flow_src).expect("auto flowchart parse failed");
+        let flow_svg = render_flowchart_svg(&flow_canvas);
+        assert!(flow_svg.contains("Side Target"));
+        assert!(flow_svg.contains(r##"stroke="#38bdf8""##));
+
+        // 2. Layered with `auto { shape database; color #059669; edge on; future_key 123 }`
+        let layered_src = r#"
+visualizer layered
+auto {
+    shape database
+    color #059669
+    edge on
+    future_unknown_option 42
+}
+a[Step A]
+b[Step B]
+c[Step C]
+auto { edge off }
+standalone[Standalone]
+"#;
+        let layered_canvas = AstBuilder::new().build(layered_src).expect("auto layered parse failed");
+        let edges = layered_canvas.get_edges();
+        assert!(edges.iter().any(|e| e.left == "a" && e.right == "b"), "Expected auto edge a > b");
+        assert!(edges.iter().any(|e| e.left == "b" && e.right == "c"), "Expected auto edge b > c");
+        assert!(!edges.iter().any(|e| e.left == "c" && e.right == "standalone"), "standalone must NOT be auto-chained after auto {{ edge off }}");
+        let (va_shape, va_color) = layered_canvas
+            .get_flattened_vertices()
+            .into_iter()
+            .find_map(|obj| match obj {
+                GraphObject::Vertex(v) if v.name == "a" => Some((v.shape.clone(), v.color.clone())),
+                GraphObject::VertexRef { vertex } if vertex.name == "a" => {
+                    Some((vertex.shape.clone(), vertex.color.clone()))
+                }
+                _ => None,
+            })
+            .expect("vertex a");
+        assert_eq!(va_shape.as_deref(), Some("database"));
+        assert_eq!(va_color.as_deref(), Some("#059669"));
     }
 }

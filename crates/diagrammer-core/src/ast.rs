@@ -52,6 +52,8 @@ pub struct VertexRef {
     pub weight: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight_is_percent: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autoedge: Option<bool>,
 }
 
 impl VertexRef {
@@ -67,6 +69,7 @@ impl VertexRef {
             url: None,
             weight: None,
             weight_is_percent: None,
+            autoedge: None,
         }
     }
 }
@@ -335,6 +338,8 @@ pub struct GraphVertex {
     pub weight: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight_is_percent: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autoedge: Option<bool>,
 }
 
 impl GraphVertex {
@@ -351,6 +356,7 @@ impl GraphVertex {
             url: None,
             weight: None,
             weight_is_percent: None,
+            autoedge: None,
         }
     }
 }

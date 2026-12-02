@@ -277,6 +277,7 @@ pub fn render_subgraph(
                 url,
                 weight: None,
                 weight_is_percent: None,
+                autoedge: None,
             }));
         }
     }

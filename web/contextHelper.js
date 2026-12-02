@@ -213,32 +213,32 @@ function insertSnippet(snippet) {
 const DOCS_BASE = 'https://github.com/ede73/diagrammer/blob/main/docs';
 
 const VISUALIZER_DOC_ANCHORS = {
-    flowchart: `${DOCS_BASE}/LAYOUT_ENGINES.md#flowchart`,
-    flow: `${DOCS_BASE}/LAYOUT_ENGINES.md#flowchart`,
-    native_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
-    mscgen: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
-    plantuml_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
-    mermaid_sequence: `${DOCS_BASE}/LAYOUT_ENGINES.md#native_sequence`,
-    layered: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
-    umlclass: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
-    mermaid_class: `${DOCS_BASE}/LAYOUT_ENGINES.md#layered`,
-    state: `${DOCS_BASE}/LAYOUT_ENGINES.md#state`,
-    mermaid_state: `${DOCS_BASE}/LAYOUT_ENGINES.md#state`,
-    swimlane: `${DOCS_BASE}/LAYOUT_ENGINES.md#swimlane`,
-    tree: `${DOCS_BASE}/LAYOUT_ENGINES.md#tree`,
-    dendrogram: `${DOCS_BASE}/LAYOUT_ENGINES.md#tree`,
-    grid: `${DOCS_BASE}/LAYOUT_ENGINES.md#grid`,
-    network_bus: `${DOCS_BASE}/LAYOUT_ENGINES.md#grid`,
-    force: `${DOCS_BASE}/LAYOUT_ENGINES.md#force`,
-    sankey: `${DOCS_BASE}/LAYOUT_ENGINES.md#sankey`,
-    pie: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
-    donut: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
-    multipie: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
-    sunburst: `${DOCS_BASE}/LAYOUT_ENGINES.md#pie`,
-    matrix: `${DOCS_BASE}/LAYOUT_ENGINES.md#matrix`,
-    heatmap: `${DOCS_BASE}/LAYOUT_ENGINES.md#matrix`,
-    venn: `${DOCS_BASE}/LAYOUT_ENGINES.md#venn`,
-    chord: `${DOCS_BASE}/LAYOUT_ENGINES.md#chord`,
+    flowchart: `${DOCS_BASE}/VISUALIZERS.md#flowchart`,
+    flow: `${DOCS_BASE}/VISUALIZERS.md#flowchart`,
+    native_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
+    mscgen: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
+    plantuml_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
+    mermaid_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
+    layered: `${DOCS_BASE}/VISUALIZERS.md#layered`,
+    umlclass: `${DOCS_BASE}/VISUALIZERS.md#layered`,
+    mermaid_class: `${DOCS_BASE}/VISUALIZERS.md#layered`,
+    state: `${DOCS_BASE}/VISUALIZERS.md#state`,
+    mermaid_state: `${DOCS_BASE}/VISUALIZERS.md#state`,
+    swimlane: `${DOCS_BASE}/VISUALIZERS.md#swimlane`,
+    tree: `${DOCS_BASE}/VISUALIZERS.md#tree`,
+    dendrogram: `${DOCS_BASE}/VISUALIZERS.md#tree`,
+    grid: `${DOCS_BASE}/VISUALIZERS.md#grid`,
+    network_bus: `${DOCS_BASE}/VISUALIZERS.md#grid`,
+    force: `${DOCS_BASE}/VISUALIZERS.md#force`,
+    sankey: `${DOCS_BASE}/VISUALIZERS.md#sankey`,
+    pie: `${DOCS_BASE}/VISUALIZERS.md#pie`,
+    donut: `${DOCS_BASE}/VISUALIZERS.md#pie`,
+    multipie: `${DOCS_BASE}/VISUALIZERS.md#pie`,
+    sunburst: `${DOCS_BASE}/VISUALIZERS.md#pie`,
+    matrix: `${DOCS_BASE}/VISUALIZERS.md#matrix`,
+    heatmap: `${DOCS_BASE}/VISUALIZERS.md#matrix`,
+    venn: `${DOCS_BASE}/VISUALIZERS.md#venn`,
+    chord: `${DOCS_BASE}/VISUALIZERS.md#chord`,
 };
 
 export function updateContextHelperBar(visualizer) {
@@ -286,7 +286,7 @@ export function updateContextHelperBar(visualizer) {
         };
     }
 
-    const docUrl = VISUALIZER_DOC_ANCHORS[target] || `${DOCS_BASE}/LAYOUT_ENGINES.md#5-visualizer-reference--practical-hints`;
+    const docUrl = VISUALIZER_DOC_ANCHORS[target] || `${DOCS_BASE}/VISUALIZERS.md`;
     for (const id of ['diagrammer-help-graph', 'diagrammer-help-visualizer']) {
         const el = document.getElementById(id);
         if (el) {

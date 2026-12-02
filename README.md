@@ -2,7 +2,7 @@
 
 > **One concise graph language. Every diagram you need — 100% pure Rust + WebAssembly, pure standalone SVG output.**
 >
-> **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visual Gallery (27 Live SVGs)](docs/GALLERY.md)** · **[Layout Engines](docs/LAYOUT_ENGINES.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
+> **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visualizer Handbook](docs/VISUALIZERS.md)** · **[Visual Gallery (27 Live SVGs)](docs/GALLERY.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
 
 <p align="center">
   <a href="docs/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until"><img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" height="230" /></a>
@@ -110,6 +110,7 @@ make docs
 ## Documentation
 
 - **[`docs/LANGUAGE_REFERENCE.md`](docs/LANGUAGE_REFERENCE.md)** — Auto-generated ISO EBNF language reference (sourced directly from `diagrammer.pest`)
+- **[`docs/VISUALIZERS.md`](docs/VISUALIZERS.md)** — Copy-paste-ready Visualizer Handbook (side-by-side examples, syntax cheat-sheets, and quirks for every native visualizer)
 - **[`docs/GALLERY.md`](docs/GALLERY.md)** — Visual showcase of all diagram types with live-rendered standalone SVGs and source code
 - **[`docs/LAYOUT_ENGINES.md`](docs/LAYOUT_ENGINES.md)** — Native pure-Rust layout & routing engines overview
 - **[`docs/DECLARATIVE_LAYOUT_HINTS.md`](docs/DECLARATIVE_LAYOUT_HINTS.md)** — Spatial ordering, alignment, and compass constraints

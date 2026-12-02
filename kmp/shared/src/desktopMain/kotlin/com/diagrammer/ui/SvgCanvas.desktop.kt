@@ -72,10 +72,14 @@ private val monoTypeface: Typeface? by lazy {
 @Composable
 actual fun SvgCanvas(
     svg: String,
+    zoom: Float,
+    resetKey: Int,
+    onZoomChange: ((Float) -> Unit)?,
     modifier: Modifier,
 ) {
-    var scale by remember(svg) { mutableStateOf(1f) }
-    var pan by remember(svg) { mutableStateOf(Offset.Zero) }
+    var localScale by remember(svg, resetKey) { mutableStateOf(1f) }
+    var pan by remember(svg, resetKey) { mutableStateOf(Offset.Zero) }
+    val effectiveUserScale = (zoom * localScale).coerceIn(0.2f, 6f)
 
     val bundle = remember(svg) {
         runCatching { parseSvgForSkiko(svg) }.getOrNull()
@@ -89,9 +93,15 @@ actual fun SvgCanvas(
     }
 
     Box(
-        modifier = modifier.pointerInput(svg) {
+        modifier = modifier.pointerInput(svg, resetKey) {
             detectTransformGestures { _, panChange, zoomChange, _ ->
-                scale = (scale * zoomChange).coerceIn(0.2f, 6f)
+                if (zoomChange != 1f) {
+                    if (onZoomChange != null) {
+                        onZoomChange((zoom * zoomChange).coerceIn(0.25f, 5f))
+                    } else {
+                        localScale = (localScale * zoomChange).coerceIn(0.25f, 5f)
+                    }
+                }
                 pan += panChange
             }
         },
@@ -103,7 +113,7 @@ actual fun SvgCanvas(
                     bundle = bundle,
                     containerW = size.width.coerceAtLeast(1f),
                     containerH = size.height.coerceAtLeast(1f),
-                    scale = scale,
+                    scale = effectiveUserScale,
                     panX = pan.x,
                     panY = pan.y,
                 )

@@ -9,6 +9,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 @Composable
 actual fun SvgCanvas(
     svg: String,
+    zoom: Float,
+    resetKey: Int,
+    onZoomChange: ((Float) -> Unit)?,
     modifier: Modifier,
 ) {
     val html = """

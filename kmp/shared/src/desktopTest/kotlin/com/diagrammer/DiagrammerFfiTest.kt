@@ -1,8 +1,10 @@
 package com.diagrammer
 
+import androidx.compose.ui.ImageComposeScene
 import com.diagrammer.ffi.BuiltinExamples
 import com.diagrammer.ffi.DiagrammerEngine
 import com.diagrammer.ffi.RenderResult
+import com.diagrammer.ui.DiagrammerApp
 import com.diagrammer.ui.parseSvgForSkiko
 import com.diagrammer.ui.renderSvgBundleToSkiaCanvas
 import org.jetbrains.skia.EncodedImageFormat
@@ -54,6 +56,26 @@ class DiagrammerFfiTest {
             } finally {
                 surface.close()
             }
+        }
+    }
+
+    @Test
+    fun testRenderFullAppUiSnapshot() {
+        val snapshotDir = (System.getenv("DIAGRAMMER_SNAPSHOT_DIR") ?: System.getProperty("diagrammer.snapshot.dir"))
+            ?.let { File(it).apply { mkdirs() } }
+        val scene = ImageComposeScene(width = 1280, height = 800) {
+            DiagrammerApp()
+        }
+        try {
+            val image = scene.render(nanoTime = 0L)
+            val png = image.encodeToData(EncodedImageFormat.PNG)?.bytes
+            assertNotNull(png, "Failed to render full Compose UI PNG")
+            assertTrue(png.size > 10_000, "Full UI PNG unexpectedly small (${png.size} bytes)")
+            if (snapshotDir != null) {
+                File(snapshotDir, "full_app_ui_desktop.png").writeBytes(png)
+            }
+        } finally {
+            scene.close()
         }
     }
 }

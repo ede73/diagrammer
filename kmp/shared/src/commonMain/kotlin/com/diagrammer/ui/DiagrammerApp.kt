@@ -28,9 +28,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diagrammer.ffi.BuiltinExamples
+import com.diagrammer.ffi.DiagramExample
 import com.diagrammer.ffi.DiagrammerEngine
 import com.diagrammer.ffi.RenderResult
 import com.diagrammer.ffi.VisualizerInfo
+import com.diagrammer.platform.PlatformStorage
+import com.diagrammer.platform.SavedDiagram
 import kotlinx.coroutines.launch
 
 private data class AppPalette(
@@ -95,10 +98,14 @@ fun DiagrammerApp() {
     val p = remember(darkTheme) { paletteFor(darkTheme) }
 
     val visualizers = remember { DiagrammerEngine.listVisualizers() }
-    var activeExampleIdx by remember { mutableStateOf(0) }
+    val repoExamples = remember { PlatformStorage.loadRepoExamples() }
+    var savedDiagrams by remember { mutableStateOf(PlatformStorage.listSavedDiagrams()) }
+    var currentDocName by remember { mutableStateOf(BuiltinExamples.first().title) }
+    var activeExampleTitle by remember { mutableStateOf(BuiltinExamples.first().title) }
     var selectedVisualizer by remember { mutableStateOf(BuiltinExamples.first().visualizer) }
     var lockHints by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf(BuiltinExamples.first().source) }
+    var showSaveDialog by remember { mutableStateOf(false) }
 
     var showShapesToolbar by remember { mutableStateOf(false) }
     var shapesTab by remember { mutableStateOf(0) } // 0 = Shapes, 1 = Connectors
@@ -163,15 +170,75 @@ fun DiagrammerApp() {
                 AppNavigationDrawer(
                     p = p,
                     darkTheme = darkTheme,
-                    activeExampleIdx = activeExampleIdx,
-                    onSelectExample = { idx ->
-                        val ex = BuiltinExamples[idx]
-                        activeExampleIdx = idx
+                    activeExampleTitle = activeExampleTitle,
+                    repoExamples = repoExamples,
+                    savedDiagrams = savedDiagrams,
+                    onSelectExample = { ex ->
+                        activeExampleTitle = ex.title
+                        currentDocName = ex.title.removeSuffix(".txt")
                         code = ex.source
                         selectedVisualizer = ex.visualizer
+                        lockHints = false
+                        selectedNode = null
                         zoom = 1f
                         resetKey++
+                        statusBanner = "Loaded ${ex.title}"
                         scope.launch { drawerState.close() }
+                    },
+                    onLoadSaved = { saved ->
+                        activeExampleTitle = saved.name
+                        currentDocName = saved.name
+                        code = saved.source
+                        selectedVisualizer = saved.visualizer
+                        lockHints = false
+                        selectedNode = null
+                        zoom = 1f
+                        resetKey++
+                        statusBanner = "Loaded saved: ${saved.name}"
+                        scope.launch { drawerState.close() }
+                    },
+                    onDeleteSaved = { name ->
+                        PlatformStorage.deleteSavedDiagram(name)
+                        savedDiagrams = PlatformStorage.listSavedDiagrams()
+                        statusBanner = "Deleted saved: $name"
+                    },
+                    onSaveCurrent = {
+                        showSaveDialog = true
+                        scope.launch { drawerState.close() }
+                    },
+                    onImportFile = {
+                        scope.launch { drawerState.close() }
+                        PlatformStorage.importSource().onSuccess { imported ->
+                            if (imported != null) {
+                                currentDocName = imported.first
+                                activeExampleTitle = imported.first
+                                code = imported.second
+                                lockHints = false
+                                selectedNode = null
+                                zoom = 1f
+                                resetKey++
+                                statusBanner = "Imported ${imported.first}"
+                            }
+                        }.onFailure { err ->
+                            statusBanner = "Import failed: ${err.message}"
+                        }
+                    },
+                    onExportSource = {
+                        scope.launch { drawerState.close() }
+                        PlatformStorage.exportSource(currentDocName, code)
+                            .onSuccess { statusBanner = it }
+                            .onFailure { statusBanner = "Export failed: ${it.message}" }
+                    },
+                    onExportSvg = {
+                        scope.launch { drawerState.close() }
+                        val svg = (renderResult as? RenderResult.Success)?.svg
+                        if (svg != null) {
+                            PlatformStorage.exportSvg(currentDocName, svg)
+                                .onSuccess { statusBanner = it }
+                                .onFailure { statusBanner = "Export SVG failed: ${it.message}" }
+                        } else {
+                            statusBanner = "Fix diagram errors before exporting SVG"
+                        }
                     },
                     onToggleTheme = { darkTheme = !darkTheme },
                     onToggleShapes = {
@@ -208,6 +275,15 @@ fun DiagrammerApp() {
                     onToggleLockHints = { lockHints = !lockHints },
                     onToggleShapes = { showShapesToolbar = !showShapesToolbar },
                     onToggleSnippets = { showSnippetsSidebar = !showSnippetsSidebar },
+                    onSaveClick = { showSaveDialog = true },
+                    onExportSvgClick = {
+                        val svg = (renderResult as? RenderResult.Success)?.svg
+                        if (svg != null) {
+                            PlatformStorage.exportSvg(currentDocName, svg)
+                                .onSuccess { statusBanner = it }
+                                .onFailure { statusBanner = "Export failed: ${it.message}" }
+                        }
+                    },
                     onToggleTheme = { darkTheme = !darkTheme },
                 )
 
@@ -242,7 +318,8 @@ fun DiagrammerApp() {
                                 code = code,
                                 onCodeChange = { code = it },
                                 onReset = {
-                                    val ex = BuiltinExamples[activeExampleIdx]
+                                    val ex = (BuiltinExamples + repoExamples).firstOrNull { it.title == activeExampleTitle }
+                                        ?: BuiltinExamples.first()
                                     code = ex.source
                                     selectedVisualizer = ex.visualizer
                                 },
@@ -342,7 +419,11 @@ fun DiagrammerApp() {
                                         darkTheme = darkTheme,
                                         code = code,
                                         onCodeChange = { code = it },
-                                        onReset = { code = BuiltinExamples[activeExampleIdx].source },
+                                        onReset = {
+                                            val ex = (BuiltinExamples + repoExamples).firstOrNull { it.title == activeExampleTitle }
+                                                ?: BuiltinExamples.first()
+                                            code = ex.source
+                                        },
                                         onClear = { code = "" },
                                         showSymbolBar = true,
                                         modifier = Modifier.fillMaxSize(),
@@ -357,6 +438,25 @@ fun DiagrammerApp() {
                         }
                     }
                 }
+            }
+
+            if (showSaveDialog) {
+                SaveDiagramDialog(
+                    p = p,
+                    initialName = currentDocName,
+                    onDismiss = { showSaveDialog = false },
+                    onConfirm = { name ->
+                        val clean = name.trim().ifBlank { "Untitled" }
+                        currentDocName = clean
+                        PlatformStorage.saveDiagram(SavedDiagram(clean, effectiveVisualizer, code))
+                            .onSuccess {
+                                savedDiagrams = PlatformStorage.listSavedDiagrams()
+                                statusBanner = "Saved '$clean'"
+                            }
+                            .onFailure { statusBanner = "Save failed: ${it.message}" }
+                        showSaveDialog = false
+                    },
+                )
             }
         }
     }
@@ -376,6 +476,8 @@ private fun TopHeaderBar(
     onToggleLockHints: () -> Unit,
     onToggleShapes: () -> Unit,
     onToggleSnippets: () -> Unit,
+    onSaveClick: () -> Unit,
+    onExportSvgClick: () -> Unit,
     onToggleTheme: () -> Unit,
 ) {
     var visMenuExpanded by remember { mutableStateOf(false) }
@@ -456,6 +558,20 @@ private fun TopHeaderBar(
                 text = if (showShapesToolbar) "▾ Shapes" else "▸ Shapes",
                 active = showShapesToolbar,
                 onClick = onToggleShapes,
+            )
+
+            // Save & Export SVG quick buttons
+            HeaderChipButton(
+                p = p,
+                text = "Save",
+                active = false,
+                onClick = onSaveClick,
+            )
+            HeaderChipButton(
+                p = p,
+                text = "Export SVG",
+                active = false,
+                onClick = onExportSvgClick,
             )
 
             // Follow Hints / Lock Visualizer toggle
@@ -723,16 +839,32 @@ private fun SnippetsSidebar(
 private fun AppNavigationDrawer(
     p: AppPalette,
     darkTheme: Boolean,
-    activeExampleIdx: Int,
-    onSelectExample: (Int) -> Unit,
+    activeExampleTitle: String,
+    repoExamples: List<DiagramExample>,
+    savedDiagrams: List<SavedDiagram>,
+    onSelectExample: (DiagramExample) -> Unit,
+    onLoadSaved: (SavedDiagram) -> Unit,
+    onDeleteSaved: (String) -> Unit,
+    onSaveCurrent: () -> Unit,
+    onImportFile: () -> Unit,
+    onExportSource: () -> Unit,
+    onExportSvg: () -> Unit,
     onToggleTheme: () -> Unit,
     onToggleShapes: () -> Unit,
     onToggleSnippets: () -> Unit,
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+    val filteredRepo = remember(repoExamples, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        if (q.isEmpty()) repoExamples else repoExamples.filter {
+            it.title.lowercase().contains(q) || it.visualizer.lowercase().contains(q)
+        }
+    }
+
     ModalDrawerSheet(
         drawerContainerColor = p.chromeBg,
         drawerContentColor = p.textPrimary,
-        modifier = Modifier.width(290.dp),
+        modifier = Modifier.width(310.dp),
     ) {
         Column(
             modifier = Modifier
@@ -762,10 +894,75 @@ private fun AppNavigationDrawer(
 
             Spacer(Modifier.height(12.dp))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // File Actions (Save / Import / Export)
+            Text(
+                text = "FILE & EXPORT",
+                color = p.textMuted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                HeaderChipButton(p, "Save", false, onSaveCurrent)
+                HeaderChipButton(p, "Import", false, onImportFile)
+                HeaderChipButton(p, "Export .txt", false, onExportSource)
+                HeaderChipButton(p, "SVG", false, onExportSvg)
+            }
+
+            if (savedDiagrams.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "SAVED GRAPHS (${savedDiagrams.size})",
+                    color = p.textMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+                savedDiagrams.forEach { saved ->
+                    val selected = saved.name == activeExampleTitle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) p.accentMuted else Color.Transparent)
+                            .clickable { onLoadSaved(saved) }
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = saved.name,
+                            color = if (selected) p.accent else p.textPrimary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "✕",
+                            color = p.textMuted,
+                            fontSize = 11.sp,
+                            modifier = Modifier
+                                .clickable { onDeleteSaved(saved.name) }
+                                .padding(horizontal = 4.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
+            Spacer(Modifier.height(10.dp))
 
             Text(
-                text = "EXAMPLES",
+                text = "FEATURED EXAMPLES",
                 color = p.textMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -773,43 +970,50 @@ private fun AppNavigationDrawer(
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             )
 
-            BuiltinExamples.forEachIndexed { idx, ex ->
-                val selected = idx == activeExampleIdx
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) p.accentMuted else Color.Transparent)
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) p.accent.copy(alpha = 0.5f) else Color.Transparent,
-                            shape = RoundedCornerShape(8.dp),
-                        )
-                        .clickable { onSelectExample(idx) }
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = ex.title,
-                        color = if (selected) p.accent else p.textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(p.elevatedBg)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    ) {
-                        Text(
-                            text = ex.visualizer,
-                            color = p.textMuted,
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
+            BuiltinExamples.forEach { ex ->
+                val selected = ex.title == activeExampleTitle
+                DrawerExampleRow(p, ex, selected) { onSelectExample(ex) }
+            }
+
+            if (repoExamples.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "REPO TEST INPUTS (${filteredRepo.size}/${repoExamples.size})",
+                    color = p.textMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = p.textPrimary, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+                    cursorBrush = SolidColor(p.accent),
+                    decorationBox = { inner ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(p.editorBg)
+                                .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            if (searchQuery.isEmpty()) {
+                                Text("Filter examples...", color = p.textMuted, fontSize = 12.sp)
+                            }
+                            inner()
+                        }
+                    },
+                )
+                filteredRepo.forEach { ex ->
+                    val selected = ex.title == activeExampleTitle
+                    DrawerExampleRow(p, ex, selected) { onSelectExample(ex) }
                 }
             }
 
@@ -829,6 +1033,53 @@ private fun AppNavigationDrawer(
             DrawerActionRow(p, "Shapes & Connectors Toolbar", onToggleShapes)
             DrawerActionRow(p, "Snippets Sidebar", onToggleSnippets)
             DrawerActionRow(p, if (darkTheme) "Switch to Light Theme" else "Switch to Dark Theme", onToggleTheme)
+        }
+    }
+}
+
+@Composable
+private fun DrawerExampleRow(
+    p: AppPalette,
+    ex: DiagramExample,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) p.accentMuted else Color.Transparent)
+            .border(
+                width = 1.dp,
+                color = if (selected) p.accent.copy(alpha = 0.5f) else Color.Transparent,
+                shape = RoundedCornerShape(8.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = ex.title,
+            color = if (selected) p.accent else p.textPrimary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(p.elevatedBg)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = ex.visualizer,
+                color = p.textMuted,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+            )
         }
     }
 }
@@ -1343,4 +1594,45 @@ private fun MobileBottomBar(
             }
         }
     }
+}
+
+@Composable
+private fun SaveDiagramDialog(
+    p: AppPalette,
+    initialName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.chromeBg,
+        titleContentColor = p.textPrimary,
+        textContentColor = p.textSecondary,
+        title = { Text("Save Diagram", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Saved locally to ~/.diagrammer/saved/", color = p.textMuted, fontSize = 11.sp)
+                BasicTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = p.textPrimary, fontSize = 13.sp, fontFamily = FontFamily.Monospace),
+                    cursorBrush = SolidColor(p.accent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(p.editorBg)
+                        .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(name) }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }

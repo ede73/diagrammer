@@ -4,6 +4,8 @@ import androidx.compose.ui.ImageComposeScene
 import com.diagrammer.ffi.BuiltinExamples
 import com.diagrammer.ffi.DiagrammerEngine
 import com.diagrammer.ffi.RenderResult
+import com.diagrammer.platform.PlatformStorage
+import com.diagrammer.platform.SavedDiagram
 import com.diagrammer.ui.DiagrammerApp
 import com.diagrammer.ui.parseSvgForSkiko
 import com.diagrammer.ui.renderSvgBundleToSkiaCanvas
@@ -100,6 +102,40 @@ class DiagrammerFfiTest {
             ?.let { File(it).apply { mkdirs() } }
         if (snapshotDir != null) {
             javax.imageio.ImageIO.write(img, "png", File(snapshotDir, "diagrammer_dock_icon.png"))
+        }
+    }
+
+    @Test
+    fun testLoadAndRenderRepoTestInputs() {
+        val repoExamples = PlatformStorage.loadRepoExamples()
+        assertTrue(repoExamples.size >= 50, "Expected >= 50 repo test_inputs/*.txt examples, got ${repoExamples.size}")
+        var renderedOk = 0
+        for (ex in repoExamples) {
+            val res = DiagrammerEngine.render(ex.source, ex.visualizer)
+            if (res is RenderResult.Success && res.svg.trimStart().startsWith("<svg")) {
+                val bundle = parseSvgForSkiko(res.svg)
+                assertNotNull(bundle.dom.root, "Skiko SVGDOM root was null for repo example '${ex.title}'")
+                renderedOk++
+            }
+        }
+        assertTrue(renderedOk >= 45, "Expected >= 45 repo examples to render cleanly to Skiko SVG, got $renderedOk/${repoExamples.size}")
+    }
+
+    @Test
+    fun testSaveLoadDeletePersistence() {
+        val tmpDir = File(System.getProperty("java.io.tmpdir"), "diagrammer_kmp_test_${System.nanoTime()}").apply { mkdirs() }
+        val prev = System.getProperty("diagrammer.saved.dir")
+        System.setProperty("diagrammer.saved.dir", tmpDir.absolutePath)
+        try {
+            val item = SavedDiagram("My Test Graph", "flowchart", "visualizer flowchart\na[Step 1] > b[Step 2]")
+            assertTrue(PlatformStorage.saveDiagram(item).isSuccess)
+            val listed = PlatformStorage.listSavedDiagrams()
+            assertTrue(listed.any { it.name == "My Test Graph" && it.visualizer == "flowchart" && it.source.contains("Step 2") })
+            assertTrue(PlatformStorage.deleteSavedDiagram("My Test Graph").isSuccess)
+            assertTrue(PlatformStorage.listSavedDiagrams().none { it.name == "My Test Graph" })
+        } finally {
+            if (prev == null) System.clearProperty("diagrammer.saved.dir") else System.setProperty("diagrammer.saved.dir", prev)
+            tmpDir.deleteRecursively()
         }
     }
 }

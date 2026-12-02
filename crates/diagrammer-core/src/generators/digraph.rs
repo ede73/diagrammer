@@ -1,3 +1,10 @@
+//! LEGACY / OBSOLETE: Graphviz DOT text transpiler.
+//!
+//! Kept for CLI DOT transpilation (`./diagrammer dot`) only; browser Emscripten
+//! Graphviz rendering (`viz.js` / `full.render.js`) and Web UI support have been
+//! removed. Prefer Diagrammer's native pure-Rust layout engines (`layered`,
+//! `flowchart`, `state`, `native_sequence`, `tree`, `radialdendrogram`, etc.).
+
 use std::collections::BTreeMap;
 
 use super::{Generator, OutputFormatter};

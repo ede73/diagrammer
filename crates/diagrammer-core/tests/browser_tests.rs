@@ -798,13 +798,13 @@ fn test_pure_rust_browser_user_can_override_generator_selection() {
             const currentViz = window.getSelectedVisualizer ? window.getSelectedVisualizer() : null;
             const currentGroup = groupSelect ? groupSelect.value : null;
 
-            // Now test selecting Dot
+            // Now test selecting Mermaid
             if (groupSelect) {{
-                groupSelect.value = 'Graphviz';
+                groupSelect.value = 'Mermaid';
                 if (window.generatorGroupChanged) window.generatorGroupChanged();
             }}
             if (vizSelect) {{
-                vizSelect.value = 'dot';
+                vizSelect.value = 'mermaid';
                 if (window.visualizerChanged) window.visualizerChanged();
             }}
             await new Promise(r => setTimeout(r, 400));
@@ -828,8 +828,8 @@ fn test_pure_rust_browser_user_can_override_generator_selection() {
     );
     assert_eq!(
         val.get("dotViz").and_then(|v| v.as_str()),
-        Some("dot"),
-        "User selection of 'dot' must not be reverted by in-diagram 'generator state'"
+        Some("mermaid"),
+        "User selection of 'mermaid' must not be reverted by in-diagram 'generator state'"
     );
 
     println!("Pure Rust browser test passed: User generator selection overrides in-diagram hints successfully.");

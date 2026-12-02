@@ -119,6 +119,7 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "diagrammer" | "ast2code" | "ast_to_code" => Some(Box::new(diagrammer::DiagrammerGenerator)),
         "ast_record" => Some(Box::new(ast_record::ASTRecord)),
         "layered" | "dag" => Some(Box::new(layered::LayeredGenerator)),
+        // Legacy / Obsolete Graphviz DOT text transpiler (CLI export only)
         "circo" | "digraph" | "dot" | "fdp" | "neato" | "osage" | "patchwork" | "sfdp" | "twopi" => {
             Some(Box::new(digraph::DiGraph))
         }

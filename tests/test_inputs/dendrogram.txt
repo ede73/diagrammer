@@ -1,4 +1,4 @@
-visualizer reingoldtilford
+visualizer radialdendrogram
 
 //zA>zB>(ze zf zg),zC>(zh zj zk),zD>(zz zx zc)
 

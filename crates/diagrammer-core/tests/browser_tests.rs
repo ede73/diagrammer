@@ -1191,7 +1191,7 @@ fn test_pure_rust_browser_sankey_dark_mode_rendering() {
     let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
 
     assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "Sankey SVG must render in DOM");
-    assert_eq!(val.get("hasD3Sankey").and_then(|v| v.as_bool()), Some(true), "D3 Sankey library must be loaded");
+    assert_eq!(val.get("hasD3").and_then(|v| v.as_bool()), Some(false), "D3.js must not be loaded (100% pure-Rust WASM Sankey)");
 
     let screenshot_bytes = tab.capture_screenshot(
         CaptureScreenshotFormatOption::Png,
@@ -1273,9 +1273,9 @@ fn test_pure_rust_browser_dendrogram_spec_reingold_tilford() {
                 window.fitGraph();
                 await new Promise(r => setTimeout(r, 200));
             }}
-            const svg = document.querySelector("#diagrammer-graph svg");
-            const nodes = svg ? svg.querySelectorAll("g.node").length : 0;
-            const links = svg ? svg.querySelectorAll("path.link").length : 0;
+            const svg = document.querySelector("#diagrammer-graph svg.diagrammer-tree-svg");
+            const nodes = svg ? svg.querySelectorAll(".dt-node, .dl-node").length : 0;
+            const links = svg ? svg.querySelectorAll(".dt-edge").length : 0;
             const graphEl = document.querySelector("#diagrammer-graph");
             return JSON.stringify({{
                 hasSvg: svg !== null,
@@ -1393,11 +1393,11 @@ fn test_pure_rust_browser_example_dropdown_switching_dendrogram_to_dynamic_shape
             window.exampleChanged();
             await new Promise(r => setTimeout(r, 800));
             const vis = window.getSelectedVisualizer ? window.getSelectedVisualizer() : "";
-            const isReingold = vis === "reingoldtilford";
-            const svg = document.querySelector("#diagrammer-graph svg");
+            const isTree = vis === "tree";
+            const svg = document.querySelector("#diagrammer-graph svg.diagrammer-tree-svg");
             return JSON.stringify({
                 visualizer: vis,
-                isReingold,
+                isTree,
                 hasSvg: svg !== null,
             });
         })()
@@ -1405,7 +1405,7 @@ fn test_pure_rust_browser_example_dropdown_switching_dendrogram_to_dynamic_shape
     let res1 = tab.evaluate(script1, true).expect("Failed evaluating dropdown dendrogram");
     let json1_str = res1.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
     let val1: serde_json::Value = serde_json::from_str(&json1_str).expect("Failed parsing JSON");
-    assert_eq!(val1.get("isReingold").and_then(|v| v.as_bool()), Some(true), "Selecting dendrogram_spec must set visualizer to reingoldtilford");
+    assert_eq!(val1.get("isTree").and_then(|v| v.as_bool()), Some(true), "Selecting dendrogram_spec must set visualizer to tree");
 
     // 2. Now select dynamic_shapes.txt via UI dropdown immediately after dendrogram_spec
     let script2 = r##"
@@ -1953,7 +1953,7 @@ fn test_pure_rust_browser_context_sensitive_ui_and_sankey_helpers() {
     let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
     let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
 
-    assert_eq!(val.get("badgeText").and_then(|v| v.as_str()), Some("D3.js Flow"), "Badge must reflect D3.js Flow for Sankey");
+    assert_eq!(val.get("badgeText").and_then(|v| v.as_str()), Some("Sankey Flow ↗"), "Badge must reflect Sankey Flow for Sankey");
     assert_eq!(val.get("hasSankeyFlowInEditor").and_then(|v| v.as_bool()), Some(true), "Clicking 3-Stage Pipeline pill must insert weighted flows into editor");
     assert_eq!(val.get("hasSankeySvg").and_then(|v| v.as_bool()), Some(true), "Sankey SVG must render in DOM");
     assert!(val.get("sankeyNodes").and_then(|v| v.as_u64()).unwrap_or(0) >= 4, "Sankey graph must contain at least 4 nodes");
@@ -4225,6 +4225,52 @@ fn test_pure_rust_browser_flowchart_examples() {
     assert_eq!(deploy.get("errText").and_then(|v| v.as_str()), Some(""));
 
     println!("Pure Rust browser test passed: ALL 2 ISO 5807 Flowchart examples rendered cleanly in live Chrome!");
+}
+
+#[test]
+fn test_pure_rust_browser_radial_dendrogram_zero_d3() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&get_test_url()).expect("Failed navigating to test URL");
+    tab.wait_until_navigated().expect("Failed waiting for navigation");
+    tab.wait_for_element("#diagrammer-example").expect("Failed finding example dropdown");
+
+    let script = r##"
+        (async () => {
+            const sel = document.getElementById("diagrammer-example");
+            sel.value = "test_inputs/dendrogram.txt";
+            window.exampleChanged();
+            await new Promise(r => setTimeout(r, 800));
+            const svg = document.querySelector("#diagrammer-graph svg.diagrammer-tree-svg");
+            const nodes = svg ? svg.querySelectorAll(".dt-node, .dl-node").length : 0;
+            const edges = svg ? svg.querySelectorAll(".dt-edge").length : 0;
+            const errEl = document.getElementById("diagrammer-error");
+            return JSON.stringify({
+                hasSvg: !!svg,
+                nodes,
+                edges,
+                vis: window.getSelectedVisualizer ? window.getSelectedVisualizer() : "",
+                hasD3: typeof d3 !== "undefined",
+                errText: errEl ? errEl.textContent.trim() : "",
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating radial dendrogram test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("RADIAL DENDROGRAM BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "Radial dendrogram SVG must render");
+    assert_eq!(val.get("vis").and_then(|v| v.as_str()), Some("radialdendrogram"));
+    assert_eq!(val.get("hasD3").and_then(|v| v.as_bool()), Some(false), "D3.js must be completely gone");
+    assert!(val.get("nodes").and_then(|v| v.as_u64()).unwrap_or(0) >= 2);
+    assert!(val.get("edges").and_then(|v| v.as_u64()).unwrap_or(0) >= 1);
+    assert_eq!(val.get("errText").and_then(|v| v.as_str()), Some(""));
+    println!("Pure Rust browser test passed: Radial Dendrogram rendered natively in WASM with ZERO D3.js!");
 }
 
 

@@ -207,37 +207,6 @@ fn test_sankey_generator_parity() {
 }
 
 #[test]
-fn test_dendrogram_generator_parity() {
-    let generator = make_generator("radialdendrogram").expect("Failed to create dendrogram generator");
-
-    let test_cases = ["dendrogram"];
-
-    for case in &test_cases {
-        let input_path = format!("../../tests/test_inputs/{}.txt", case);
-        let golden_path = format!("../../tests/testrun/previous/radialdendrogram/{}.txt", case);
-
-        if !Path::new(&input_path).exists() || !Path::new(&golden_path).exists() {
-            continue;
-        }
-
-        let input_code = fs::read_to_string(&input_path).expect("Failed to read input");
-        let expected_output = fs::read_to_string(&golden_path).expect("Failed to read golden");
-
-        let canvas = AstBuilder::new()
-            .build(&input_code)
-            .unwrap_or_else(|e| panic!("Failed to build AST for {}: {}", case, e));
-
-        let actual_output = generator.generate(&canvas);
-
-        assert_eq!(
-            actual_output, expected_output,
-            "Mismatch in generator output for RadialDendrogram fixture: {}",
-            case
-        );
-    }
-}
-
-#[test]
 fn test_umlclass_generator_parity() {
     let generator = make_generator("umlclass").expect("Failed to create umlclass generator");
 

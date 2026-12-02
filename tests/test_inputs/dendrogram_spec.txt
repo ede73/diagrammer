@@ -1,4 +1,4 @@
-visualizer reingoldtilford
+visualizer tree
 // Dark reader + links mess this up
 $(ProtoLanguage:#a16a6a)
 $(Living:#00FF00)

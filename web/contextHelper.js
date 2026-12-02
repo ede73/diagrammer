@@ -145,8 +145,8 @@ export const CONTEXT_HELP_DATA = {
         ]
     },
     dendrogram: {
-        title: 'Hierarchical Dendrogram / Tree',
-        badge: 'D3.js Tree',
+        title: 'Hierarchical Tree / Radial Dendrogram',
+        badge: 'Tree / Radial',
         syntax: '<code>Root &gt; (BranchA, BranchB &gt; (Leaf1, Leaf2))</code>',
         tip: 'Parentheses group child nodes. Reingold-Tilford aesthetic tree layout.',
         actions: [

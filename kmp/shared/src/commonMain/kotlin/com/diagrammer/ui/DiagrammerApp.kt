@@ -424,11 +424,7 @@ fun DiagrammerApp() {
                                     val edgeLine = "$src > $dst"
                                     if (code.lines().none { it.trim() == edgeLine }) {
                                         appendSnippet(edgeLine)
-                                        statusBanner = if (effectiveVisualizer == "flowchart") {
-                                            "Added $edgeLine (switch to Layered DAG to see freeform edges)"
-                                        } else {
-                                            "Connected $edgeLine"
-                                        }
+                                        statusBanner = "Connected $edgeLine"
                                     } else {
                                         statusBanner = "Edge $edgeLine already exists"
                                     }

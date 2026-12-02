@@ -217,7 +217,6 @@ const VISUALIZER_DOC_ANCHORS = {
     flow: `${DOCS_BASE}/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until`,
     native_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
     mscgen: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
-    plantuml_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
     mermaid_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
     layered: `${DOCS_BASE}/GALLERY.md#3-layered-dag-architecture--declarative-layout-hints`,
     umlclass: `${DOCS_BASE}/GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember`,

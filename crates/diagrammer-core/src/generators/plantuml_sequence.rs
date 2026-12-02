@@ -1,3 +1,8 @@
+//! LEGACY / UNMAINTAINED: PlantUML sequence diagram text transpiler.
+//!
+//! Kept for CLI text export parity only; PlantUML JAR/Java rendering and Web UI
+//! support have been removed. Prefer the native pure-Rust `native_sequence` engine.
+
 use std::collections::HashSet;
 
 use super::{Generator, OutputFormatter};

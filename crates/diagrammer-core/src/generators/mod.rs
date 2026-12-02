@@ -126,9 +126,10 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "grid" | "block" | "network_bus" => Some(Box::new(grid::GridGenerator)),
         "matrix" => Some(Box::new(matrix::MatrixGenerator { mode: crate::layout::matrix::MatrixMode::Matrix })),
         "heatmap" => Some(Box::new(matrix::MatrixGenerator { mode: crate::layout::matrix::MatrixMode::Heatmap })),
-        // Legacy GoJS generators (unmaintained)
+        // Legacy generators (unmaintained)
         "layerbands" => Some(Box::new(layerbands::LayerBands)),
         "parsetree" => Some(Box::new(parsetree::ParseTree)),
+        "plantuml_sequence" => Some(Box::new(plantuml_sequence::PlantUMLSequence)),
         "umlclass" => Some(Box::new(umlclass::UMLClass)),
         "mermaid" | "mermaid_flowchart" | "mermaid_graph" => {
             Some(Box::new(mermaid_flowchart::MermaidFlowchart))
@@ -143,7 +144,6 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "pie" => Some(Box::new(pie::PieGenerator { style: crate::layout::pie::PieStyle::Pie })),
         "donut" => Some(Box::new(pie::PieGenerator { style: crate::layout::pie::PieStyle::Donut })),
         "multipie" | "sunburst" => Some(Box::new(pie::PieGenerator { style: crate::layout::pie::PieStyle::MultiPie })),
-        "plantuml_sequence" => Some(Box::new(plantuml_sequence::PlantUMLSequence)),
         "sankey" | "native_sankey" => Some(Box::new(sankey::SankeySvgGenerator)),
         "sankey_json" => Some(Box::new(sankey::Sankey)),
         "state" | "statechart" | "fsm" => Some(Box::new(state::StateGenerator)),

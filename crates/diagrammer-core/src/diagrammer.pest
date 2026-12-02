@@ -120,6 +120,8 @@ START_KW = @{ ^"start" ~ !(ASCII_ALPHANUMERIC | "_") }
 start = { START_KW ~ NAME }
 EQUAL_KW = @{ ^"equal" ~ !(ASCII_ALPHANUMERIC | "_") }
 equal = { EQUAL_KW ~ vertex_target }
+// Deprecated standalone location-onwards defaulting directives (prefer `auto { shape ... color ... edgecolor ... }`).
+// Retained for backwards compatibility with existing Diagrammer sources.
 SHAPE_KW = @{ ^"shape" ~ !(ASCII_ALPHANUMERIC | "_") }
 shape_decl = { SHAPE_KW ~ shape_or_variable }
 
@@ -165,6 +167,16 @@ theme_entry = { theme_key ~ (":" | "=")? ~ theme_value ~ ";"? }
 /// @example theme {\n    background: transparent\n    vertex-color: #1e293b\n    edge-color: #38bdf8\n}
 /// Declarative visual styling block. Supports `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, and `transparent`.
 theme_block = { THEME_KW ~ "{" ~ theme_entry* ~ "}" }
+
+AUTO_KW = @{ ^"auto" ~ !(ASCII_ALPHANUMERIC | "_") }
+auto_key = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
+auto_value = @{ INLINE_STRING | COLOR | VARIABLE | (!(";" | "\n" | "}" | "\r" | "//") ~ ANY)+ }
+auto_entry = { auto_key ~ (":" | "=")? ~ auto_value ~ ";"? }
+/// @section Theme & Layout
+/// @title Auto Defaults Block (`auto { ... }`)
+/// @example auto {\n    shape roundedbox\n    color #2563eb\n    edge on\n}
+/// Sets location-onwards ambient defaults for subsequent declarations until overridden explicitly or by a later `auto { ... }` block. Supports `shape`, `color` (`vertexcolor`), `textcolor` (`vertextextcolor`), `edgecolor`, `edgetextcolor`, `groupcolor`, and `edge` / `connect` (`on` | `off` | `true` | `false`). Replaces the legacy standalone `shape`, `vertexcolor`, `vertextextcolor`, `edgecolor`, `edgetextcolor`, and `groupcolor` directives (still accepted for backwards compatibility). Unknown keys are safely ignored for forward compatibility.
+auto_block = { AUTO_KW ~ "{" ~ auto_entry* ~ "}" }
 
 layout_order_op = @{ (^"before" | ^"after") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
 layout_prefix_kw = @{
@@ -340,6 +352,7 @@ statement = {
   | do_stmt
   | until_stmt
   | theme_block
+  | auto_block
   | layout_block
   | data_block
   | include_block

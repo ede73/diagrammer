@@ -140,7 +140,7 @@ fn build_flow_block(
     while i < objects.len() {
         match &objects[i] {
             GraphObject::Vertex(v) => {
-                if seen_steps.insert(v.name.clone()) {
+                if v.autoedge != Some(false) && seen_steps.insert(v.name.clone()) {
                     seq.push(FlowBlock::Step {
                         id: v.name.clone(),
                         label: v.label.clone().unwrap_or_else(|| v.name.clone()),
@@ -152,7 +152,7 @@ fn build_flow_block(
                 i += 1;
             }
             GraphObject::VertexRef { vertex } => {
-                if seen_steps.insert(vertex.name.clone()) {
+                if vertex.autoedge != Some(false) && seen_steps.insert(vertex.name.clone()) {
                     seq.push(FlowBlock::Step {
                         id: vertex.name.clone(),
                         label: vertex.label.clone().unwrap_or_else(|| vertex.name.clone()),
@@ -480,18 +480,28 @@ fn draw_step(cx: f64, y: f64, w: f64, h: f64, id: &str, label: &str, shape: &str
 }
 
 /// Recursively renders `block` aligned to `spine_x` starting at `top_y`, returning its bottom `exit_y`.
-fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme, out: &mut String) -> f64 {
+fn render_block(
+    block: &FlowBlock,
+    spine_x: f64,
+    top_y: f64,
+    theme: &RenderTheme,
+    step_boxes: &mut HashMap<String, (f64, f64, f64, f64)>,
+    seq_pairs: &mut HashSet<(String, String)>,
+    out: &mut String,
+) -> f64 {
     match block {
         FlowBlock::Empty => top_y,
         FlowBlock::Step { id, label, shape, color, .. } => {
             let m = measure(block);
             let fill = color.as_deref().unwrap_or(theme.step_fill);
+            step_boxes.insert(id.clone(), (spine_x - m.width / 2.0, top_y, m.width, m.height));
             draw_step(spine_x, top_y, m.width, m.height, id, label, shape, fill, out);
             top_y + m.height
         }
         FlowBlock::Seq(items) => {
             let mut cur_y = top_y;
             let mut prev_bottom: Option<f64> = None;
+            let mut prev_step_id: Option<String> = None;
             for item in items {
                 let m = measure(item);
                 if m.height <= 0.0 && m.width <= 0.0 {
@@ -504,9 +514,16 @@ fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme
                         }
                         _ => None,
                     };
+                    if let (Some(pid), FlowBlock::Step { id, .. }) = (&prev_step_id, item) {
+                        seq_pairs.insert((pid.clone(), id.clone()));
+                    }
                     draw_arrow(&[(spine_x, pb), (spine_x, cur_y)], theme.stroke, edge_lbl, theme, out);
                 }
-                let bottom = render_block(item, spine_x, cur_y, theme, out);
+                let bottom = render_block(item, spine_x, cur_y, theme, step_boxes, seq_pairs, out);
+                prev_step_id = match item {
+                    FlowBlock::Step { id, .. } => Some(id.clone()),
+                    _ => None,
+                };
                 prev_bottom = Some(bottom);
                 cur_y = bottom + V_GAP;
             }
@@ -528,7 +545,7 @@ fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme
                 out,
             );
 
-            let body_bottom = render_block(body, spine_x, body_top, theme, out);
+            let body_bottom = render_block(body, spine_x, body_top, theme, step_boxes, seq_pairs, out);
 
             // Left-side orthogonal loopback rail: body_bottom -> left gutter -> diamond left tip
             let left_x = spine_x - (dw / 2.0).max(bm.spine_x) - LOOP_RAIL_PAD + 14.0;
@@ -583,7 +600,7 @@ fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme
             ));
             draw_arrow(&[(spine_x, merge_y), (spine_x, body_top)], theme.stroke, None, theme, out);
 
-            let body_bottom = render_block(body, spine_x, body_top, theme, out);
+            let body_bottom = render_block(body, spine_x, body_top, theme, step_boxes, seq_pairs, out);
 
             // Arrow down into post-test diamond
             let d_top = body_bottom + V_GAP;
@@ -646,7 +663,7 @@ fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme
                 theme,
                 out,
             );
-            let left_bottom = render_block(then_body, left_spine, branch_top, theme, out);
+            let left_bottom = render_block(then_body, left_spine, branch_top, theme, step_boxes, seq_pairs, out);
             draw_arrow(
                 &[(left_spine, left_bottom), (left_spine, merge_y), (spine_x - 4.0, merge_y)],
                 theme.stroke,
@@ -681,7 +698,7 @@ fn render_block(block: &FlowBlock, spine_x: f64, top_y: f64, theme: &RenderTheme
                     theme,
                     out,
                 );
-                let right_bottom = render_block(else_body, right_spine, branch_top, theme, out);
+                let right_bottom = render_block(else_body, right_spine, branch_top, theme, step_boxes, seq_pairs, out);
                 draw_arrow(
                     &[(right_spine, right_bottom), (right_spine, merge_y), (spine_x + 4.0, merge_y)],
                     theme.stroke,
@@ -765,9 +782,126 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
     let m = measure(&wrapped);
     let pad_x = 44.0;
     let pad_y = 32.0;
-    let total_w = (m.width + pad_x * 2.0).max(320.0);
-    let total_h = (m.height + pad_y * 2.0).max(240.0);
     let spine_x = pad_x + m.spine_x;
+
+    let mut body_svg = String::new();
+    let mut step_boxes: HashMap<String, (f64, f64, f64, f64)> = HashMap::new();
+    let mut seq_pairs: HashSet<(String, String)> = HashSet::new();
+    let _ = theme.fg_text; // retained for future theme extensions
+    render_block(&wrapped, spine_x, pad_y, &theme, &mut step_boxes, &mut seq_pairs, &mut body_svg);
+
+    // Place any `auto { edge off }` detached vertices in a clean right-hand side lane
+    // so they are never auto-chained between Start and End, yet can be targets of explicit edges.
+    let mut detached_nodes: Vec<(String, String, String, Option<String>)> = Vec::new();
+    let mut seen_detached: HashSet<String> = HashSet::new();
+    for obj in &canvas.objects {
+        match obj {
+            GraphObject::Vertex(v) if v.autoedge == Some(false) && !step_boxes.contains_key(&v.name) => {
+                if seen_detached.insert(v.name.clone()) {
+                    detached_nodes.push((
+                        v.name.clone(),
+                        v.label.clone().unwrap_or_else(|| v.name.clone()),
+                        v.shape.clone().unwrap_or_else(|| "rect".to_string()),
+                        v.color.clone(),
+                    ));
+                }
+            }
+            GraphObject::VertexRef { vertex } if vertex.autoedge == Some(false) && !step_boxes.contains_key(&vertex.name) => {
+                if seen_detached.insert(vertex.name.clone()) {
+                    detached_nodes.push((
+                        vertex.name.clone(),
+                        vertex.label.clone().unwrap_or_else(|| vertex.name.clone()),
+                        vertex.shape.clone().unwrap_or_else(|| "rect".to_string()),
+                        vertex.color.clone(),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut extra_right = 0.0_f64;
+    let mut extra_bottom = 0.0_f64;
+    if !detached_nodes.is_empty() {
+        let base_right = step_boxes
+            .values()
+            .map(|(x, _, w, _)| x + w)
+            .fold(pad_x + m.width, f64::max);
+        let side_left = base_right + 56.0;
+        let mut side_y = pad_y + 44.0;
+        for (id, label, shape, color) in &detached_nodes {
+            let step_blk = FlowBlock::Step {
+                id: id.clone(),
+                label: label.clone(),
+                shape: shape.clone(),
+                color: color.clone(),
+                edge_label_in: None,
+            };
+            let sm = measure(&step_blk);
+            let cx = side_left + sm.width / 2.0;
+            let fill = color.as_deref().unwrap_or(theme.step_fill);
+            step_boxes.insert(id.clone(), (side_left, side_y, sm.width, sm.height));
+            draw_step(cx, side_y, sm.width, sm.height, id, label, shape, fill, &mut body_svg);
+            extra_right = extra_right.max((side_left + sm.width + pad_x) - (m.width + pad_x * 2.0));
+            extra_bottom = extra_bottom.max((side_y + sm.height + pad_y) - (m.height + pad_y * 2.0));
+            side_y += sm.height + V_GAP;
+        }
+    }
+
+    // Render explicit jump / cross edges (`a > b`) that aren't already direct sequential links
+    let mut seen_jump_edges: HashSet<(String, String)> = HashSet::new();
+    let mut jump_edges: Vec<(String, String, Option<String>)> = Vec::new();
+    for e in canvas.get_edges() {
+        if e.left == e.right {
+            continue;
+        }
+        if seq_pairs.contains(&(e.left.clone(), e.right.clone())) {
+            continue;
+        }
+        if step_boxes.contains_key(&e.left)
+            && step_boxes.contains_key(&e.right)
+            && seen_jump_edges.insert((e.left.clone(), e.right.clone()))
+        {
+            jump_edges.push((e.left.clone(), e.right.clone(), e.label.clone()));
+        }
+    }
+
+    let max_box_right = step_boxes
+        .values()
+        .map(|(x, _, w, _)| x + w)
+        .fold(pad_x + m.width, f64::max);
+
+    for (idx, (src_id, dst_id, lbl)) in jump_edges.iter().enumerate() {
+        if let (Some(&(sx, sy, sw, sh)), Some(&(dx, dy, dw, dh))) =
+            (step_boxes.get(src_id), step_boxes.get(dst_id))
+        {
+            let s_cy = sy + sh / 2.0;
+            let d_cy = dy + dh / 2.0;
+            if seen_detached.contains(dst_id) && sx + sw < dx {
+                // Clean direct orthogonal connection into the left edge of the side-lane node
+                let mid_x = (sx + sw + dx) / 2.0;
+                let pts = [(sx + sw, s_cy), (mid_x, s_cy), (mid_x, d_cy), (dx, d_cy)];
+                let label_spec = lbl.as_deref().map(|t| (t, mid_x, (s_cy + d_cy) / 2.0));
+                draw_arrow(&pts, "#38bdf8", label_spec, &theme, &mut body_svg);
+            } else {
+                let gutter_x = max_box_right + 28.0 + (idx as f64) * 20.0;
+                extra_right = extra_right.max((gutter_x + 28.0) - (m.width + pad_x * 2.0));
+                let pts = [
+                    (sx + sw, s_cy),
+                    (gutter_x, s_cy),
+                    (gutter_x, d_cy),
+                    (dx + dw, d_cy),
+                ];
+                let label_spec = lbl
+                    .as_deref()
+                    .map(|t| (t, gutter_x, (s_cy + d_cy) / 2.0));
+                draw_arrow(&pts, "#38bdf8", label_spec, &theme, &mut body_svg);
+            }
+        }
+    }
+
+    let total_w = (m.width + pad_x * 2.0 + extra_right.max(0.0)).max(320.0);
+    let total_h = (m.height + pad_y * 2.0 + extra_bottom.max(0.0)).max(240.0);
 
     let mut svg = String::new();
     svg.push_str(&format!(
@@ -784,9 +918,7 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
 "##,
         total_w, total_h, total_w, total_h, bg_color, theme.stroke
     ));
-
-    let _ = theme.fg_text; // retained for future theme extensions
-    render_block(&wrapped, spine_x, pad_y, &theme, &mut svg);
+    svg.push_str(&body_svg);
     svg.push_str("</svg>\n");
     svg
 }
@@ -823,5 +955,83 @@ end if
         assert!(svg.contains("energy &gt; 0?"), "Missing if diamond");
         assert!(svg.contains("Clap Hands") && svg.contains("Clap More"));
         assert!(svg.contains("Yes") && svg.contains("No"));
+    }
+
+    #[test]
+    fn test_flowchart_renders_explicit_jump_edges() {
+        let src = r#"
+visualizer flowchart
+newNode[New Node] #2563eb
+build[Build & Package] #2563eb
+if unit tests pass then
+    stage[Deploy to Staging]
+else
+    rollback[Keep Previous Build]
+end if
+rollback > newNode
+"#;
+        let canvas = AstBuilder::new().build(src).expect("flowchart parse failed");
+        let svg = render_flowchart_svg(&canvas);
+        assert!(svg.contains(r##"stroke="#38bdf8""##), "Expected explicit jump edge stroke=#38bdf8 in flowchart SVG");
+    }
+
+    #[test]
+    fn test_auto_block_edge_off_detaches_node_in_flowchart_and_edge_on_chains_in_layered() {
+        // 1. Flowchart with `auto { edge off }` detaches `newNode` into side lane
+        let flow_src = r#"
+visualizer flowchart
+auto {
+    edge off
+    shape roundedbox
+    color #2563eb
+}
+newNode[Side Target]
+auto { edge on }
+build[Build & Package]
+if tests pass then
+    stage[Deploy]
+else
+    rollback[Rollback]
+end if
+rollback > newNode
+"#;
+        let flow_canvas = AstBuilder::new().build(flow_src).expect("auto flowchart parse failed");
+        let flow_svg = render_flowchart_svg(&flow_canvas);
+        assert!(flow_svg.contains("Side Target"));
+        assert!(flow_svg.contains(r##"stroke="#38bdf8""##));
+
+        // 2. Layered with `auto { shape database; color #059669; edge on; future_key 123 }`
+        let layered_src = r#"
+visualizer layered
+auto {
+    shape database
+    color #059669
+    edge on
+    future_unknown_option 42
+}
+a[Step A]
+b[Step B]
+c[Step C]
+auto { edge off }
+standalone[Standalone]
+"#;
+        let layered_canvas = AstBuilder::new().build(layered_src).expect("auto layered parse failed");
+        let edges = layered_canvas.get_edges();
+        assert!(edges.iter().any(|e| e.left == "a" && e.right == "b"), "Expected auto edge a > b");
+        assert!(edges.iter().any(|e| e.left == "b" && e.right == "c"), "Expected auto edge b > c");
+        assert!(!edges.iter().any(|e| e.left == "c" && e.right == "standalone"), "standalone must NOT be auto-chained after auto {{ edge off }}");
+        let (va_shape, va_color) = layered_canvas
+            .get_flattened_vertices()
+            .into_iter()
+            .find_map(|obj| match obj {
+                GraphObject::Vertex(v) if v.name == "a" => Some((v.shape.clone(), v.color.clone())),
+                GraphObject::VertexRef { vertex } if vertex.name == "a" => {
+                    Some((vertex.shape.clone(), vertex.color.clone()))
+                }
+                _ => None,
+            })
+            .expect("vertex a");
+        assert_eq!(va_shape.as_deref(), Some("database"));
+        assert_eq!(va_color.as_deref(), Some("#059669"));
     }
 }

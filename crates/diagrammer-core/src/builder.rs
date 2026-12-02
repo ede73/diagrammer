@@ -42,6 +42,9 @@ pub struct AstBuilder {
     last_seen_vertex: Option<String>,
     pending_endif_group: Option<String>,
     has_inline_theme: bool,
+    auto_shape: Option<String>,
+    auto_edge: Option<bool>,
+    last_auto_edge_vertex: Option<String>,
 }
 
 impl Default for AstBuilder {
@@ -288,6 +291,9 @@ impl AstBuilder {
             last_seen_vertex: None,
             pending_endif_group: None,
             has_inline_theme: false,
+            auto_shape: None,
+            auto_edge: None,
+            last_auto_edge_vertex: None,
         }
     }
 
@@ -743,8 +749,10 @@ impl AstBuilder {
         if !self.object_exists(name) {
             self.noedges.insert(name.to_string());
             let mut vr = VertexRef::new(name);
+            vr.shape = self.auto_shape.clone();
             vr.color = self.find_default_vertexcolor();
             vr.textcolor = self.find_default_vertextextcolor();
+            vr.autoedge = self.auto_edge;
             self.push_object(GraphObject::VertexRef {
                 vertex: vr.clone(),
             });
@@ -764,8 +772,10 @@ impl AstBuilder {
                 if !already {
                     if grp.is_inner_graph {
                         let mut vr = VertexRef::new(name);
+                        vr.shape = self.auto_shape.clone();
                         vr.color = def_color;
                         vr.textcolor = def_textcolor;
+                        vr.autoedge = self.auto_edge;
                         grp.objects.push(GraphObject::VertexRef {
                             vertex: vr.clone(),
                         });
@@ -914,6 +924,82 @@ impl AstBuilder {
                     self.canvas.defaults.groupcolor = Some(gc.to_string());
                 }
                 self.canvas.theme = Some(theme);
+            }
+            Rule::auto_block => {
+                for entry in pair.into_inner() {
+                    if entry.as_rule() == Rule::auto_entry {
+                        let mut key = String::new();
+                        let mut val = String::new();
+                        for p in entry.into_inner() {
+                            match p.as_rule() {
+                                Rule::auto_key => key = p.as_str().trim().to_string(),
+                                Rule::auto_value => {
+                                    let raw = p.as_str().trim();
+                                    let unquoted = if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
+                                        &raw[1..raw.len() - 1]
+                                    } else {
+                                        raw
+                                    };
+                                    let mut resolved = unquoted.to_string();
+                                    for (k, v) in &self.context.variables {
+                                        let pat = format!("$({})", k);
+                                        resolved = resolved.replace(&pat, v);
+                                    }
+                                    val = resolved.trim().to_string();
+                                }
+                                _ => {}
+                            }
+                        }
+                        if key.is_empty() {
+                            continue;
+                        }
+                        let norm_key = key.to_ascii_lowercase().replace(['-', '_'], "");
+                        let is_reset = val.eq_ignore_ascii_case("none") || val.eq_ignore_ascii_case("default");
+                        match norm_key.as_str() {
+                            "shape" => {
+                                if is_reset {
+                                    self.auto_shape = None;
+                                } else {
+                                    let sh = val.to_ascii_lowercase();
+                                    self.auto_shape = Some(sh.clone());
+                                    if self.canvas.shape.is_none() {
+                                        self.canvas.shape = Some(sh);
+                                    }
+                                }
+                            }
+                            "color" | "vertexcolor" => {
+                                self.active_defaults_mut().vertexcolor = if is_reset { None } else { Some(val) };
+                            }
+                            "textcolor" | "vertextextcolor" => {
+                                self.active_defaults_mut().vertextextcolor = if is_reset { None } else { Some(val) };
+                            }
+                            "edgecolor" => {
+                                self.active_defaults_mut().edgecolor = if is_reset { None } else { Some(val) };
+                            }
+                            "edgetextcolor" => {
+                                self.active_defaults_mut().edgetextcolor = if is_reset { None } else { Some(val) };
+                            }
+                            "groupcolor" => {
+                                self.active_defaults_mut().groupcolor = if is_reset { None } else { Some(val) };
+                            }
+                            "edge" | "connect" | "autoedge" => {
+                                match val.to_ascii_lowercase().as_str() {
+                                    "on" | "true" | "yes" | "1" => {
+                                        self.auto_edge = Some(true);
+                                    }
+                                    "off" | "false" | "no" | "0" => {
+                                        self.auto_edge = Some(false);
+                                        self.last_auto_edge_vertex = None;
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            _ => {
+                                // Forward-compatible: ignore unknown auto {} keys cleanly
+                            }
+                        }
+                    }
+                }
             }
             Rule::layout_block => {
                 let in_group = !self.group_stack.is_empty();
@@ -1091,6 +1177,7 @@ impl AstBuilder {
                 self.handle_variable(pair.as_str());
             }
             Rule::event_chain => {
+                self.last_auto_edge_vertex = None;
                 self.handle_event_chain(pair)?;
             }
             Rule::vertex_target | Rule::list_item => {
@@ -1108,6 +1195,19 @@ impl AstBuilder {
                         self.ensure_vertex_exists(&pv.name);
                         self.update_vertex_attrs(&pv);
                         self.record_vertex_seen(&pv.name);
+                        if self.auto_edge == Some(true) {
+                            if let Some(prev) = self.last_auto_edge_vertex.clone() {
+                                if prev != pv.name {
+                                    let mut edge = EdgeRef::new(">", &prev, &pv.name);
+                                    edge.color = self.find_default_edgecolor();
+                                    edge.textcolor = self.find_default_edgetextcolor();
+                                    self.noedges.remove(&prev);
+                                    self.noedges.remove(&pv.name);
+                                    self.push_object(GraphObject::Edge { edge });
+                                }
+                            }
+                            self.last_auto_edge_vertex = Some(pv.name.clone());
+                        }
                     }
                 }
             }
@@ -1204,6 +1304,7 @@ impl AstBuilder {
                 }
             }
             Rule::group_start => {
+                self.last_auto_edge_vertex = None;
                 let mut name = None;
                 let mut raw_label = None;
                 let mut color = None;
@@ -1255,6 +1356,7 @@ impl AstBuilder {
                 self.group_stack.push(group);
             }
             Rule::group_end => {
+                self.last_auto_edge_vertex = None;
                 if let Some(group) = self.group_stack.pop() {
                     let target_list = if let Some(parent) = self.group_stack.last_mut() {
                         &mut parent.objects

@@ -1,0 +1,56 @@
+name: CI — Rust Tests, WASM & Standalone HTML
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-test:
+    name: Test Rust Core + Build WASM & Standalone HTML
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (with wasm32 target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+
+      - name: Run Rust unit, CST parity, generator parity, and native layout tests
+        run: |
+          cargo test --manifest-path crates/diagrammer-core/Cargo.toml \
+            --lib \
+            --test cst_desugar_parity \
+            --test generator_parity \
+            --test native_layout_engines
+
+      - name: Build CLI, WebAssembly module, and single-file dist/diagrammer.html
+        run: make standalone
+
+      - name: Upload standalone single-file HTML artifact (dist/diagrammer.html)
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagrammer-standalone-html
+          path: dist/diagrammer.html
+          if-no-files-found: error
+
+      - name: Upload WebAssembly package artifact (build/wasm)
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagrammer-wasm-pkg
+          path: build/wasm/
+          if-no-files-found: error

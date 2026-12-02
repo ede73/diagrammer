@@ -5,7 +5,7 @@ plic# Diagrammer Visual Gallery
 Every diagram below is **auto-rendered directly by `./diagrammer`** into **100% pure standalone vector SVG** from real Diagrammer source — never screenshots, never out of sync, zero runtime JavaScript required.
 Click **Diagrammer Source** under any diagram to see the exact code that produced it.
 
-> Want the full language syntax and EBNF grammar? See the **[Language Reference](LANGUAGE_REFERENCE.md)**.
+> Want the full syntax or per-visualizer cheat-sheets? See the **[Language Reference (EBNF)](LANGUAGE_REFERENCE.md)** and **[Visualizer Handbook](VISUALIZERS.md)**.
 
 ---
 

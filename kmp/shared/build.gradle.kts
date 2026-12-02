@@ -60,12 +60,22 @@ compose.desktop {
 
 // Point Desktop JVM & tests directly at the compiled Rust libdiagrammer_ffi dynamic library
 val rustReleaseDir = rootProject.projectDir.resolve("../target/release").canonicalPath
+val desktopIconFile = projectDir.resolve("src/desktopMain/resources/diagrammer-icon.png").canonicalPath
+val isMacOs = System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
+
 tasks.withType<JavaExec>().configureEach {
     systemProperty("diagrammer.ffi.dir", rustReleaseDir)
     systemProperty("jna.library.path", rustReleaseDir)
+    if (isMacOs) {
+        jvmArgs(
+            "-Xdock:name=Diagrammer",
+            "-Xdock:icon=$desktopIconFile",
+        )
+    }
 }
 tasks.withType<Test>().configureEach {
     systemProperty("diagrammer.ffi.dir", rustReleaseDir)
     systemProperty("jna.library.path", rustReleaseDir)
+    systemProperty("java.awt.headless", "true")
 }
 

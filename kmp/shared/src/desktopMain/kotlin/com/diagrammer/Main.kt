@@ -88,14 +88,14 @@ fun main() {
     System.setProperty("apple.awt.application.name", "Diagrammer")
     installDesktopDockIcon()
     application {
-        // Also install from composition so Compose Hot Reload updates the Dock icon live.
-        SideEffect { installDesktopDockIcon() }
         Window(
             onCloseRequest = ::exitApplication,
             title = "Diagrammer — Pure Rust Core + Compose Multiplatform",
             icon = diagrammerWindowIcon,
             state = rememberWindowState(width = 1280.dp, height = 820.dp),
         ) {
+            // Also install from inside Window composition so Hot Reload updates the Dock icon live.
+            SideEffect { installDesktopDockIcon() }
             DiagrammerApp()
         }
     }

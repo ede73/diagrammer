@@ -23,14 +23,14 @@ impl Generator for MermaidFlowchart {
                     formatter.lout(&format!("subgraph {} [\"{}\"]", id, label), Some(true));
                     for inner in grp.get_objects(false) {
                         if inner.is_vertex() {
-                            formatter.lout(&format_vertex(inner), None);
+                            formatter.lout(&format_vertex(inner, &canvas.type_registry), None);
                         }
                     }
                     formatter.lout("end", Some(false));
                 }
                 _ => {
                     if obj.is_vertex() {
-                        formatter.lout(&format_vertex(obj), None);
+                        formatter.lout(&format_vertex(obj, &canvas.type_registry), None);
                     }
                 }
             }
@@ -80,14 +80,23 @@ impl Generator for MermaidFlowchart {
             }
         }
 
-        // Emit node styles if colors are specified
+        // Emit node styles if colors are specified (falling back to custom shape `substitute { theme { ... } }`)
         for obj in canvas.get_flattened_vertices() {
             let id = safe_id(obj.get_name());
+            let sub_opt = obj
+                .get_shape()
+                .and_then(|s| canvas.type_registry.resolve_substitute(s));
             let mut style_parts: Vec<String> = Vec::new();
-            if let Some(color) = obj.get_color() {
+            let eff_color = obj
+                .get_color()
+                .or_else(|| sub_opt.as_ref().and_then(|sub| sub.color.as_deref()));
+            if let Some(color) = eff_color {
                 style_parts.push(format!("fill:{}", color));
             }
-            if let Some(tc) = obj.get_textcolor() {
+            let eff_tc = obj
+                .get_textcolor()
+                .or_else(|| sub_opt.as_ref().and_then(|sub| sub.textcolor.as_deref()));
+            if let Some(tc) = eff_tc {
                 style_parts.push(format!("color:{}", tc));
             }
             if !style_parts.is_empty() {
@@ -134,12 +143,20 @@ fn escape_label(label: &str) -> String {
     label.replace('"', "#quot;").replace('\n', "<br/>")
 }
 
-fn format_vertex(obj: &GraphObject) -> String {
+fn format_vertex(obj: &GraphObject, type_registry: &crate::ast::TypeRegistry) -> String {
     let raw_name = obj.get_name();
     let id = safe_id(raw_name);
-    let label = obj.get_label().unwrap_or(raw_name);
+    let raw_shape = obj.get_shape().unwrap_or("default");
+    let sub_opt = type_registry.resolve_substitute(raw_shape);
+    let shape = sub_opt
+        .as_ref()
+        .and_then(|sub| sub.shape.as_deref())
+        .unwrap_or(raw_shape);
+    let label = obj
+        .get_label()
+        .or_else(|| sub_opt.as_ref().and_then(|sub| sub.text.as_deref()))
+        .unwrap_or(raw_name);
     let escaped_label = escape_label(label);
-    let shape = obj.get_shape().unwrap_or("default");
 
     match shape {
         "terminator" | "stadium" => format!("{}([\"{}\"])", id, escaped_label),

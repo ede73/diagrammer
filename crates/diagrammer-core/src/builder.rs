@@ -3,7 +3,8 @@ use crate::{DiagrammerParser, Rule};
 use pest::iterators::{Pair, Pairs};
 use pest::Parser;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
 
 #[derive(Debug, Default, Clone)]
 struct ParsedVertex {
@@ -105,29 +106,139 @@ pub(crate) fn freeform_bracket_node_id(label: &str) -> String {
     }
 }
 
-pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
-    let mut custom_shapes = HashSet::new();
-    for line in input.lines() {
+fn extract_svg_viewbox_and_inner(raw_svg: &str) -> (Option<String>, String) {
+    let trimmed = raw_svg.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if let Some(start_idx) = lower.find("<svg") {
+        if let Some(rel_end) = trimmed[start_idx..].find('>') {
+            let open_tag = &trimmed[start_idx..start_idx + rel_end];
+            let after_open = &trimmed[start_idx + rel_end + 1..];
+            let inner = if let Some(close_idx) = after_open.to_ascii_lowercase().rfind("</svg>") {
+                after_open[..close_idx].trim().to_string()
+            } else {
+                after_open.trim().to_string()
+            };
+            let vb = open_tag.to_ascii_lowercase().find("viewbox").and_then(|vb_idx| {
+                let rest = open_tag[vb_idx + 7..].trim_start();
+                let eq_idx = rest.find('=')?;
+                let after_eq = rest[eq_idx + 1..].trim();
+                let q = after_eq.chars().next()?;
+                if q == '"' || q == '\'' {
+                    let val = &after_eq[1..];
+                    val.find(q).map(|end| val[..end].to_string())
+                } else {
+                    None
+                }
+            });
+            return (vb, inner);
+        }
+    }
+    (None, trimmed.to_string())
+}
+
+fn compose_svg_layers(layers: &[String]) -> String {
+    let mut viewbox: Option<String> = None;
+    let mut parts: Vec<String> = Vec::with_capacity(layers.len());
+    for layer in layers {
+        let (vb, inner) = extract_svg_viewbox_and_inner(layer);
+        if viewbox.is_none() {
+            viewbox = vb;
+        }
+        if !inner.is_empty() {
+            parts.push(inner);
+        }
+    }
+    if let Some(vb) = viewbox {
+        format!("<svg viewBox=\"{}\">\n{}\n</svg>", vb, parts.join("\n"))
+    } else {
+        format!("<svg>\n{}\n</svg>", parts.join("\n"))
+    }
+}
+
+pub(crate) fn builtin_include_content(target: &str) -> Option<&'static str> {
+    match target {
+        "theme/dark" | "dark" => Some("theme {\n  background: #0d1117\n  color: #c9d1d9\n  vertex-color: #161b22\n  edge-color: #58a6ff\n}\n"),
+        "theme/light" | "light" => Some("theme {\n  background: #ffffff\n  color: #24292f\n  vertex-color: #f6f8fa\n  edge-color: #0969da\n}\n"),
+        "theme/nord" | "nord" => Some("theme {\n  background: #2e3440\n  color: #eceff4\n  vertex-color: #3b4252\n  edge-color: #88c0d0\n}\n"),
+        "layout/compact" | "compact" => Some("layout {\n  node-sep: 10\n  rank-sep: 15\n  node-padding: 5\n}\n"),
+        "shapes/flowchart" | "shapes/default" | "flowchart" => Some(include_str!("presets/shapes_flowchart.diag")),
+        _ => None,
+    }
+}
+
+/// Preloaded default standard shape library (parsed once per process via `OnceLock`).
+/// Available automatically in all diagrams without requiring an explicit `include`;
+/// user `define <name> { ... }` blocks override any shape in this library.
+pub(crate) fn default_shape_library() -> &'static HashMap<String, NodeShapeTemplate> {
+    static LIB: OnceLock<HashMap<String, NodeShapeTemplate>> = OnceLock::new();
+    LIB.get_or_init(|| {
+        let mut builder = AstBuilder::new();
+        let src = include_str!("presets/shapes_flowchart.diag");
+        if let Ok(pairs) = DiagrammerParser::parse(Rule::diagram, src) {
+            for pair in pairs {
+                if pair.as_rule() == Rule::diagram {
+                    for inner in pair.into_inner() {
+                        if inner.as_rule() == Rule::statement {
+                            if let Some(stmt_child) = inner.into_inner().next() {
+                                if stmt_child.as_rule() == Rule::define_block {
+                                    let _ = builder.process_define_block_inner(stmt_child, false);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        builder.canvas.type_registry.shapes
+    })
+}
+
+fn collect_define_shape_names(source: &str, out: &mut HashSet<String>) {
+    for line in source.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with("define ") {
             let rest = trimmed["define ".len()..].trim_start();
-            if !rest.starts_with("operator ") && !rest.starts_with("operator{") && !rest.starts_with("operator(") {
+            if !rest.starts_with("operator ")
+                && !rest.starts_with("operator{")
+                && !rest.starts_with("operator(")
+            {
                 let name: String = rest
                     .chars()
                     .take_while(|c| c.is_alphanumeric() || *c == '_')
                     .collect();
                 if !name.is_empty() {
-                    custom_shapes.insert(name);
+                    out.insert(name);
                 }
+            }
+        } else if trimmed.starts_with("include ") {
+            let rest = trimmed["include ".len()..].trim();
+            let target = rest.trim_matches('"').trim_matches('\'');
+            if let Some(preset) = builtin_include_content(target) {
+                collect_define_shape_names(preset, out);
             }
         }
     }
+}
 
-    if custom_shapes.is_empty() {
+pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
+    let empty = HashSet::new();
+    preprocess_custom_shapes_with_extra(input, &empty)
+}
+
+pub(crate) fn preprocess_custom_shapes_with_extra(
+    input: &str,
+    extra_shapes: &HashSet<String>,
+) -> String {
+    let mut explicit_shapes = extra_shapes.clone();
+    collect_define_shape_names(input, &mut explicit_shapes);
+    let preloaded_shapes = default_shape_library();
+
+    if explicit_shapes.is_empty() && preloaded_shapes.is_empty() {
         return input.to_string();
     }
 
     let mut output = String::with_capacity(input.len());
+    let mut define_brace_depth: i32 = 0;
     let mut in_define_block = false;
     let mut in_bracket = false;
     for line_with_nl in input.split_inclusive('\n') {
@@ -139,19 +250,29 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
             (line_with_nl, "")
         };
         let trimmed = line.trim();
-        if !in_bracket && trimmed.starts_with("define ") {
+        if !in_bracket && !in_define_block && trimmed.starts_with("define ") {
             in_define_block = true;
+            define_brace_depth = 0;
         }
         if in_define_block {
             output.push_str(line);
             output.push_str(nl);
-            if trimmed.contains('}') {
+            for ch in line.chars() {
+                if ch == '{' {
+                    define_brace_depth += 1;
+                } else if ch == '}' {
+                    define_brace_depth -= 1;
+                }
+            }
+            if define_brace_depth <= 0 && trimmed.contains('}') {
                 in_define_block = false;
+                define_brace_depth = 0;
             }
             continue;
         }
 
-        let modified_line = rewrite_custom_shapes_in_line(line, &custom_shapes, &mut in_bracket);
+        let modified_line =
+            rewrite_custom_shapes_in_line(line, &explicit_shapes, preloaded_shapes, &mut in_bracket);
         output.push_str(&modified_line);
         output.push_str(nl);
     }
@@ -159,11 +280,66 @@ pub(crate) fn preprocess_custom_shapes(input: &str) -> String {
     output
 }
 
+fn is_control_or_directive_line(trimmed: &str) -> bool {
+    let lower = trimmed.to_ascii_lowercase();
+    for kw in [
+        "if ", "elseif ", "elif ", "while ", "until ", "for ",
+        "visualizer ", "include ", "title ", "direction ",
+        "auto ", "shape ", "data ", "data{", "theme ", "theme{",
+        "layout ", "layout{", "group ",
+    ] {
+        if lower.starts_with(kw) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Checks if a preloaded standard shape token at `end_idx` is actually used as a shape prefix
+/// (i.e. followed by horizontal whitespace and then a node identifier or `[label]`,
+/// NOT followed by an edge operator, `{`, `)`, `,`, `#`, or end-of-line).
+fn is_shape_prefix_context(line: &str, end_idx: usize) -> bool {
+    let bytes = line.as_bytes();
+    let len = bytes.len();
+    if end_idx >= len || (bytes[end_idx] != b' ' && bytes[end_idx] != b'\t') {
+        return false;
+    }
+    let mut j = end_idx;
+    while j < len && (bytes[j] == b' ' || bytes[j] == b'\t') {
+        j += 1;
+    }
+    if j >= len {
+        return false;
+    }
+    let next = bytes[j];
+    // Next token must start a vertex name (letter/underscore) or `[label]` or `(` group
+    // and NOT be an edge operator (`>`, `<`, `-`, `=`, `.`, `~`, `*`, `/`, `|`), `{`, `}`, `,`, `#`, `;`
+    if next == b'[' {
+        return true;
+    }
+    if next.is_ascii_alphabetic() || next == b'_' {
+        // Also guard against trailing keywords like `then` / `do` / `else`
+        let word_end = line[j..]
+            .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .map(|o| j + o)
+            .unwrap_or(len);
+        let next_word = &line[j..word_end];
+        let nw_lower = next_word.to_ascii_lowercase();
+        if matches!(nw_lower.as_str(), "then" | "do" | "else" | "end" | "and" | "or") {
+            return false;
+        }
+        return true;
+    }
+    false
+}
+
 fn rewrite_custom_shapes_in_line(
     line: &str,
-    custom_shapes: &HashSet<String>,
+    explicit_shapes: &HashSet<String>,
+    preloaded_shapes: &HashMap<String, NodeShapeTemplate>,
     in_bracket: &mut bool,
 ) -> String {
+    let skip_preloaded = is_control_or_directive_line(line.trim());
     let mut result = String::with_capacity(line.len() + 16);
     let bytes = line.as_bytes();
     let len = bytes.len();
@@ -240,8 +416,8 @@ fn rewrite_custom_shapes_in_line(
         // Word start boundary check
         let is_word_start = i == 0 || (!bytes[i - 1].is_ascii_alphanumeric() && bytes[i - 1] != b'_');
         if is_word_start {
-            let mut matched_shape = None;
-            for shape in custom_shapes {
+            let mut matched_shape: Option<&str> = None;
+            for shape in explicit_shapes {
                 let slen = shape.len();
                 if i + slen <= len && &line[i..i + slen] == shape.as_str() {
                     // Check word end boundary: followed by whitespace, '{', or '('
@@ -250,6 +426,23 @@ fn rewrite_custom_shapes_in_line(
                         matched_shape = Some(shape.as_str());
                         break;
                     }
+                }
+            }
+
+            // If not an explicit `define` shape, check the preloaded standard shape library
+            // using strict shape-prefix lookahead so ordinary node names (e.g. `process > merge`)
+            // and `data { ... }` blocks never collide.
+            if matched_shape.is_none() && !skip_preloaded {
+                let word_end = line[i..]
+                    .find(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                    .map(|o| i + o)
+                    .unwrap_or(len);
+                let word = &line[i..word_end];
+                if !word.is_empty()
+                    && preloaded_shapes.contains_key(word)
+                    && is_shape_prefix_context(line, word_end)
+                {
+                    matched_shape = Some(word);
                 }
             }
 
@@ -308,7 +501,14 @@ impl AstBuilder {
     }
 
     pub fn parse_and_process(&mut self, input: &str) -> Result<(), String> {
-        let preprocessed = preprocess_custom_shapes(input);
+        let existing_shapes: HashSet<String> = self
+            .canvas
+            .type_registry
+            .shapes
+            .keys()
+            .cloned()
+            .collect();
+        let preprocessed = preprocess_custom_shapes_with_extra(input, &existing_shapes);
         let pairs = DiagrammerParser::parse(Rule::diagram, &preprocessed).map_err(|e| {
             let (mut line, col) = match e.line_col {
                 pest::error::LineColLocation::Pos((l, c)) => (l, c),
@@ -970,7 +1170,7 @@ impl AstBuilder {
                                 builder.auto_shape = None;
                             } else {
                                 let raw_shape = val.strip_prefix("__custom_shape__").unwrap_or(&val).trim();
-                                let sh = if builder.canvas.type_registry.shapes.contains_key(raw_shape) {
+                                let sh = if builder.canvas.type_registry.has_shape(raw_shape) {
                                     raw_shape.to_string()
                                 } else {
                                     raw_shape.to_ascii_lowercase()
@@ -1426,11 +1626,21 @@ impl AstBuilder {
     }
 
     fn process_define_block(&mut self, pair: Pair<Rule>) -> Result<(), String> {
+        self.process_define_block_inner(pair, true)
+    }
+
+    fn process_define_block_inner(
+        &mut self,
+        pair: Pair<Rule>,
+        allow_default_lib: bool,
+    ) -> Result<(), String> {
         let mut name = String::new();
         let mut width = None;
         let mut height = None;
-        let mut raw_svg = None;
+        let mut svg_layers: Vec<String> = Vec::new();
         let mut primitives = Vec::new();
+        let mut substitute: Option<ShapeSubstitute> = None;
+        let mut imported_names: Vec<String> = Vec::new();
 
         for p in pair.into_inner() {
             match p.as_rule() {
@@ -1462,8 +1672,15 @@ impl AstBuilder {
                 Rule::define_statement => {
                     for inner in p.into_inner() {
                         match inner.as_rule() {
+                            Rule::define_import_stmt => {
+                                if let Some(imp) = inner.into_inner().find(|x| {
+                                    matches!(x.as_rule(), Rule::SHAPES | Rule::substitute_ident)
+                                }) {
+                                    imported_names.push(imp.as_str().trim().to_string());
+                                }
+                            }
                             Rule::raw_svg => {
-                                raw_svg = Some(inner.as_str().trim().to_string());
+                                svg_layers.push(inner.as_str().trim().to_string());
                             }
                             Rule::geom_primitive => {
                                 let mut kw = "";
@@ -1477,6 +1694,76 @@ impl AstBuilder {
                                 }
                                 primitives.push(parse_geom_primitive(kw, args));
                             }
+                            Rule::substitute_block => {
+                                let sub = substitute.get_or_insert_with(ShapeSubstitute::default);
+                                for entry in inner.into_inner() {
+                                    if entry.as_rule() == Rule::substitute_entry {
+                                        for item in entry.into_inner() {
+                                            match item.as_rule() {
+                                                Rule::substitute_shape_entry => {
+                                                    if let Some(sh) = item.into_inner().find(|x| {
+                                                        matches!(x.as_rule(), Rule::SHAPES | Rule::substitute_ident)
+                                                    }) {
+                                                        sub.shape = Some(sh.as_str().trim().to_lowercase());
+                                                    }
+                                                }
+                                                Rule::substitute_text_entry => {
+                                                    if let Some(tv) = item.into_inner().find(|x| {
+                                                        x.as_rule() == Rule::substitute_text_val
+                                                    }) {
+                                                        let raw = tv.as_str().trim();
+                                                        let unquoted = if (raw.starts_with('"') && raw.ends_with('"'))
+                                                            || (raw.starts_with('\'') && raw.ends_with('\''))
+                                                        {
+                                                            raw[1..raw.len().saturating_sub(1)]
+                                                                .replace("\\\"", "\"")
+                                                                .replace("\\'", "'")
+                                                        } else {
+                                                            raw.to_string()
+                                                        };
+                                                        sub.text = Some(unquoted);
+                                                    }
+                                                }
+                                                Rule::substitute_theme_block => {
+                                                    for te in item.into_inner() {
+                                                        if te.as_rule() == Rule::substitute_theme_entry {
+                                                            let mut k = String::new();
+                                                            let mut v = String::new();
+                                                            for part in te.into_inner() {
+                                                                match part.as_rule() {
+                                                                    Rule::substitute_theme_key => {
+                                                                        k = part.as_str().trim().to_lowercase();
+                                                                    }
+                                                                    Rule::substitute_theme_val => {
+                                                                        let raw = part.as_str().trim();
+                                                                        v = self.handle_variable(raw);
+                                                                    }
+                                                                    _ => {}
+                                                                }
+                                                            }
+                                                            if !v.is_empty() {
+                                                                match k.as_str() {
+                                                                    "color" | "fillcolor" | "vertex-color" | "vertexcolor" => {
+                                                                        sub.color = Some(v);
+                                                                    }
+                                                                    "textcolor" | "text-color" | "fontcolor" => {
+                                                                        sub.textcolor = Some(v);
+                                                                    }
+                                                                    "style" => {
+                                                                        sub.style = Some(v.to_lowercase());
+                                                                    }
+                                                                    _ => {}
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                _ => {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             _ => {}
                         }
                     }
@@ -1486,10 +1773,69 @@ impl AstBuilder {
         }
 
         if !name.is_empty() {
-            let body = if let Some(svg) = raw_svg {
-                NodeShapeBody::Svg(svg)
+            // Resolve any `import <shape>` statements in order (base layers first, local layers on top)
+            let mut imported_svg_layers: Vec<String> = Vec::new();
+            let mut imported_primitives: Vec<GeometryPrimitive> = Vec::new();
+            for imp_name in &imported_names {
+                if imp_name == &name {
+                    continue; // ignore self-import
+                }
+                let imp_tpl = self
+                    .canvas
+                    .type_registry
+                    .shapes
+                    .get(imp_name)
+                    .or_else(|| {
+                        if allow_default_lib {
+                            default_shape_library().get(imp_name)
+                        } else {
+                            None
+                        }
+                    })
+                    .cloned();
+                if let Some(tpl) = imp_tpl {
+                    if width.is_none() {
+                        width = tpl.width;
+                    }
+                    if height.is_none() {
+                        height = tpl.height;
+                    }
+                    match tpl.body {
+                        NodeShapeBody::Svg(s) => imported_svg_layers.push(s),
+                        NodeShapeBody::Primitives(ps) => imported_primitives.extend(ps),
+                    }
+                    if let Some(imp_sub) = tpl.substitute {
+                        let sub = substitute.get_or_insert_with(ShapeSubstitute::default);
+                        if sub.shape.is_none() {
+                            sub.shape = imp_sub.shape;
+                        }
+                        if sub.text.is_none() {
+                            sub.text = imp_sub.text;
+                        }
+                        if sub.color.is_none() {
+                            sub.color = imp_sub.color;
+                        }
+                        if sub.textcolor.is_none() {
+                            sub.textcolor = imp_sub.textcolor;
+                        }
+                        if sub.style.is_none() {
+                            sub.style = imp_sub.style;
+                        }
+                    }
+                }
+            }
+
+            imported_svg_layers.extend(svg_layers);
+            imported_primitives.extend(primitives);
+
+            let body = if !imported_svg_layers.is_empty() {
+                if imported_svg_layers.len() == 1 {
+                    NodeShapeBody::Svg(imported_svg_layers.into_iter().next().unwrap())
+                } else {
+                    NodeShapeBody::Svg(compose_svg_layers(&imported_svg_layers))
+                }
             } else {
-                NodeShapeBody::Primitives(primitives)
+                NodeShapeBody::Primitives(imported_primitives)
             };
 
             let template = NodeShapeTemplate {
@@ -1497,6 +1843,7 @@ impl AstBuilder {
                 width,
                 height,
                 body,
+                substitute,
             };
             self.canvas.type_registry.insert_shape(template);
         }
@@ -1698,16 +2045,8 @@ impl AstBuilder {
             return Ok(());
         }
 
-        // 2. Check virtual built-in themes & presets
-        let virtual_content = match target.as_str() {
-            "theme/dark" | "dark" => Some("theme {\n  background: #0d1117\n  color: #c9d1d9\n  vertex-color: #161b22\n  edge-color: #58a6ff\n}\n"),
-            "theme/light" | "light" => Some("theme {\n  background: #ffffff\n  color: #24292f\n  vertex-color: #f6f8fa\n  edge-color: #0969da\n}\n"),
-            "theme/nord" | "nord" => Some("theme {\n  background: #2e3440\n  color: #eceff4\n  vertex-color: #3b4252\n  edge-color: #88c0d0\n}\n"),
-            "layout/compact" | "compact" => Some("layout {\n  node-sep: 10\n  rank-sep: 15\n  node-padding: 5\n}\n"),
-            _ => None,
-        };
-
-        if let Some(content) = virtual_content {
+        // 2. Check virtual built-in themes, layouts & shape libraries
+        if let Some(content) = builtin_include_content(target.as_str()) {
             self.parse_and_process(content)?;
             return Ok(());
         }

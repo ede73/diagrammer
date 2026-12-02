@@ -703,6 +703,21 @@ pub enum NodeShapeBody {
     Primitives(Vec<GeometryPrimitive>),
 }
 
+/// Optional fallback rendering specification for non-SVG generators (DOT, Mermaid, etc.)
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ShapeSubstitute {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub textcolor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+
 /// User-defined node shape template (`define <name>(width=W, height=H) { ... }`)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NodeShapeTemplate {
@@ -712,6 +727,8 @@ pub struct NodeShapeTemplate {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
     pub body: NodeShapeBody,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub substitute: Option<ShapeSubstitute>,
 }
 
 /// Viewport and shape specification for edge arrowheads
@@ -771,11 +788,25 @@ impl TypeRegistry {
     }
 
     pub fn get_shape(&self, name: &str) -> Option<&NodeShapeTemplate> {
-        self.shapes.get(name)
+        self.shapes
+            .get(name)
+            .or_else(|| crate::builder::default_shape_library().get(name))
     }
 
     pub fn has_shape(&self, name: &str) -> bool {
-        self.shapes.contains_key(name)
+        self.shapes.contains_key(name) || crate::builder::default_shape_library().contains_key(name)
+    }
+
+    /// Resolves a custom `define` shape for non-SVG generators (DOT, Mermaid, etc.).
+    /// Returns `None` if `name` is not a custom defined shape.
+    /// If the custom shape has no `substitute {}` block, defaults to `shape = "rect"` with no text/theme override.
+    pub fn resolve_substitute(&self, name: &str) -> Option<ShapeSubstitute> {
+        let tpl = self.get_shape(name)?;
+        let mut sub = tpl.substitute.clone().unwrap_or_default();
+        if sub.shape.is_none() {
+            sub.shape = Some("rect".to_string());
+        }
+        Some(sub)
     }
 
     pub fn insert_operator(&mut self, op: OperatorDefinition) {

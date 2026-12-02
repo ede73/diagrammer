@@ -1,0 +1,199 @@
+// Standard Flowchart Shape Library (`include "shapes/flowchart"`)
+// Pure inline vector SVG shapes with `substitute { ... }` fallbacks for non-SVG generators (DOT, Mermaid, etc.).
+
+define process {
+    <svg viewBox="0 0 120 60">
+        <rect x="2" y="2" width="116" height="56" rx="4"/>
+    </svg>
+    substitute {
+        shape rect
+    }
+}
+
+define decision {
+    <svg viewBox="0 0 120 72">
+        <polygon points="60,2 118,36 60,70 2,36"/>
+    </svg>
+    substitute {
+        shape diamond
+    }
+}
+
+define io {
+    <svg viewBox="0 0 120 60">
+        <polygon points="18,2 118,2 102,58 2,58"/>
+    </svg>
+    substitute {
+        shape input
+    }
+}
+
+define data {
+    import io
+}
+
+define predefined {
+    <svg viewBox="0 0 120 60">
+        <rect x="2" y="2" width="116" height="56" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="58"/>
+        <line x1="104" y1="2" x2="104" y2="58"/>
+    </svg>
+    substitute {
+        shape subroutine
+    }
+}
+
+define multidocument {
+    <svg viewBox="0 0 120 68">
+        <path d="M 14,4 L 116,4 L 116,46 C 92,38 66,56 14,48 Z"/>
+        <path d="M 8,10 L 110,10 L 110,52 C 86,44 60,62 8,54 Z"/>
+        <path d="M 2,16 L 104,16 L 104,58 C 80,50 54,68 2,60 Z"/>
+    </svg>
+    substitute {
+        shape document
+    }
+}
+
+define documents {
+    import multidocument
+}
+
+define manual_input {
+    <svg viewBox="0 0 120 60">
+        <polygon points="2,16 118,2 118,58 2,58"/>
+    </svg>
+    substitute {
+        shape input
+    }
+}
+
+define manual_operation {
+    <svg viewBox="0 0 120 60">
+        <polygon points="2,2 118,2 102,58 18,58"/>
+    </svg>
+    substitute {
+        shape rect
+    }
+}
+
+define operation {
+    import manual_operation
+}
+
+define internal_storage {
+    <svg viewBox="0 0 120 60">
+        <rect x="2" y="2" width="116" height="56"/>
+        <line x1="20" y1="2" x2="20" y2="58"/>
+        <line x1="2" y1="16" x2="118" y2="16"/>
+    </svg>
+    substitute {
+        shape rect
+    }
+}
+
+define stored_data {
+    <svg viewBox="0 0 120 60">
+        <path d="M 18,2 L 116,2 C 102,18 102,42 116,58 L 18,58 C 2,42 2,18 18,2 Z"/>
+    </svg>
+    substitute {
+        shape database
+    }
+}
+
+define delay {
+    <svg viewBox="0 0 120 60">
+        <path d="M 2,2 L 82,2 A 28,28 0 0,1 82,58 L 2,58 Z"/>
+    </svg>
+    substitute {
+        shape display
+    }
+}
+
+define connector {
+    <svg viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="26"/>
+    </svg>
+    substitute {
+        shape circle
+    }
+}
+
+define offpage {
+    <svg viewBox="0 0 100 70">
+        <polygon points="2,2 98,2 98,42 50,68 2,42"/>
+    </svg>
+    substitute {
+        shape rect
+    }
+}
+
+define merge {
+    <svg viewBox="0 0 100 64">
+        <polygon points="2,2 98,2 50,62"/>
+    </svg>
+    substitute {
+        shape diamond
+    }
+}
+
+define extract {
+    <svg viewBox="0 0 100 64">
+        <polygon points="50,2 98,62 2,62"/>
+    </svg>
+    substitute {
+        shape diamond
+    }
+}
+
+define summing_junction {
+    <svg viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="26"/>
+        <line x1="12" y1="12" x2="48" y2="48"/>
+        <line x1="48" y1="12" x2="12" y2="48"/>
+    </svg>
+    substitute {
+        shape circle
+        text "+"
+    }
+}
+
+define or_gate {
+    <svg viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="26"/>
+        <line x1="30" y1="4" x2="30" y2="56"/>
+        <line x1="4" y1="30" x2="56" y2="30"/>
+    </svg>
+    substitute {
+        shape circle
+        text "OR"
+    }
+}
+
+define collate {
+    <svg viewBox="0 0 80 72">
+        <polygon points="4,2 76,2 40,36 76,70 4,70 40,36"/>
+    </svg>
+    substitute {
+        shape diamond
+    }
+}
+
+define sort {
+    <svg viewBox="0 0 80 72">
+        <polygon points="40,2 76,36 40,70 4,36"/>
+        <line x1="4" y1="36" x2="76" y2="36"/>
+    </svg>
+    substitute {
+        shape diamond
+    }
+}
+
+define magnetic_tape {
+    <svg viewBox="0 0 68 60">
+        <circle cx="30" cy="30" r="26"/>
+        <line x1="30" y1="56" x2="64" y2="56"/>
+    </svg>
+    substitute {
+        shape circle
+    }
+}

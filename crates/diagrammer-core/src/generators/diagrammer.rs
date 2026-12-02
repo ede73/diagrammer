@@ -157,6 +157,29 @@ impl DiagrammerGenerator {
                     }
                 }
             }
+            if let Some(ref sub) = template.substitute {
+                out.push_str("    substitute {\n");
+                if let Some(ref sh) = sub.shape {
+                    out.push_str(&format!("        shape {}\n", sh));
+                }
+                if let Some(ref txt) = sub.text {
+                    out.push_str(&format!("        text \"{}\"\n", txt.replace('"', "\\\"")));
+                }
+                if sub.color.is_some() || sub.textcolor.is_some() || sub.style.is_some() {
+                    out.push_str("        theme {\n");
+                    if let Some(ref c) = sub.color {
+                        out.push_str(&format!("            color {}\n", c));
+                    }
+                    if let Some(ref tc) = sub.textcolor {
+                        out.push_str(&format!("            textcolor {}\n", tc));
+                    }
+                    if let Some(ref st) = sub.style {
+                        out.push_str(&format!("            style {}\n", st));
+                    }
+                    out.push_str("        }\n");
+                }
+                out.push_str("    }\n");
+            }
             out.push_str("}\n\n");
         }
 

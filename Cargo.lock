@@ -422,6 +422,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "diagrammer-ffi"
+version = "0.1.0"
+dependencies = [
+ "diagrammer-core",
+ "serde_json",
+]
+
+[[package]]
 name = "diagrammer-wasm"
 version = "0.1.0"
 dependencies = [

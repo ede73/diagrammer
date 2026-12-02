@@ -456,7 +456,7 @@ fn draw_step(cx: f64, y: f64, w: f64, h: f64, id: &str, label: &str, shape: &str
         draw_diamond(cx, cy, w, h, label, fill, out);
         return;
     }
-    let rx = if shape == "beginpoint" || shape == "endpoint" || shape == "stadium" {
+    let rx = if shape == "beginpoint" || shape == "endpoint" || shape == "stadium" || shape == "terminator" {
         h / 2.0
     } else {
         8.0
@@ -1090,10 +1090,14 @@ t2[Cab 2]
 auto edge connect off
 auto node shape cloud
 t3[Cloud Node]
+auto connect off
+auto shape diamond
+t4[Diamond Node]
 "#;
         let lenient_canvas = AstBuilder::new().build(lenient_src).expect("lenient auto syntax parse failed");
         assert!(lenient_canvas.get_edges().iter().any(|e| e.left == "t1" && e.right == "t2"));
         assert!(!lenient_canvas.get_edges().iter().any(|e| e.left == "t2" && e.right == "t3"));
+        assert!(!lenient_canvas.get_edges().iter().any(|e| e.left == "t3" && e.right == "t4"));
         let t1_shape = lenient_canvas.get_flattened_vertices().into_iter().find_map(|obj| match obj {
             GraphObject::Vertex(v) if v.name == "t1" => v.shape.clone(),
             GraphObject::VertexRef { vertex } if vertex.name == "t1" => vertex.shape.clone(),
@@ -1104,7 +1108,13 @@ t3[Cloud Node]
             GraphObject::VertexRef { vertex } if vertex.name == "t3" => vertex.shape.clone(),
             _ => None,
         });
+        let t4_shape = lenient_canvas.get_flattened_vertices().into_iter().find_map(|obj| match obj {
+            GraphObject::Vertex(v) if v.name == "t4" => v.shape.clone(),
+            GraphObject::VertexRef { vertex } if vertex.name == "t4" => vertex.shape.clone(),
+            _ => None,
+        });
         assert_eq!(t1_shape.as_deref(), Some("taxi"));
         assert_eq!(t3_shape.as_deref(), Some("cloud"));
+        assert_eq!(t4_shape.as_deref(), Some("diamond"));
     }
 }

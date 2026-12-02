@@ -68,7 +68,7 @@ SHAPES = @{
     (^"actor" | ^"beginpoint" | ^"right" | ^"circle" | ^"cloud" | ^"condition" | ^"database" |
      ^"default" | ^"diamond" | ^"dots" | ^"doublecircle" | ^"ellipse" | ^"endpoint" | ^"input" |
      ^"loopin" | ^"loopout" | ^"mail" | ^"document" | ^"display" | ^"note" | ^"record" |
-     ^"roundedbox" | ^"square" | ^"left" | ^"loop" | ^"subroutine" | ^"preparation" | ^"rect" | ^"folder")
+     ^"roundedbox" | ^"square" | ^"left" | ^"loop" | ^"subroutine" | ^"preparation" | ^"rect" | ^"folder" | ^"terminator" | ^"stadium")
     ~ !(ASCII_ALPHANUMERIC | "_")
 }
 
@@ -182,7 +182,10 @@ auto_item = { auto_subblock | auto_entry }
 /// @example auto {\n    node shape roundedbox\n    edge connect on\n}\nauto edge connect off
 /// Sets location-onwards automatic structural/behavioral defaults (including user-defined shapes). Supports nested blocks (`auto { node { shape taxi } edge { connect on } }`), flat entries (`auto { node shape taxi; edge connect on }`), and one-liners (`auto node shape taxi`, `auto edge connect on`). Visual colors belong in `theme { ... }`. Unknown sub-blocks or keys are safely ignored for forward compatibility.
 auto_block = { AUTO_KW ~ "{" ~ auto_item* ~ "}" }
-auto_stmt = ${ AUTO_KW ~ SAME_LINE_SPACE+ ~ auto_key ~ SAME_LINE_SPACE+ ~ auto_key ~ SAME_LINE_SPACE* ~ (":" | "=")? ~ SAME_LINE_SPACE* ~ auto_value ~ SAME_LINE_SPACE* ~ ";"? }
+auto_stmt = ${
+    AUTO_KW ~ SAME_LINE_SPACE+ ~ auto_key ~ SAME_LINE_SPACE+ ~ auto_key ~ SAME_LINE_SPACE* ~ (":" | "=")? ~ SAME_LINE_SPACE* ~ auto_value ~ SAME_LINE_SPACE* ~ ";"?
+  | AUTO_KW ~ SAME_LINE_SPACE+ ~ auto_key ~ SAME_LINE_SPACE* ~ (":" | "=")? ~ SAME_LINE_SPACE* ~ auto_value ~ SAME_LINE_SPACE* ~ ";"?
+}
 
 layout_order_op = @{ (^"before" | ^"after") ~ !(ASCII_ALPHANUMERIC | "_" | "-") }
 layout_prefix_kw = @{

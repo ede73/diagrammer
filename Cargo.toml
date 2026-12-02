@@ -3,6 +3,7 @@ members = [
     "crates/diagrammer-core",
     "crates/diagrammer-wasm",
     "crates/diagrammer-cli",
+    "crates/diagrammer-ffi",
     "crates/diagrammer-browser-tests",
 ]
 resolver = "2"

@@ -396,7 +396,7 @@ fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_
 fn get_digraph_shape(shape: &str) -> (&'static str, Vec<(&'static str, &'static str)>) {
     match shape {
         "actor" => ("cds", vec![]),
-        "beginpoint" => ("box", vec![("style", "rounded")]),
+        "beginpoint" | "terminator" | "stadium" => ("box", vec![("style", "rounded")]),
         "circle" => ("circle", vec![]),
         "cloud" => ("tripleoctagon", vec![]),
         "condition" => ("Mdiamond", vec![]),

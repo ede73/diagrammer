@@ -283,7 +283,7 @@ pub fn render_svg_node(
         }
         // "rounded", "roundedbox", "beginpoint", "endpoint", default
         _ => {
-            let rx = if shape == "beginpoint" || shape == "endpoint" { 20.0 } else { 8.0 };
+            let rx = if shape == "beginpoint" || shape == "endpoint" || shape == "terminator" || shape == "stadium" { 20.0 } else { 8.0 };
             out.push_str(&format!(
                 r##"      <rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" rx="{:.1}" ry="{:.1}" fill="{}" stroke="{}" stroke-width="{}"{} />
 "##,

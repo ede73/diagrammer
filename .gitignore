@@ -27,3 +27,10 @@ js/mscgen
 
 
 target/
+kmp/local.properties
+kmp/.gradle/
+kmp/.kotlin/
+kmp/.idea/
+kmp/build/
+kmp/*/build/
+screenshots/

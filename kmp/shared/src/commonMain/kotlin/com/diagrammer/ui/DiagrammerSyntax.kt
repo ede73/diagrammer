@@ -97,6 +97,12 @@ internal val SnippetPaletteItems: List<PaletteItem> = listOf(
         snippet = "do\n    poll[Check Status] #0ea5e9\nuntil complete",
     ),
     PaletteItem(
+        label = "Auto Defaults Block",
+        glyph = "⚙",
+        description = "Location-onwards shape, color & auto-edge",
+        snippet = "auto {\n    shape roundedbox\n    color #2563eb\n    edge on\n}",
+    ),
+    PaletteItem(
         label = "Theme Block",
         glyph = "◐",
         description = "Custom background & palette",
@@ -298,9 +304,9 @@ internal fun extractAllNodeIdsFromSvg(svg: String): List<String> {
 }
 
 private val keywords = setOf(
-    "visualizer", "generator", "theme", "group", "end", "if", "then", "else", "elseif",
+    "visualizer", "generator", "theme", "auto", "group", "end", "if", "then", "else", "elseif",
     "do", "until", "while", "repeat", "data", "include", "import", "style", "layout",
-    "direction", "true", "false",
+    "direction", "true", "false", "on", "off",
 )
 
 private val shapeKeywords = ShapePaletteItems.map { it.label }.toSet()

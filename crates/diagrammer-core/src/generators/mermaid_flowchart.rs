@@ -142,6 +142,7 @@ fn format_vertex(obj: &GraphObject) -> String {
     let shape = obj.get_shape().unwrap_or("default");
 
     match shape {
+        "terminator" | "stadium" => format!("{}([\"{}\"])", id, escaped_label),
         "round" | "rounded" | "roundedbox" => format!("{}[\"{}\"]", id, escaped_label),
         "circle" => format!("{}((\"{}\"))", id, escaped_label),
         "doublecircle" => format!("{}(((\"{}\")))", id, escaped_label),

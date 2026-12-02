@@ -1,7 +1,4 @@
-import { visualizeCirclePacked } from './visualizations/visualizeCirclePacked.js';
 import { visualizeGraphviz } from './visualizations/visualizeGraphviz.js';
-import { visualizeRadialDendrogram } from './visualizations/visualizeRadialDendrogram.js';
-import { visualizeReingoldTilford } from './visualizations/visualizeReingoldTilford.js';
 import { visualizeSankey } from './visualizations/visualizeSankey.js';
 import { visualizeNativeSequence } from './visualizations/visualizeNativeSequence.js';
 import { visualizeLayered } from './visualizations/visualizeLayered.js';
@@ -110,16 +107,13 @@ const _visualizations = [
         `-T${format}`
     ], { family: 'Graphviz', engine: 'sfdp', description: 'Scalable force-directed (CLI only)' }),
 
-    new Visualization('reingoldtilford', 'D3.js: Reingold-Tilford (Tree)', 'dendrogram', visualizeReingoldTilford, undefined, { family: 'D3.js', engine: 'Reingold-Tilford', description: 'Tidy tree hierarchy' }),
-    new Visualization('radialdendrogram', 'D3.js: Radial Dendrogram', 'dendrogram', visualizeRadialDendrogram, undefined, { family: 'D3.js', engine: 'Radial Dendrogram', description: 'Radial circular tree' }),
-    new Visualization('circlepacked', 'D3.js: Circle Packed', 'dendrogram', visualizeCirclePacked, undefined, { family: 'D3.js', engine: 'Circle Packed', description: 'Nested enclosure circles' }),
-
     new Visualization('native_sequence', 'Diagrammer: Native Sequence [WASM]', 'native_sequence', visualizeNativeSequence, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency vector sequence diagram' }),
     new Visualization('sankey', 'Diagrammer: Sankey Flow [WASM]', 'sankey', visualizeSankey, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency Sankey flow diagram (inline weights, CSV, JSON, XML)' }),
     new Visualization('layered', 'Diagrammer: Layered DAG [WASM]', 'layered', visualizeLayered, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency hierarchical DAG and UML flowchart engine' }),
     new Visualization('flowchart', 'Diagrammer: Flowchart (ISO 5807) [WASM]', 'flowchart', visualizeFlowchart, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency structured flowchart engine (if/else, while, do-until)' }),
     new Visualization('swimlane', 'Diagrammer: Swimlane [WASM]', 'swimlane', visualizeSwimlane, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency multi-lane process swimlane engine' }),
-    new Visualization('tree', 'Diagrammer: Tree / Dendrogram [WASM]', 'tree', visualizeTree, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency tree and radial dendrogram engine' }),
+    new Visualization('tree', 'Diagrammer: Tree / Dendrogram [WASM]', 'tree', visualizeTree, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency tidy tree dendrogram engine' }),
+    new Visualization('radialdendrogram', 'Diagrammer: Radial Dendrogram [WASM]', 'radialdendrogram', visualizeTree, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency radial circular dendrogram engine' }),
     new Visualization('network_bus', 'Diagrammer: Network Bus [WASM]', 'grid', visualizeGrid, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency network architecture and multi-subnet bus engine' }),
     new Visualization('grid', 'Diagrammer: 2D Matrix Grid [WASM]', 'grid', visualizeGrid, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency 2D matrix grid engine' }),
     new Visualization('state', 'Diagrammer: State Machine [WASM]', 'state', visualizeState, undefined, { family: 'Diagrammer Native', engine: 'Rust Layout Engine', runtime: 'wasm', description: 'First-party zero-dependency state machine & lifecycle engine' }),

@@ -1,6 +1,5 @@
 pub mod ast_record;
 pub mod chord;
-pub mod dendrogram;
 pub mod diagrammer;
 pub mod digraph;
 pub mod flowchart;
@@ -120,9 +119,6 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "diagrammer" | "ast2code" | "ast_to_code" => Some(Box::new(diagrammer::DiagrammerGenerator)),
         "ast_record" => Some(Box::new(ast_record::ASTRecord)),
         "layered" | "dag" => Some(Box::new(layered::LayeredGenerator)),
-        "circlepacked" | "dendrogram" | "radialdendrogram" | "reingoldtilford" => {
-            Some(Box::new(dendrogram::Dendrogram))
-        }
         "circo" | "digraph" | "dot" | "fdp" | "neato" | "osage" | "patchwork" | "sfdp" | "twopi" => {
             Some(Box::new(digraph::DiGraph))
         }
@@ -152,7 +148,12 @@ pub fn make_generator(name: &str) -> Option<Box<dyn Generator>> {
         "sankey_json" => Some(Box::new(sankey::Sankey)),
         "state" | "statechart" | "fsm" => Some(Box::new(state::StateGenerator)),
         "swimlane" | "swimlanes" => Some(Box::new(swimlane::SwimlaneGenerator)),
-        "tree" | "radial" | "native_tree" | "fan" => Some(Box::new(tree::TreeGenerator)),
+        "tree" | "native_tree" | "dendrogram" | "reingoldtilford" => {
+            Some(Box::new(tree::TreeGenerator { force_radial: false }))
+        }
+        "radial" | "radialdendrogram" | "fan" => {
+            Some(Box::new(tree::TreeGenerator { force_radial: true }))
+        }
         "venn" => Some(Box::new(venn::VennGenerator)),
         "chord" => Some(Box::new(chord::ChordGenerator)),
         "flowchart" | "flow" => Some(Box::new(flowchart::FlowchartGenerator)),
@@ -174,9 +175,11 @@ mod tests {
 
     #[test]
     fn test_make_generator_dendrogram_variants() {
-        let variants = ["dendrogram", "circlepacked", "radialdendrogram", "reingoldtilford"];
+        let variants = ["dendrogram", "radialdendrogram", "reingoldtilford", "tree", "radial"];
         for variant in &variants {
-            assert!(make_generator(variant).is_some(), "Variant '{}' should produce a generator", variant);
+            let generator = make_generator(variant).unwrap_or_else(|| panic!("Variant '{}' should produce a generator", variant));
+            let out = generator.generate(&crate::ast::GraphCanvas::new());
+            assert!(out.contains("<svg"), "Variant '{}' should emit native SVG", variant);
         }
     }
 

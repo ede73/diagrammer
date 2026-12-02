@@ -159,6 +159,11 @@ export function exampleChanged() {
     const e = getSelectElement('diagrammer-example');
     const doc = e.options[e.selectedIndex].value;
     console.debug(`exampleChanged(${doc})`);
+    if (typeof window !== 'undefined' && window.__DIAGRAMMER_EMBEDDED_EXAMPLES__ && Object.prototype.hasOwnProperty.call(window.__DIAGRAMMER_EMBEDDED_EXAMPLES__, doc)) {
+        setGraphText(String(window.__DIAGRAMMER_EMBEDDED_EXAMPLES__[doc]));
+        parseAndRegenerate(true, doc);
+        return;
+    }
     makeHTTPGet(`tests/${doc}`, (msg) => {
         setGraphText(String(msg));
         parseAndRegenerate(true, doc);

@@ -1,36 +1,48 @@
-import 'jquery';
 export function makeHTTPPost(url, data, successCallback, errorCallback) {
-    $.ajax({
-        type: 'POST',
-        async: true,
-        cache: false,
-        url,
-        data,
-        headers: {
-            'Access-Control-Allow-Origin': '*'
-        },
-        contentType: 'application/json; charset=utf-8',
-        success: (data, textStatus, jqXHR) => {
-            const contentType = jqXHR.getResponseHeader('content-type');
-            if (contentType === 'image/png') {
-                successCallback(data);
+    fetch(url, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: data,
+    })
+        .then(async (resp) => {
+            const ct = resp.headers.get('content-type') || '';
+            const text = await resp.text();
+            if (!resp.ok) {
+                if (errorCallback) errorCallback(resp.status, resp.statusText, text);
+                return;
             }
-            else {
-                successCallback(String(data));
+            if (ct === 'image/png') {
+                successCallback(text);
+            } else {
+                successCallback(String(text));
             }
-        },
-        error: (jqXHR, textStatus, errorThrown) => { errorCallback(jqXHR.status, jqXHR.statusText, jqXHR.responseText); }
-    });
+        })
+        .catch((err) => {
+            if (errorCallback) errorCallback(0, String(err), String(err));
+        });
 }
+
 export function makeHTTPGet(url, successCallback, errorCallback, contentType, dataType) {
-    $.ajax({
-        type: 'GET',
-        async: true,
-        cache: false,
-        contentType,
-        dataType,
-        url,
-        success: (data, textStatus, jqXHR) => { successCallback(data); },
-        error: (jqXHR, textStatus, _errorThrown) => { errorCallback(jqXHR.status, jqXHR.statusText, jqXHR.responseText); }
-    });
+    const headers = contentType ? { 'Content-Type': contentType } : {};
+    fetch(url, { method: 'GET', cache: 'no-store', headers })
+        .then(async (resp) => {
+            const text = await resp.text();
+            if (!resp.ok) {
+                if (errorCallback) errorCallback(resp.status, resp.statusText, text);
+                return;
+            }
+            if (dataType === 'json') {
+                try {
+                    successCallback(JSON.parse(text));
+                } catch (e) {
+                    if (errorCallback) errorCallback(resp.status, 'JSON parse error', String(e));
+                }
+            } else {
+                successCallback(text);
+            }
+        })
+        .catch((err) => {
+            if (errorCallback) errorCallback(0, String(err), String(err));
+        });
 }

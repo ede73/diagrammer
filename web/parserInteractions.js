@@ -7,6 +7,10 @@ let wasmInitPromise = null;
 async function loadWasm() {
     if (wasmModule)
         return wasmModule;
+    if (typeof window !== 'undefined' && window.__DIAGRAMMER_WASM_MODULE__) {
+        wasmModule = window.__DIAGRAMMER_WASM_MODULE__;
+        return wasmModule;
+    }
     if (!wasmInitPromise) {
         wasmInitPromise = (async () => {
             try {

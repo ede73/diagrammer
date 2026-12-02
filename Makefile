@@ -69,6 +69,10 @@ rust_browser_tests:
 test: all
 	make -C tests
 
+.PHONY: standalone
+standalone: all
+	@python3 scripts/build_standalone.py
+
 watch:
 	scripts/watch.sh &
 

@@ -177,7 +177,7 @@ fn test_parsetree_generator_parity() {
 
 #[test]
 fn test_sankey_generator_parity() {
-    let generator = make_generator("sankey").expect("Failed to create sankey generator");
+    let generator = make_generator("sankey_json").expect("Failed to create sankey_json generator");
 
     let test_cases = ["sankey"];
 

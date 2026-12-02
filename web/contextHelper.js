@@ -9,9 +9,9 @@ import { getGraphText, setGraphText, parseAndRegenerate } from './editorInteract
 export const CONTEXT_HELP_DATA = {
     sankey: {
         title: 'Sankey Flow Diagram',
-        badge: 'D3.js Flow',
-        syntax: '<code>"weight"Source &gt; "weight"Target</code> (e.g. <code>"100"enter &gt; "75"browse</code>)',
-        tip: 'Weighted flows: quote numbers before node names. Multi-splits use comma lists.',
+        badge: 'Sankey Flow',
+        syntax: '<code>enter &gt; (ad 700, search 200)</code> or <code>data { csv { ... } }</code>',
+        tip: 'Weighted flows via bare numbers, percentages, or declarative CSV/JSON/XML data blocks.',
         actions: [
             {
                 label: '+ Add Weighted Flow',

@@ -3871,7 +3871,7 @@ fn test_pure_rust_browser_all_sankey_data_and_weights_examples() {
                 sel.value = f;
                 window.exampleChanged();
                 await new Promise(r => setTimeout(r, 800));
-                const svg = document.querySelector("#diagrammer-graph svg#the_SVG_ID");
+                const svg = document.querySelector("#diagrammer-graph svg.diagrammer-sankey-svg");
                 const nodeCount = svg ? svg.querySelectorAll(".sankey-node").length : 0;
                 const linkCount = svg ? svg.querySelectorAll(".sankey-link, .sankey-links path").length : 0;
                 const errEl = document.getElementById("diagrammer-error");
@@ -3904,7 +3904,7 @@ fn test_pure_rust_browser_all_sankey_data_and_weights_examples() {
         assert_eq!(entry.get("errText").and_then(|v| v.as_str()), Some(""), "{} had UI error: {:?}", f, entry);
     }
 
-    println!("Pure Rust browser test passed: ALL 4 Sankey examples (weights, csv, json, xml) rendered 14 nodes & 21 links cleanly in D3.js!");
+    println!("Pure Rust browser test passed: ALL 4 Sankey examples (weights, csv, json, xml) rendered 14 nodes & 21 links cleanly in pure-Rust native WASM!");
 }
 
 #[test]

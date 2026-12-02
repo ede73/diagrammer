@@ -1291,7 +1291,7 @@ mod tests {
         assert_eq!(ad_edge.weight_is_percent, Some(true));
 
         // Sankey generator computes exact 399 (57% of 700) and 301 (43% of 700)
-        let sankey_json = crate::generators::make_generator("sankey").unwrap().generate(&canvas);
+        let sankey_json = crate::generators::make_generator("sankey_json").unwrap().generate(&canvas);
         assert!(sankey_json.contains("\"value\": 399") || sankey_json.contains("\"value\":399"), "Sankey:\n{}", sankey_json);
         assert!(sankey_json.contains("\"value\": 301") || sankey_json.contains("\"value\":301"), "Sankey:\n{}", sankey_json);
     }
@@ -1383,7 +1383,7 @@ mod tests {
 
             let canvas = cst.desugar_to_canvas()
                 .unwrap_or_else(|e| panic!("Desugar failed for {}: {}", fname, e));
-            let sankey_str = crate::generators::make_generator("sankey")
+            let sankey_str = crate::generators::make_generator("sankey_json")
                 .unwrap()
                 .generate(&canvas);
             let doc: serde_json::Value = serde_json::from_str(&sankey_str)

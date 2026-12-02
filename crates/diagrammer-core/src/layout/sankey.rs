@@ -490,4 +490,21 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_native_rust_sankey_custom_colors_multiline_and_empty() {
+        // Empty graph
+        let empty_cst = CstDocument::parse("visualizer sankey\n").unwrap();
+        let empty_svg = render_sankey_svg(&empty_cst.desugar_to_canvas().unwrap());
+        assert!(empty_svg.contains("Empty Sankey diagram"));
+
+        // Custom node colors + multi-line bracket label + unweighted fallback
+        let src = "visualizer sankey\na[Source\nNode] #ff5500 > b[Target] #00aa88\n";
+        let cst = CstDocument::parse(src).unwrap();
+        let svg = render_sankey_svg(&cst.desugar_to_canvas().unwrap());
+        assert!(svg.contains("#ff5500"), "Must preserve custom source color");
+        assert!(svg.contains("#00aa88"), "Must preserve custom target color");
+        assert!(svg.contains("<tspan"), "Must render multi-line label with <tspan>");
+        assert!(svg.contains("class=\"sankey-link\""), "Must render unweighted link gracefully");
+    }
 }

@@ -12,13 +12,11 @@ Diagrammer AutoDocs & Visual Gallery Generator (Amiga AutoDocs style).
 Zero external Python dependencies (stdlib only).
 """
 
-import html
-import json
 import os
 import re
 import subprocess
 import sys
-from collections import OrderedDict, defaultdict
+from collections import OrderedDict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -208,135 +206,6 @@ def render_diagrammer_svg(code: str, visualizer: str) -> str:
     if not svg.startswith("<svg"):
         raise RuntimeError(f"`./diagrammer {visualizer}` did not output SVG (got: {svg[:80]!r})")
     return svg + "\n"
-
-
-def render_sankey_svg(code: str) -> str:
-    if not DIAGRAMMER_BIN.exists():
-        raise RuntimeError(f"Native CLI binary not found at {DIAGRAMMER_BIN}. Run `make all` first.")
-    proc = subprocess.run(
-        [str(DIAGRAMMER_BIN), "sankey"],
-        input=code,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"`./diagrammer sankey` failed: {proc.stderr.strip()}")
-    data = json.loads(proc.stdout)
-    nodes = data.get("nodes", [])
-    links = data.get("links", [])
-    n = len(nodes)
-    if n == 0:
-        raise RuntimeError("Sankey JSON has 0 nodes")
-
-    # Compute topological column for each node
-    depth = [0] * n
-    for _ in range(n):
-        changed = False
-        for lk in links:
-            s, t = lk["source"], lk["target"]
-            if depth[t] < depth[s] + 1:
-                depth[t] = depth[s] + 1
-                changed = True
-        if not changed:
-            break
-
-    max_col = max(depth) if depth else 0
-    cols = defaultdict(list)
-    for idx, d in enumerate(depth):
-        cols[d].append(idx)
-
-    in_sum = [0.0] * n
-    out_sum = [0.0] * n
-    for lk in links:
-        val = float(lk.get("value", 1.0))
-        out_sum[lk["source"]] += val
-        in_sum[lk["target"]] += val
-    node_val = [max(in_sum[i], out_sum[i], 1.0) for i in range(n)]
-
-    W, H = 920.0, 380.0
-    pad_x, pad_y = 24.0, 26.0
-    node_w = 16.0
-    gap_y = 12.0
-    usable_h = H - 2 * pad_y
-
-    # Uniform scale across all columns so flow widths match
-    scale = min(
-        (usable_h - gap_y * max(0, len(c_nodes) - 1)) / max(sum(node_val[i] for i in c_nodes), 1.0)
-        for c_nodes in cols.values()
-    )
-
-    col_step = (W - 2 * pad_x - node_w) / max(max_col, 1)
-    nx = [0.0] * n
-    ny = [0.0] * n
-    nh = [0.0] * n
-
-    for c, c_nodes in cols.items():
-        # Sort largest first for clean visual balance
-        c_nodes.sort(key=lambda i: -node_val[i])
-        total_h = sum(max(node_val[i] * scale, 6.0) for i in c_nodes) + gap_y * max(0, len(c_nodes) - 1)
-        y = pad_y + max(0.0, (usable_h - total_h) / 2.0)
-        x = pad_x + c * col_step
-        for i in c_nodes:
-            h = max(node_val[i] * scale, 6.0)
-            nx[i], ny[i], nh[i] = x, y, h
-            y += h + gap_y
-
-    palette = [
-        "#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899",
-        "#06b6d4", "#f97316", "#6366f1", "#14b8a6", "#e11d48",
-    ]
-    node_col = [palette[i % len(palette)] for i in range(n)]
-
-    # Sort links by target y to minimize crossings
-    sorted_links = sorted(links, key=lambda lk: (ny[lk["source"]], ny[lk["target"]]))
-    src_off = [0.0] * n
-    dst_off = [0.0] * n
-
-    lines = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" width="{W:.0f}" height="{H:.0f}" class="diagrammer-sankey-svg" style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, sans-serif; background: transparent;">',
-    ]
-
-    # Ribbons
-    for lk in sorted_links:
-        s, t = lk["source"], lk["target"]
-        val = float(lk.get("value", 1.0))
-        lw = max(val * scale, 1.5)
-        x0 = nx[s] + node_w
-        y0 = ny[s] + src_off[s] + lw / 2.0
-        x1 = nx[t]
-        y1 = ny[t] + dst_off[t] + lw / 2.0
-        src_off[s] += lw
-        dst_off[t] += lw
-        cx = (x0 + x1) / 2.0
-        col = node_col[s]
-        lines.append(
-            f'  <path d="M {x0:.1f} {y0:.1f} C {cx:.1f} {y0:.1f}, {cx:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}" '
-            f'fill="none" stroke="{col}" stroke-width="{lw:.1f}" stroke-opacity="0.42" />'
-        )
-
-    # Nodes & Labels
-    for i in range(n):
-        col = node_col[i]
-        raw_name = nodes[i].get("name", str(i)).replace("\n", " ")
-        esc_name = html.escape(raw_name)
-        lines.append(
-            f'  <rect x="{nx[i]:.1f}" y="{ny[i]:.1f}" width="{node_w:.1f}" height="{nh[i]:.1f}" rx="3" fill="{col}" stroke="#0f172a" stroke-width="1" />'
-        )
-        ly = ny[i] + nh[i] / 2.0
-        if depth[i] == max_col:
-            lx = nx[i] - 7.0
-            anchor = "end"
-        else:
-            lx = nx[i] + node_w + 7.0
-            anchor = "start"
-        lines.append(
-            f'  <text x="{lx:.1f}" y="{ly:.1f}" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" '
-            f'font-size="11.5" font-weight="600" text-anchor="{anchor}" dominant-baseline="central">{esc_name}</text>'
-        )
-
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
 
 
 def parse_directive_attrs(attr_str: str) -> dict:

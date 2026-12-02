@@ -43,6 +43,7 @@ pub fn extract_sankey_graph(canvas: &GraphCanvas) -> SankeyGraph {
         let display_name = label.unwrap_or(name);
         let color = match vertex {
             crate::ast::GraphObject::Vertex(v) => v.color.clone(),
+            crate::ast::GraphObject::VertexRef { vertex: v } => v.color.clone(),
             _ => None,
         };
         nodes.push(SankeyNodeData {

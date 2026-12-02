@@ -1,9 +1,9 @@
 visualizer dot
 
 ablack
-b;label
+b[label]
 cblue#0000ff
-dred#ff0000;red with label, c with blue, b has label, a without, e links to f
+dred[red with label, c with blue, b has label, a without, e links to f] #ff0000
 eblack>fblack
 gblack>hblack;g links to h
 iblue#0000ff>j

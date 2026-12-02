@@ -32,30 +32,30 @@ Diagrammer separates every diagram into **four orthogonal pillars**:
 
 ## Nodes & Labels
 
-### Bracketed Node Label (Single-line & Multi-line) (`NODE_BRACKET_LABEL`)
+### Bracketed Node & Group Label (`[...]`, Single-line & Multi-line) (`NODE_BRACKET_LABEL`)
 
-Inline visual label on a node. Use `id[Text]` for an aliased ID or `[Text]` for a freeform text-as-identity node (repeating `[Text]` links to the exact same vertex). Escape `]` as `\]`.
+Preferred inline visual label on nodes and groups. Use `id[Text] #color` for an aliased ID, `[Text]` for a freeform text-as-identity node (repeating `[Text]` links to the exact same vertex), or `{Group[Title]` for groups. Escape `]` as `\]`.
 
 ```ebnf
 NODE_BRACKET_LABEL ::= "[" , ("\\]" | !"]" , ANY)* , "]" ;
 ```
 
 ```diagrammer
-gw[API Gateway] > [Multi
+gw[API Gateway] #2563eb > [Multi
 Line
 Node]
 ```
 
-### End-of-Line Label (`LABEL`)
+### Semicolon Label (`;` — Deprecated) (`LABEL`)
 
-Semicolon label extending to the end of the line. Applies to the vertex on standalone declarations, to the edge(s) on edge chains, or to the group on `{Name; Label`.
+**Deprecated** legacy end-of-line label syntax retained for backwards compatibility. Prefer `[Label]` on nodes and groups (`node[Label] #color`, `{Group[Label]`) and `"Label"` on edges (`a > "Label" b`).
 
 ```ebnf
 LABEL ::= ";" , (!"\n" , ANY)* ;
 ```
 
 ```diagrammer
-node1; Display Name[https://example.com]
+node1[Display Name] #2563eb   // preferred over legacy: node1; Display Name
 ```
 
 ### Built-in Node Shapes (`SHAPES`)
@@ -91,7 +91,7 @@ dashed rounded box1
 Combines optional style, shape, identifier/bracket-label, compass port, color, icon image, and numeric weight in any order.
 
 ```ebnf
-vertex_attrs ::= vertex_name_spec , (COMPASS | color_or_variable | IMAGE | WEIGHT)* ;
+vertex_attrs ::= vertex_name_spec , ((COMPASS | color_or_variable | IMAGE | WEIGHT))* ;
 ```
 
 ```diagrammer
@@ -139,12 +139,12 @@ edge_connector ::= INLINE_STRING? , COMPASS? , EVENT , COMPASS? , color_or_varia
 ```
 
 ```diagrammer
-Order "1" > "0..*" LineItem; contains
+Order "1" > "0..*" LineItem
 ```
 
 ### Event Chain (`event_chain`)
 
-Chains two or more vertex targets with edge connectors and an optional end-of-line `;` center label.
+Chains two or more vertex targets with edge connectors. Legacy trailing `; label` syntax is deprecated in favor of inline `"label"` on edges and `[Label]` on nodes.
 
 ```ebnf
 event_chain ::=
@@ -153,7 +153,7 @@ event_chain ::=
 ```
 
 ```diagrammer
-a > "req" b > "resp" c; end-to-end flow
+a > "req" b > "resp" c
 ```
 
 ## Weights & Data
@@ -194,20 +194,20 @@ data {
 
 ### Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`) (`group_start`)
 
-Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#6-swimlane-process).
+Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports bracketed labels (`{Auth[Authentication Handshake]`, `{!Person[Person]`, `{[Anonymous Group]`), optional `#color`, and legacy `; Label` (deprecated). Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#6-swimlane-process).
 
 ```ebnf
 group_start ::=
-    (GROUP_KW | "{") , "!"? , NAME? , color_or_variable? , LABEL? }
+    (GROUP_KW | "{") , "!"? , NAME? , (NODE_BRACKET_LABEL , color_or_variable? | color_or_variable , (NODE_BRACKET_LABEL | LABEL)? | LABEL)? }
     group_end = { GROUP_KW , "end" | "}" ;
 ```
 
 ```diagrammer
-{!Person; Person
-    name; +String
+{!Person[Person]
+    name[+String]
 }
-{!Course; Course
-    name; +String
+{!Course[Course]
+    name[+String]
 }
 Course!name > Person!name
 ```
@@ -306,7 +306,7 @@ visualizer ::= VISUALIZER_KW , NAME ;
 
 ```diagrammer
 visualizer layered
-{Auth; Handshake
+{Auth[Handshake]
     visualizer native_sequence
     Client > "SYN" Server
 }

@@ -2,16 +2,16 @@ visualizer state
 
 DataModel > AuditSync > Committed
 
-{DataModel; Domain Entities
+{DataModel[Domain Entities]
     visualizer layered
     
-    {User; User
-        id; +UUID
-        name; +String
+    {User[User]
+        id[+UUID]
+        name[+String]
     }
 }
 
-{AuditSync; Ledger Exchange
+{AuditSync[Ledger Exchange]
     visualizer native_sequence
     Service > "Log" AuditDB
 }

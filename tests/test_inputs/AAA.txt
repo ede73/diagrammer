@@ -4,25 +4,25 @@ visualizer swimlane
 // Multi-Lane Business Process (Swimlanes)
 // ==========================================
 
-{!Customer; Customer (Storefront)
-    cart;View Cart
-    checkout;Click Checkout
-    notify;Receive Confirmation
+{!Customer[Customer (Storefront)]
+    cart[View Cart]
+    checkout[Click Checkout]
+    notify[Receive Confirmation]
 }
 
-{!Gateway; API Gateway & Security
-    rate_limit;Rate Limit Check
-    auth_token;Validate Session Token
+{!Gateway[API Gateway & Security]
+    rate_limit[Rate Limit Check]
+    auth_token[Validate Session Token]
 }
 
-{!Fulfillment; Order Management
-    reserve_stock;Reserve Warehouse Stock
-    pack_ship;Pack & Dispatch
+{!Fulfillment[Order Management]
+    reserve_stock[Reserve Warehouse Stock]
+    pack_ship[Pack & Dispatch]
 }
 
-{!Payment; Payment Provider (Stripe/Bank)
-    fraud_check;Fraud Evaluation
-    capture_funds;Capture Funds
+{!Payment[Payment Provider (Stripe/Bank)]
+    fraud_check[Fraud Evaluation]
+    capture_funds[Capture Funds]
 }
 
 // Cross-Lane Process Flow (Zig-zagging across swimlane boundaries)

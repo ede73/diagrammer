@@ -12,14 +12,14 @@ UserDB>"Credentials record"AuthServer
 
 AuthServer.AuthServer ; "Validate password hash"
 
-{ alt_auth; "alt Successful Authentication"
+{ alt_auth["alt Successful Authentication"]
   AuthServer>"Issue JWT token :: HMAC-SHA256"User
 }
 
 User>"Fetch profile data"APIGateway$(gw)
 APIGateway-APIGateway ; "Phase 2: Data retrieval"
 
-{ loop_retry; "loop Retry 3 times"
+{ loop_retry["loop Retry 3 times"]
   APIGateway>"Query microservice"Backend$(be)
   Backend>"Service response"APIGateway
 }

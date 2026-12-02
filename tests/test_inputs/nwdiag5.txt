@@ -1,10 +1,10 @@
 visualizer network_bus
 
-{ dmz;y
+{ dmz[y]
 	web01 web02
 }
 
-{ internal;x
+{ internal[x]
 	web01
 	web02
 	db01

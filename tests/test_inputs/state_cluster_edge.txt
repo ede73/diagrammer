@@ -1,11 +1,11 @@
 visualizer dot
 
-{ClusterA#ff0000;Cluster A
+{ClusterA[Cluster A] #ff0000
  ClusterA1
  ClusterA2
 }
 
-{ ClusterB#00ff00;Cluster B
+{ ClusterB[Cluster B] #00ff00
  ClusterB1
  ClusterB2
 }

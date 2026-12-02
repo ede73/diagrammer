@@ -1,9 +1,9 @@
 visualizer sankey
 
-enter;Customer\nenter
-linkclick;Link on external website
-addcart;Add a product to cart
-anotherproduct;Check another product
+enter[Customer\nenter]
+linkclick[Link on external website]
+addcart[Add a product to cart]
+anotherproduct[Check another product]
 
 enter>"700"ad,"200"search,"100"linkclick
 

@@ -1,11 +1,11 @@
 visualizer tree
 
 Sentence>NP1,VP1
-Sentence;Sentence
+Sentence[Sentence]
 Sentence>dot1
-dot1;.
+dot1[.]
 dot1>dot2
-dot2;.
+dot2[.]
 
 NP1>DT1,JJa1,JJb1,NN1
 

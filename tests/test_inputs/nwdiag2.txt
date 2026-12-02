@@ -4,12 +4,12 @@ shape cloud
 inet
 shape default
 
-{comcast;73.0.0.0/8
+{comcast[73.0.0.0/8]
  cablemodem/wifi.png
- router;73.63.53.43
+ router[73.63.53.43]
 }
 
-{ home;192.168.1.0/24
+{ home[192.168.1.0/24]
 	router/wifi.png;192.168.1.1
 	printer/printer.png;192.168.1.2
 	nas/harddisk.png;192.168.1.3

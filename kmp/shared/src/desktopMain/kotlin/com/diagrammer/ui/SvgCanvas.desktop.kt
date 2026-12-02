@@ -97,33 +97,48 @@ actual fun SvgCanvas(
         },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val svgDom = bundle.dom
-            val root = svgDom.root
-            val containerW = size.width.coerceAtLeast(1f)
-            val containerH = size.height.coerceAtLeast(1f)
-            if (root != null) {
-                val vb = root.viewBox
-                val intrinsicW = vb?.width?.takeIf { it > 0f } ?: containerW
-                val intrinsicH = vb?.height?.takeIf { it > 0f } ?: containerH
-                svgDom.setContainerSize(Point(intrinsicW, intrinsicH))
-
-                val fitScale = minOf(containerW / intrinsicW, containerH / intrinsicH) * 0.94f
-                val effectiveScale = fitScale * scale
-                val dx = (containerW - intrinsicW * effectiveScale) / 2f + pan.x
-                val dy = (containerH - intrinsicH * effectiveScale) / 2f + pan.y
-
-                drawIntoCanvas { canvas ->
-                    val skiaCanvas = canvas.skiaCanvas
-                    skiaCanvas.save()
-                    skiaCanvas.translate(dx, dy)
-                    skiaCanvas.scale(effectiveScale, effectiveScale)
-                    svgDom.render(skiaCanvas)
-                    renderSvgTexts(skiaCanvas, bundle.texts)
-                    skiaCanvas.restore()
-                }
+            drawIntoCanvas { canvas ->
+                renderSvgBundleToSkiaCanvas(
+                    skiaCanvas = canvas.skiaCanvas,
+                    bundle = bundle,
+                    containerW = size.width.coerceAtLeast(1f),
+                    containerH = size.height.coerceAtLeast(1f),
+                    scale = scale,
+                    panX = pan.x,
+                    panY = pan.y,
+                )
             }
         }
     }
+}
+
+internal fun renderSvgBundleToSkiaCanvas(
+    skiaCanvas: org.jetbrains.skia.Canvas,
+    bundle: ParsedSvgBundle,
+    containerW: Float,
+    containerH: Float,
+    scale: Float = 1f,
+    panX: Float = 0f,
+    panY: Float = 0f,
+) {
+    val svgDom = bundle.dom
+    val root = svgDom.root ?: return
+    val vb = root.viewBox
+    val intrinsicW = vb?.width?.takeIf { it > 0f } ?: containerW
+    val intrinsicH = vb?.height?.takeIf { it > 0f } ?: containerH
+    svgDom.setContainerSize(Point(intrinsicW, intrinsicH))
+
+    val fitScale = minOf(containerW / intrinsicW, containerH / intrinsicH) * 0.94f
+    val effectiveScale = fitScale * scale
+    val dx = (containerW - intrinsicW * effectiveScale) / 2f + panX
+    val dy = (containerH - intrinsicH * effectiveScale) / 2f + panY
+
+    skiaCanvas.save()
+    skiaCanvas.translate(dx, dy)
+    skiaCanvas.scale(effectiveScale, effectiveScale)
+    svgDom.render(skiaCanvas)
+    renderSvgTexts(skiaCanvas, bundle.texts)
+    skiaCanvas.restore()
 }
 
 private fun renderSvgTexts(skiaCanvas: org.jetbrains.skia.Canvas, texts: List<SvgTextItem>) {
@@ -246,7 +261,12 @@ private fun inlineCssClassesForSkiko(svg: String, cssRules: Map<String, Map<Stri
             val props = cssRules[cls] ?: continue
             for ((k, v) in props) {
                 if (k in skikoInlineProps && !v.contains("var(") && !cleanAttrs.contains(Regex("\\b$k\\s*="))) {
-                    extra.append(" ").append(k).append("=\"").append(v.replace("\"", "'")).append("\"")
+                    val normalizedVal = if ((k == "fill" || k == "stroke") && v.equals("transparent", ignoreCase = true)) {
+                        "none"
+                    } else {
+                        v.replace("\"", "'")
+                    }
+                    extra.append(" ").append(k).append("=\"").append(normalizedVal).append("\"")
                 }
             }
         }
@@ -260,9 +280,9 @@ private fun inlineCssClassesForSkiko(svg: String, cssRules: Map<String, Map<Stri
 private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, String>>): List<SvgTextItem> {
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
-        runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-        runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-        runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Exception) {}
+        try { setFeature("http://xml.org/sax/features/external-general-entities", false) } catch (_: Exception) {}
+        try { setFeature("http://xml.org/sax/features/external-parameter-entities", false) } catch (_: Exception) {}
     }
     val doc = runCatching {
         factory.newDocumentBuilder().parse(ByteArrayInputStream(svg.encodeToByteArray()))
@@ -271,6 +291,7 @@ private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, Strin
     val out = mutableListOf<SvgTextItem>()
     walkNode(
         node = doc.documentElement,
+        isRoot = true,
         cssRules = cssRules,
         inheritedFill = 0xFFE2E8F0.toInt(),
         inheritedFontSize = 13f,
@@ -292,6 +313,7 @@ private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, Strin
 
 private fun walkNode(
     node: Node,
+    isRoot: Boolean,
     cssRules: Map<String, Map<String, String>>,
     inheritedFill: Int,
     inheritedFontSize: Float,
@@ -314,6 +336,11 @@ private fun walkNode(
     if (tag == "defs" || tag == "style" || tag == "title" || tag == "desc") return
 
     val resolved = resolveElementProps(el, cssRules)
+    if (resolved["display"]?.equals("none", ignoreCase = true) == true ||
+        resolved["visibility"]?.equals("hidden", ignoreCase = true) == true
+    ) {
+        return
+    }
 
     val fill = resolved["fill"]?.let { parseSvgColor(it) } ?: inheritedFill
     val fontSize = resolved["font-size"]?.let { parsePx(it) } ?: inheritedFontSize
@@ -329,6 +356,10 @@ private fun walkNode(
     var curRot = rotateDeg
     var curRcx = rotateCx
     var curRcy = rotateCy
+    if (tag == "svg" && !isRoot) {
+        curTx += el.getAttribute("x").toFloatOrNull() ?: 0f
+        curTy += el.getAttribute("y").toFloatOrNull() ?: 0f
+    }
     val transformAttr = el.getAttribute("transform")
     if (transformAttr.isNotBlank()) {
         Regex("translate\\(([^)]+)\\)").find(transformAttr)?.let { m ->
@@ -389,8 +420,8 @@ private fun walkNode(
             var curY = baseY + baseDy
             for (i in 0 until children.length) {
                 val c = children.item(i)
-                if (c.nodeType == Node.ELEMENT_NODE && (c as Element).tagName.equals("tspan", ignoreCase = true)) {
-                    val tspan = c as Element
+                if (c.nodeType == Node.ELEMENT_NODE && c is Element && c.tagName.equals("tspan", ignoreCase = true)) {
+                    val tspan = c
                     val tProps = resolveElementProps(tspan, cssRules)
                     val tFontSize = tProps["font-size"]?.let { parsePx(it) } ?: fontSize
                     val tFill = tProps["fill"]?.let { parseSvgColor(it) } ?: fill
@@ -432,6 +463,7 @@ private fun walkNode(
     for (i in 0 until children.length) {
         walkNode(
             node = children.item(i),
+            isRoot = false,
             cssRules = cssRules,
             inheritedFill = fill,
             inheritedFontSize = fontSize,
@@ -463,7 +495,7 @@ private fun resolveElementProps(el: Element, cssRules: Map<String, Map<String, S
     if (styleAttr.isNotBlank()) {
         map.putAll(parseStyleDeclarations(styleAttr))
     }
-    for (attr in listOf("fill", "font-size", "font-weight", "font-style", "font-family", "text-anchor", "dominant-baseline", "opacity")) {
+    for (attr in listOf("display", "visibility", "fill", "font-size", "font-weight", "font-style", "font-family", "text-anchor", "dominant-baseline", "opacity")) {
         val v = el.getAttribute(attr)
         if (v.isNotBlank()) map[attr] = v
     }

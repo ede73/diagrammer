@@ -4,6 +4,10 @@ import com.diagrammer.ffi.BuiltinExamples
 import com.diagrammer.ffi.DiagrammerEngine
 import com.diagrammer.ffi.RenderResult
 import com.diagrammer.ui.parseSvgForSkiko
+import com.diagrammer.ui.renderSvgBundleToSkiaCanvas
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Surface
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -21,8 +25,10 @@ class DiagrammerFfiTest {
     }
 
     @Test
-    fun testRenderAllBuiltinExamplesOverRustFfi() {
-        for (ex in BuiltinExamples) {
+    fun testRenderAllBuiltinExamplesOverRustFfiAndSkiko() {
+        val snapshotDir = (System.getenv("DIAGRAMMER_SNAPSHOT_DIR") ?: System.getProperty("diagrammer.snapshot.dir"))
+            ?.let { File(it).apply { mkdirs() } }
+        for ((idx, ex) in BuiltinExamples.withIndex()) {
             val result = DiagrammerEngine.render(ex.source, ex.visualizer)
             val ok = assertIs<RenderResult.Success>(result, "Failed rendering '${ex.title}' (${ex.visualizer}): $result")
             assertTrue(ok.svg.trimStart().startsWith("<svg "), "Expected SVG output for '${ex.title}'")
@@ -31,6 +37,23 @@ class DiagrammerFfiTest {
             val bundle = parseSvgForSkiko(ok.svg)
             assertNotNull(bundle.dom.root, "Skiko SVGDOM root was null for '${ex.title}'")
             assertTrue(bundle.texts.isNotEmpty(), "Expected extracted SVG text labels for '${ex.title}'")
+
+            val surface = Surface.makeRasterN32Premul(900, 620)
+            try {
+                val canvas = surface.canvas
+                canvas.clear(0xFF0F172A.toInt())
+                renderSvgBundleToSkiaCanvas(canvas, bundle, 900f, 620f)
+                val img = surface.makeImageSnapshot()
+                val png = img.encodeToData(EncodedImageFormat.PNG)?.bytes
+                assertNotNull(png, "Failed to encode PNG snapshot for '${ex.title}'")
+                assertTrue(png.size > 2_000, "PNG snapshot unexpectedly small (${png.size} bytes) for '${ex.title}'")
+                if (snapshotDir != null) {
+                    val slug = ex.title.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                    File(snapshotDir, "${idx}_${slug}.png").writeBytes(png)
+                }
+            } finally {
+                surface.close()
+            }
         }
     }
 }

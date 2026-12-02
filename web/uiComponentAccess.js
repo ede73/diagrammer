@@ -58,11 +58,11 @@ export function setVisualizer(visualizer) {
 
     if (viz) {
         const groupSelect = document.getElementById('diagrammer-generator-group');
-        if (groupSelect && groupSelect.value !== viz.family) {
+        const vizSelect = document.getElementById('diagrammer-visualizer');
+        if (groupSelect && (groupSelect.value !== viz.family || (vizSelect && vizSelect.options.length === 0))) {
             groupSelect.value = viz.family;
             populateVisualizerDropdown(viz.family);
         }
-        const vizSelect = document.getElementById('diagrammer-visualizer');
         if (vizSelect) {
             vizSelect.value = target;
         }

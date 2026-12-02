@@ -977,16 +977,23 @@ rollback > newNode
 
     #[test]
     fn test_auto_block_edge_off_detaches_node_in_flowchart_and_edge_on_chains_in_layered() {
-        // 1. Flowchart with `auto { edge off }` detaches `newNode` into side lane
+        // 1. Flowchart with `auto { edge { connect off } node { shape roundedbox } }` detaches `newNode` into side lane
         let flow_src = r#"
 visualizer flowchart
 auto {
-    edge off
-    shape roundedbox
-    color #2563eb
+    edge {
+        connect off
+    }
+    node {
+        shape roundedbox
+    }
 }
-newNode[Side Target]
-auto { edge on }
+newNode[Side Target] #2563eb
+auto {
+    edge {
+        connect on
+    }
+}
 build[Build & Package]
 if tests pass then
     stage[Deploy]
@@ -1000,38 +1007,104 @@ rollback > newNode
         assert!(flow_svg.contains("Side Target"));
         assert!(flow_svg.contains(r##"stroke="#38bdf8""##));
 
-        // 2. Layered with `auto { shape database; color #059669; edge on; future_key 123 }`
+        // 2. Layered with nested `auto { node { shape database } edge { connect on } future_block { x 42 } }`
         let layered_src = r#"
 visualizer layered
 auto {
-    shape database
-    color #059669
-    edge on
-    future_unknown_option 42
+    node {
+        shape database
+    }
+    edge {
+        connect on
+    }
+    future_section {
+        unknown_opt 42
+    }
 }
 a[Step A]
 b[Step B]
 c[Step C]
-auto { edge off }
+auto {
+    edge {
+        connect off
+    }
+}
 standalone[Standalone]
 "#;
         let layered_canvas = AstBuilder::new().build(layered_src).expect("auto layered parse failed");
         let edges = layered_canvas.get_edges();
         assert!(edges.iter().any(|e| e.left == "a" && e.right == "b"), "Expected auto edge a > b");
         assert!(edges.iter().any(|e| e.left == "b" && e.right == "c"), "Expected auto edge b > c");
-        assert!(!edges.iter().any(|e| e.left == "c" && e.right == "standalone"), "standalone must NOT be auto-chained after auto {{ edge off }}");
-        let (va_shape, va_color) = layered_canvas
+        assert!(!edges.iter().any(|e| e.left == "c" && e.right == "standalone"), "standalone must NOT be auto-chained after auto {{ edge {{ connect off }} }}");
+        let va_shape = layered_canvas
             .get_flattened_vertices()
             .into_iter()
             .find_map(|obj| match obj {
-                GraphObject::Vertex(v) if v.name == "a" => Some((v.shape.clone(), v.color.clone())),
-                GraphObject::VertexRef { vertex } if vertex.name == "a" => {
-                    Some((vertex.shape.clone(), vertex.color.clone()))
-                }
+                GraphObject::Vertex(v) if v.name == "a" => v.shape.clone(),
+                GraphObject::VertexRef { vertex } if vertex.name == "a" => vertex.shape.clone(),
                 _ => None,
-            })
-            .expect("vertex a");
+            });
         assert_eq!(va_shape.as_deref(), Some("database"));
-        assert_eq!(va_color.as_deref(), Some("#059669"));
+
+        // 3. User-defined custom shape via `define MySensor { ... }` inside `auto { node { shape MySensor } }`
+        let custom_src = r#"
+visualizer layered
+define MySensor(width=120, height=48) {
+    rectangle(x=0, y=0, w=120, h=48, rx=6)
+}
+auto {
+    node {
+        shape MySensor
+    }
+    edge {
+        connect on
+    }
+}
+s1[Temp Sensor]
+s2[Humidity Sensor]
+"#;
+        let custom_canvas = AstBuilder::new().build(custom_src).expect("auto custom shape parse failed");
+        let s1_shape = custom_canvas
+            .get_flattened_vertices()
+            .into_iter()
+            .find_map(|obj| match obj {
+                GraphObject::Vertex(v) if v.name == "s1" => v.shape.clone(),
+                GraphObject::VertexRef { vertex } if vertex.name == "s1" => vertex.shape.clone(),
+                _ => None,
+            });
+        assert_eq!(s1_shape.as_deref(), Some("MySensor"), "Expected user-defined custom shape MySensor");
+        assert!(custom_canvas.get_edges().iter().any(|e| e.left == "s1" && e.right == "s2"));
+
+        // 4. Lenient flat block + one-liner forms (`auto { node shape taxi; edge connect on }` & `auto edge connect off`)
+        let lenient_src = r#"
+visualizer layered
+define taxi(width=80, height=40) {
+    rectangle(x=0, y=0, w=80, h=40, rx=6)
+}
+auto {
+    node shape taxi
+    edge connect on
+}
+t1[Cab 1]
+t2[Cab 2]
+auto edge connect off
+auto node shape cloud
+t3[Cloud Node]
+"#;
+        let lenient_canvas = AstBuilder::new().build(lenient_src).expect("lenient auto syntax parse failed");
+        assert!(lenient_canvas.get_edges().iter().any(|e| e.left == "t1" && e.right == "t2"));
+        assert!(!lenient_canvas.get_edges().iter().any(|e| e.left == "t2" && e.right == "t3"));
+        let t1_shape = lenient_canvas.get_flattened_vertices().into_iter().find_map(|obj| match obj {
+            GraphObject::Vertex(v) if v.name == "t1" => v.shape.clone(),
+            GraphObject::VertexRef { vertex } if vertex.name == "t1" => vertex.shape.clone(),
+            _ => None,
+        });
+        let t3_shape = lenient_canvas.get_flattened_vertices().into_iter().find_map(|obj| match obj {
+            GraphObject::Vertex(v) if v.name == "t3" => v.shape.clone(),
+            GraphObject::VertexRef { vertex } if vertex.name == "t3" => vertex.shape.clone(),
+            _ => None,
+        });
+        assert_eq!(t1_shape.as_deref(), Some("taxi"));
+        assert_eq!(t3_shape.as_deref(), Some("cloud"));
     }
 }

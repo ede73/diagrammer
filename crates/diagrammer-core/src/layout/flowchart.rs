@@ -368,6 +368,7 @@ struct RenderTheme<'a> {
     yes_color: &'a str,
     no_color: &'a str,
     pill_bg: &'a str,
+    type_registry: &'a crate::ast::TypeRegistry,
 }
 
 fn draw_arrow(points: &[(f64, f64)], color: &str, label: Option<(&str, f64, f64)>, theme: &RenderTheme, out: &mut String) {
@@ -449,11 +450,46 @@ fn draw_diamond(cx: f64, cy: f64, w: f64, h: f64, label: &str, fill: &str, out: 
     out.push_str("  </g>\n");
 }
 
-fn draw_step(cx: f64, y: f64, w: f64, h: f64, id: &str, label: &str, shape: &str, fill: &str, out: &mut String) {
+fn draw_step(
+    cx: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    id: &str,
+    label: &str,
+    shape: &str,
+    fill: &str,
+    type_registry: &crate::ast::TypeRegistry,
+    out: &mut String,
+) {
     let cy = y + h / 2.0;
     let txt_clr = contrast_text(fill);
     if shape == "diamond" || shape == "condition" {
         draw_diamond(cx, cy, w, h, label, fill, out);
+        return;
+    }
+    let is_basic_rect_or_pill = matches!(
+        shape,
+        "rect" | "default" | "roundedbox" | "beginpoint" | "endpoint" | "stadium" | "terminator"
+    );
+    if !is_basic_rect_or_pill {
+        crate::layout::shapes::render_svg_node(
+            id,
+            label,
+            shape,
+            None,
+            None,
+            cx - w / 2.0,
+            y,
+            w,
+            h,
+            fill,
+            txt_clr,
+            "#38bdf8",
+            None,
+            Some(type_registry),
+            out,
+        );
         return;
     }
     let rx = if shape == "beginpoint" || shape == "endpoint" || shape == "stadium" || shape == "terminator" {
@@ -495,7 +531,7 @@ fn render_block(
             let m = measure(block);
             let fill = color.as_deref().unwrap_or(theme.step_fill);
             step_boxes.insert(id.clone(), (spine_x - m.width / 2.0, top_y, m.width, m.height));
-            draw_step(spine_x, top_y, m.width, m.height, id, label, shape, fill, out);
+            draw_step(spine_x, top_y, m.width, m.height, id, label, shape, fill, theme.type_registry, out);
             top_y + m.height
         }
         FlowBlock::Seq(items) => {
@@ -777,6 +813,7 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
         yes_color: "#22c55e",
         no_color: "#f97316",
         pill_bg: if is_dark_bg { "#0f172a" } else { "#ffffff" },
+        type_registry: &canvas.type_registry,
     };
 
     let m = measure(&wrapped);
@@ -841,7 +878,7 @@ pub fn render_flowchart_svg(canvas: &GraphCanvas) -> String {
             let cx = side_left + sm.width / 2.0;
             let fill = color.as_deref().unwrap_or(theme.step_fill);
             step_boxes.insert(id.clone(), (side_left, side_y, sm.width, sm.height));
-            draw_step(cx, side_y, sm.width, sm.height, id, label, shape, fill, &mut body_svg);
+            draw_step(cx, side_y, sm.width, sm.height, id, label, shape, fill, theme.type_registry, &mut body_svg);
             extra_right = extra_right.max((side_left + sm.width + pad_x) - (m.width + pad_x * 2.0));
             extra_bottom = extra_bottom.max((side_y + sm.height + pad_y) - (m.height + pad_y * 2.0));
             side_y += sm.height + V_GAP;

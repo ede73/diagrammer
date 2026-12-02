@@ -218,8 +218,8 @@ include_target = { INLINE_STRING | include_path }
 include_block = { INCLUDE_KW ~ "{" ~ (include_target ~ ";"?)* ~ "}" }
 /// @section Directives
 /// @title Include File or Preset
-/// @example include "theme/dark"
-/// Includes another Diagrammer file (local disk in CLI or virtual storage in browser) or built-in preset (`theme/dark`, `theme/nord`, `layout/compact`).
+/// @example include "shapes/flowchart"
+/// Includes another Diagrammer file (local disk in CLI or virtual storage in browser) or built-in preset (`theme/dark`, `theme/light`, `theme/nord`, `layout/compact`, `shapes/flowchart`).
 include_stmt = { INCLUDE_KW ~ include_target }
 
 DEFINE_KW = @{ ^"define" ~ !(ASCII_ALPHANUMERIC | "_") }
@@ -239,7 +239,40 @@ geom_primitive = { geom_kw ~ "(" ~ geom_args ~ ")" }
 
 raw_svg = ${ ^"<svg" ~ (!^"</svg>" ~ ANY)* ~ ^"</svg>" }
 
-define_statement = { (raw_svg | geom_primitive) ~ ";"? }
+SUBSTITUTE_KW = @{ ^"substitute" ~ !(ASCII_ALPHANUMERIC | "_") }
+substitute_ident = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
+substitute_text_val = @{
+    "\"" ~ ("\\\"" | !"\"" ~ ANY)* ~ "\""
+  | "'" ~ ("\\'" | !"'" ~ ANY)* ~ "'"
+  | (ASCII_ALPHANUMERIC | "_" | "-" | "." | "+" | "/")+
+}
+substitute_theme_key = @{
+    (^"vertex-color" | ^"vertexcolor" | ^"fillcolor" | ^"color"
+   | ^"text-color" | ^"textcolor" | ^"fontcolor"
+   | ^"style")
+    ~ !(ASCII_ALPHANUMERIC | "_" | "-")
+}
+substitute_theme_val = { color_or_variable | STYLES | substitute_ident }
+substitute_theme_entry = { substitute_theme_key ~ ":"? ~ substitute_theme_val ~ ";"? }
+substitute_theme_block = { THEME_KW ~ "{" ~ substitute_theme_entry* ~ "}" }
+SUBSTITUTE_SHAPE_KW = @{ ^"shape" ~ !(ASCII_ALPHANUMERIC | "_") }
+SUBSTITUTE_TEXT_KW = @{ ^"text" ~ !(ASCII_ALPHANUMERIC | "_") }
+substitute_shape_entry = { SUBSTITUTE_SHAPE_KW ~ ":"? ~ (SHAPES | substitute_ident) ~ ";"? }
+substitute_text_entry = { SUBSTITUTE_TEXT_KW ~ ":"? ~ substitute_text_val ~ ";"? }
+substitute_entry = {
+    substitute_theme_block
+  | substitute_shape_entry
+  | substitute_text_entry
+}
+/// @section Custom Definitions
+/// @title Shape Substitute Fallback (`substitute`)
+/// @example define taxi {\n    <svg viewBox="0 0 60 32">...</svg>\n    substitute {\n        shape rect\n        text taxi\n        theme { color #facc15; style filled }\n    }\n}
+/// Optional fallback inside `define <shape> { ... }` for non-SVG generators (`dot`, `mermaid`, etc.). Maps the custom SVG shape to a built-in shape, optional default label (overridden by explicit `[label]`), and optional fallback `theme { ... }`. Without `substitute`, non-SVG generators fall back to `rect` with no text override.
+substitute_block = { SUBSTITUTE_KW ~ "{" ~ substitute_entry* ~ "}" }
+
+IMPORT_KW = @{ ^"import" ~ !(ASCII_ALPHANUMERIC | "_") }
+define_import_stmt = { IMPORT_KW ~ (SHAPES | substitute_ident) ~ ";"? }
+define_statement = { (define_import_stmt | substitute_block | raw_svg | geom_primitive) ~ ";"? }
 /// @section Custom Definitions
 /// @title Custom Shape Definition
 /// @example define router {\n    rectangle(x=0, y=0, w=60, h=30, rx=6)\n}

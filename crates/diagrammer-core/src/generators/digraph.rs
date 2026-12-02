@@ -30,7 +30,7 @@ impl Generator for DiGraph {
             let default_shape = canvas.shape.as_deref();
             for obj in canvas.get_objects(false) {
                 if obj.get_name() == start {
-                    process_a_vertex(&mut formatter, obj, default_shape);
+                    process_a_vertex(&mut formatter, obj, default_shape, &canvas.type_registry);
                     found = true;
                     break;
                 }
@@ -214,7 +214,7 @@ fn traverse_object(
 ) {
     match obj {
         GraphObject::Group(grp) => process_a_group(formatter, grp, default_shape, canvas, cond_state),
-        _ => process_a_vertex(formatter, obj, default_shape),
+        _ => process_a_vertex(formatter, obj, default_shape, &canvas.type_registry),
     }
 }
 
@@ -333,24 +333,42 @@ fn process_a_group(
     }
 }
 
-fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_shape: Option<&str>) {
+fn process_a_vertex(
+    formatter: &mut OutputFormatter,
+    obj: &GraphObject,
+    default_shape: Option<&str>,
+    type_registry: &crate::ast::TypeRegistry,
+) {
     let mut nattrs: Vec<String> = Vec::new();
     let mut styles: Vec<String> = Vec::new();
 
-    if let Some(c) = obj.get_color() {
+    let raw_shape_opt = obj.get_shape().or(default_shape);
+    let sub_opt = raw_shape_opt.and_then(|s| type_registry.resolve_substitute(s));
+
+    let effective_color = obj
+        .get_color()
+        .or_else(|| sub_opt.as_ref().and_then(|sub| sub.color.as_deref()));
+    if let Some(c) = effective_color {
         nattrs.push(format!("fillcolor=\"{}\"", c));
         styles.push("filled".to_string());
     }
 
     if let Some(s) = obj.get_style() {
         styles.push(s.to_string());
+    } else if let Some(s) = sub_opt.as_ref().and_then(|sub| sub.style.as_deref()) {
+        if !styles.iter().any(|existing| existing == s) {
+            styles.push(s.to_string());
+        }
     }
 
     if let Some(url) = obj.get_url() {
         nattrs.push(format!("URL=\"{}\"", url));
     }
 
-    if let Some(tc) = obj.get_textcolor() {
+    let effective_textcolor = obj
+        .get_textcolor()
+        .or_else(|| sub_opt.as_ref().and_then(|sub| sub.textcolor.as_deref()));
+    if let Some(tc) = effective_textcolor {
         nattrs.push(format!("fontcolor=\"{}\"", tc));
     }
 
@@ -362,6 +380,7 @@ fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_
             nattrs.push("weight=0.01".to_string());
         } else {
             styles.sort();
+            styles.dedup();
             nattrs.push(format!("style=\"{}\"", styles.join(",")));
         }
     }
@@ -371,8 +390,11 @@ fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_
         nattrs.push("penwidth=0".to_string());
     }
 
-    let shape_opt = obj.get_shape().or(default_shape);
-    if let Some(shape) = shape_opt {
+    let effective_shape = sub_opt
+        .as_ref()
+        .and_then(|sub| sub.shape.as_deref())
+        .or(raw_shape_opt);
+    if let Some(shape) = effective_shape {
         let (mapped, extras) = get_digraph_shape(shape);
         nattrs.push(format!("shape=\"{}\"", mapped));
         for (k, v) in extras {
@@ -380,7 +402,10 @@ fn process_a_vertex(formatter: &mut OutputFormatter, obj: &GraphObject, default_
         }
     }
 
-    if let Some(lbl) = obj.get_label() {
+    let effective_label = obj
+        .get_label()
+        .or_else(|| sub_opt.as_ref().and_then(|sub| sub.text.as_deref()));
+    if let Some(lbl) = effective_label {
         nattrs.push(format!("label=\"{}\"", lbl.replace('\n', "\\n")));
     }
 
@@ -476,5 +501,151 @@ q:e>c:ne
         assert!(dot.contains("a:se->c:se[ style=\"dotted\" ];"), "Must include compass ports for dotted chain 2: {}", dot);
         assert!(dot.contains("q:ne->b:n;"), "Must include compass ports for q:ne->b:n: {}", dot);
         assert!(dot.contains("q:e->c:ne;"), "Must include compass ports for q:e->c:ne: {}", dot);
+    }
+
+    #[test]
+    fn test_define_substitute_fallback_in_dot_and_mermaid() {
+        let input = r##"
+define taxi {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="10" width="56" height="16" rx="4"/>
+    </svg>
+    substitute {
+        shape rect
+        text taxi
+        theme {
+            color #facc15
+            textcolor #000000
+            style filled
+        }
+    }
+}
+
+define plainbox {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="2" width="56" height="28"/>
+    </svg>
+}
+
+taxi x > taxi y[taksi] > plainbox z
+"##;
+        let canvas = AstBuilder::new().build(input).expect("Failed to parse define with substitute");
+
+        // 1. DOT output
+        let dot = DiGraph.generate(&canvas);
+        assert!(
+            dot.contains("x[ fillcolor=\"#facc15\", fontcolor=\"#000000\", label=\"taxi\", shape=\"box\", style=\"filled\" ];"),
+            "DOT must apply substitute shape, default text, and theme for `taxi x`: {}",
+            dot
+        );
+        assert!(
+            dot.contains("y[ fillcolor=\"#facc15\", fontcolor=\"#000000\", label=\"taksi\", shape=\"box\", style=\"filled\" ];"),
+            "DOT must let explicit [taksi] override substitute text: {}",
+            dot
+        );
+        assert!(
+            dot.contains("z[ shape=\"box\" ];"),
+            "DOT must default custom shape without substitute to rect (box) with no text override: {}",
+            dot
+        );
+
+        // 2. Mermaid Flowchart output
+        let mmd = crate::generators::mermaid_flowchart::MermaidFlowchart.generate(&canvas);
+        assert!(mmd.contains("x[\"taxi\"]"), "Mermaid must use substitute default text: {}", mmd);
+        assert!(mmd.contains("y[\"taksi\"]"), "Mermaid must let explicit [taksi] override substitute text: {}", mmd);
+        assert!(mmd.contains("z[\"z\"]"), "Mermaid must fall back to rect with node ID when no substitute: {}", mmd);
+        assert!(mmd.contains("style x fill:#facc15,color:#000000"), "Mermaid must emit substitute theme colors: {}", mmd);
+
+        // 3. Diagrammer roundtrip preserves substitute block
+        let roundtrip = crate::generators::diagrammer::DiagrammerGenerator.generate(&canvas);
+        assert!(roundtrip.contains("substitute {"), "Roundtrip must emit substitute block: {}", roundtrip);
+        let canvas2 = AstBuilder::new().build(&roundtrip).expect("Roundtrip must re-parse cleanly");
+        assert_eq!(
+            canvas.type_registry.get_shape("taxi").unwrap().substitute,
+            canvas2.type_registry.get_shape("taxi").unwrap().substitute
+        );
+    }
+
+    #[test]
+    fn test_preloaded_standard_shape_library_works_without_include_and_avoids_collisions() {
+        let input = r#"
+documents docs[Monthly Reports] > operation op[Manual Review] > database db[Ledger] > document doc[Receipt] > input inp[User Form]
+"#;
+        let canvas = AstBuilder::new().build(input).expect("Failed to parse preloaded standard shapes");
+
+        // DOT maps preloaded custom shapes via their `substitute {}` blocks
+        let dot = DiGraph.generate(&canvas);
+        assert!(dot.contains("docs["), "DOT must emit docs vertex: {}", dot);
+        assert!(dot.contains("op["), "DOT must emit op vertex: {}", dot);
+        assert!(dot.contains("shape=\"cylinder\""), "DOT must map database to cylinder: {}", dot);
+        assert!(dot.contains("shape=\"parallelogram\""), "DOT must map input to parallelogram: {}", dot);
+
+        // Native Flowchart SVG renders all of them cleanly
+        let svg = crate::layout::flowchart::render_flowchart_svg(&canvas);
+        assert!(svg.contains("<svg"), "Flowchart SVG must render: {}", svg);
+        assert!(svg.contains("Monthly Reports"), "Flowchart SVG must include documents label");
+        assert!(svg.contains("Manual Review"), "Flowchart SVG must include operation label");
+
+        // Collision check: ordinary node names matching preloaded shapes (`process > merge > sort`) still parse as plain nodes
+        let plain = "process > merge > sort";
+        let plain_canvas = AstBuilder::new().build(plain).expect("Ordinary node names must not collide with preloaded shapes");
+        let names: Vec<String> = plain_canvas
+            .get_flattened_vertices()
+            .into_iter()
+            .map(|v| v.get_name().to_string())
+            .collect();
+        assert_eq!(names, vec!["process", "merge", "sort"]);
+    }
+
+    #[test]
+    fn test_define_import_aliasing_and_svg_augmentation() {
+        let input = r##"
+define car_frame {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="10" width="56" height="16" rx="4"/>
+    </svg>
+    substitute {
+        shape rect
+        theme {
+            color #facc15
+            style filled
+        }
+    }
+}
+
+define taxi {
+    import car_frame
+    <svg viewBox="0 0 60 32">
+        <rect x="20" y="3" width="20" height="7" rx="2"/>
+    </svg>
+    substitute {
+        text taxi
+    }
+}
+
+taxi cab > documents docs
+"##;
+        let canvas = AstBuilder::new().build(input).expect("Failed to parse define with import");
+        let taxi_tpl = canvas.type_registry.get_shape("taxi").expect("taxi shape must exist");
+        match &taxi_tpl.body {
+            crate::ast::NodeShapeBody::Svg(svg) => {
+                assert!(svg.contains("width=\"56\""), "taxi must inherit car_frame SVG layer: {}", svg);
+                assert!(svg.contains("width=\"20\""), "taxi must include its own augmented SVG layer: {}", svg);
+            }
+            _ => panic!("Expected composed SVG body for taxi"),
+        }
+        // DOT inherits shape + color + style from car_frame AND uses taxi's own substitute text!
+        let dot = DiGraph.generate(&canvas);
+        assert!(
+            dot.contains("cab[ fillcolor=\"#facc15\", label=\"taxi\", shape=\"box\", style=\"filled\" ];"),
+            "DOT must merge imported substitute theme/shape with child text: {}",
+            dot
+        );
+        // Preloaded `documents` (which uses `import multidocument`) inherits document substitute!
+        assert!(
+            dot.contains("docs[ distortion=\"-0.9\""),
+            "Preloaded `documents` via `import multidocument` must inherit document substitute: {}",
+            dot
+        );
     }
 }

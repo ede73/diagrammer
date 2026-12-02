@@ -67,7 +67,7 @@ SHAPES ::=
     ("actor" | "beginpoint" | "right" | "circle" | "cloud" | "condition" | "database" |
     "default" | "diamond" | "dots" | "doublecircle" | "ellipse" | "endpoint" | "input" |
     "loopin" | "loopout" | "mail" | "document" | "display" | "note" | "record" |
-    "roundedbox" | "square" | "left" | "loop" | "subroutine" | "preparation" | "rect" | "folder") ;
+    "roundedbox" | "square" | "left" | "loop" | "subroutine" | "preparation" | "rect" | "folder" | "terminator" | "stadium") ;
 ```
 
 ```diagrammer
@@ -265,6 +265,25 @@ layout {
 
 ## Custom Definitions
 
+### Shape Substitute Fallback (`substitute`) (`substitute_block`)
+
+Optional fallback inside `define <shape> { ... }` for non-SVG generators (`dot`, `mermaid`, etc.). Maps the custom SVG shape to a built-in shape, optional default label (overridden by explicit `[label]`), and optional fallback `theme { ... }`. Without `substitute`, non-SVG generators fall back to `rect` with no text override.
+
+```ebnf
+substitute_block ::= SUBSTITUTE_KW , "{" , substitute_entry* , "}" ;
+```
+
+```diagrammer
+define taxi {
+    <svg viewBox="0 0 60 32">...</svg>
+    substitute {
+        shape rect
+        text taxi
+        theme { color #facc15; style filled }
+    }
+}
+```
+
 ### Custom Shape Definition (`define_block`)
 
 Defines a reusable custom vector shape from geometric primitives or inline `<svg>...</svg>`. *Gallery*: [Pure Inline Vector SVG Shapes](GALLERY.md#10-pure-inline-vector-svg-shapes-define-vs-local-images--custom-operators).
@@ -314,14 +333,14 @@ visualizer layered
 
 ### Include File or Preset (`include_stmt`)
 
-Includes another Diagrammer file (local disk in CLI or virtual storage in browser) or built-in preset (`theme/dark`, `theme/nord`, `layout/compact`).
+Includes another Diagrammer file (local disk in CLI or virtual storage in browser) or built-in preset (`theme/dark`, `theme/light`, `theme/nord`, `layout/compact`, `shapes/flowchart`).
 
 ```ebnf
 include_stmt ::= INCLUDE_KW , include_target ;
 ```
 
 ```diagrammer
-include "theme/dark"
+include "shapes/flowchart"
 ```
 
 ## Lexical Tokens

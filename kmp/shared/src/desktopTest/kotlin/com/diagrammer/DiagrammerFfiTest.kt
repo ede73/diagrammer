@@ -91,5 +91,16 @@ class DiagrammerFfiTest {
         val rendered = assertIs<RenderResult.Success>(DiagrammerEngine.render(updated, "layered"))
         assertTrue(rendered.svg.contains("Edge Proxy"))
     }
+
+    @Test
+    fun testDesktopAppIconGenerated() {
+        val img = diagrammerDesktopDockImage
+        assertTrue(img.width == 256 && img.height == 256)
+        val snapshotDir = (System.getenv("DIAGRAMMER_SNAPSHOT_DIR") ?: System.getProperty("diagrammer.snapshot.dir"))
+            ?.let { File(it).apply { mkdirs() } }
+        if (snapshotDir != null) {
+            javax.imageio.ImageIO.write(img, "png", File(snapshotDir, "diagrammer_dock_icon.png"))
+        }
+    }
 }
 

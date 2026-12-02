@@ -1,5 +1,8 @@
 [workspace]
 members = [
     "crates/diagrammer-core",
+    "crates/diagrammer-wasm",
+    "crates/diagrammer-cli",
+    "crates/diagrammer-browser-tests",
 ]
 resolver = "2"

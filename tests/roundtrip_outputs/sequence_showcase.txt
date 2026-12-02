@@ -1,0 +1,32 @@
+visualizer native_sequence
+$(b:#1e3a8a)
+$(r:#64748b)
+
+theme {
+    background: transparent;
+}
+
+client #2563eb; Web Client
+gw #7c3aed; API Gateway
+auth #059669; Auth Service
+worker #d97706; Job Worker
+client <> client; Broadcast: session_init
+client <> gw; GET /health (auto-return)
+client - $(b) client; Phase 1: Authentication
+client > auth; POST /login::Verifies credentials & MFA
+auth > auth; verifySignature()
+if token valid then
+    while job running do
+        gw > worker; pollStatus()
+        worker .> gw; progress(75%)
+    end while
+
+    auth .> #22c55e client; 200 OK (JWT)
+    client > gw; POST /jobs (JWT)
+    gw > worker; enqueue(jobId)
+    client . $(r) client; Async Job Polling
+    worker > #22c55e client; webhook: jobComplete()
+else
+    auth /> #ef4444 client; 401 Lost / Rejected
+endif
+

@@ -1,4 +1,4 @@
-visualizer reingoldtilford
+visualizer tree
 $(Dead:#FF00FF)
 $(Living:#00FF00)
 $(ProtoLanguage:#a16a6a)

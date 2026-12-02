@@ -1,0 +1,10 @@
+visualizer matrix
+
+n_auth_api_0bc2719f; Auth API
+n_auth_api_0bc2719f > (n_alice_2cdd8587, n_bob_ebcba174, n_carol_0f3e69b2, n_dave_374defff); R
+n_billing_6f58987c; Billing
+n_billing_6f58987c > (n_alice_2cdd8587, n_bob_ebcba174, n_carol_0f3e69b2, n_dave_374defff); C
+n_frontend_35e2889d; Frontend
+n_frontend_35e2889d > (n_alice_2cdd8587, n_bob_ebcba174, n_carol_0f3e69b2, n_dave_374defff); I
+n_infra_d8ccfabd; Infra
+n_infra_d8ccfabd > (n_alice_2cdd8587, n_bob_ebcba174, n_carol_0f3e69b2, n_dave_374defff); A

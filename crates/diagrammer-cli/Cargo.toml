@@ -1,0 +1,17 @@
+[package]
+name = "diagrammer-cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+diagrammer-core = { path = "../diagrammer-core" }
+serde_json = "1.0.154"
+
+[[bin]]
+name = "diagrammer"
+path = "src/bin/diagrammer.rs"
+
+[[bin]]
+name = "diagrammer_pest_parse"
+path = "src/bin/diagrammer_pest_parse.rs"
+

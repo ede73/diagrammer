@@ -1,0 +1,15 @@
+visualizer flowchart
+
+build #2563eb; Build & Package
+if unit tests pass then
+    stage #7c3aed; Deploy to Staging
+    do
+        probe #0ea5e9; Health Check
+    until healthy
+
+    prod #059669; Promote to Prod
+else
+    notify #dc2626; Alert Team
+    rollback #334155; Keep Previous Build
+endif
+

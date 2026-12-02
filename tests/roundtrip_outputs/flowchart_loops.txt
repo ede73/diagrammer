@@ -1,0 +1,16 @@
+visualizer flowchart
+
+while happy
+    clap; Clap Hands
+end while
+
+do
+    clapmore; Clap More
+until exhausted
+
+if energy remaining then
+    encore #059669; Take a Bow
+else
+    rest #334155; Rest & Hydrate
+endif
+

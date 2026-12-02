@@ -1,0 +1,18 @@
+visualizer chord
+
+Alfa #0072bc
+Bravo #a800b8
+Charlie #eb7800
+Delta #12a146
+Alfa > Bravo
+Alfa > Charlie
+Alfa > Delta
+Bravo > Alfa
+Bravo > Charlie
+Bravo > Delta
+Charlie > Alfa
+Charlie > Bravo
+Charlie > Delta
+Delta > Alfa
+Delta > Bravo
+Delta > Charlie

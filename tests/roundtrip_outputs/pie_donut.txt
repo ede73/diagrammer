@@ -1,0 +1,6 @@
+visualizer donut
+
+Machinist #4f81bd
+Welder #92c553
+n_forklift_operators_2c1bb5f9 #ff8559; Forklift Operators
+n_line_operators_1fdbc8ca #c093ff; Line Operators

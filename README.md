@@ -66,9 +66,11 @@ See the full **[Language Reference](docs/LANGUAGE_REFERENCE.md)**, **[Visualizer
 
 ## Architecture & Project Layout
 
-- `crates/diagrammer-core/` — 100% Rust core: Pest PEG grammar (`src/diagrammer.pest`), lossless verbatim CST (`src/cst.rs`), AST/desugarer (`src/builder.rs`), declarative CSV/JSON/XML data engine (`src/data.rs`), native SVG layout engines (`src/layout/`), transpilers (`src/generators/`), and native CLI binary.
-- `build/wasm/` — WebAssembly package compiled from `diagrammer-core` for zero-server, privacy-first browser execution.
-- `web/` — Zero-build ES module web frontend with Ace editor, interactive Visual Editor, drag-to-layout/reparenting, and local storage.
+- `crates/diagrammer-core/` — Pure Rust library: Pest PEG grammar (`src/diagrammer.pest`), lossless verbatim CST (`src/cst.rs`), AST/desugarer (`src/builder.rs`), declarative CSV/JSON/XML data engine (`src/data.rs`), all 16+ native SVG layout engines (`src/layout/`), and transpilers (`src/generators/`) — zero CLI, WASM, or Chrome dependencies.
+- `crates/diagrammer-wasm/` — Thin `cdylib` crate (`wasm-bindgen` bindings only) compiling `diagrammer-core` to WebAssembly (`build/wasm/`).
+- `crates/diagrammer-cli/` — Native Rust CLI binary (`./diagrammer`: stdin/file parse, SVG/PNG export, and optional `serve` dev server).
+- `crates/diagrammer-browser-tests/` — Isolated pure-Rust headless Chrome CDP E2E test suite (`make browsertests`).
+- `web/` — Zero-build ES module web frontend with Ace editor, interactive CST Visual Editor, and local storage (`make standalone` bundles everything into `dist/diagrammer.html`).
 - `tests/test_inputs/` — 100+ runnable example & regression fixtures (auto-populated into the web UI dropdown).
 - `docs/` — Auto-generated Language Reference (`make docs`), Visual Gallery (`GALLERY.template.md` → `GALLERY.md`), and architecture guides.
 - `diagrammer` — Symlink to the compiled native Rust CLI binary (`target/release/diagrammer`).

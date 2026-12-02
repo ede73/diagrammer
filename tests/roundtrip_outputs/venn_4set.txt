@@ -1,0 +1,90 @@
+visualizer venn
+
+info #facc15; information
+(data)
+story #38bdf8; story
+(concept)
+goal #ec4899; goal
+(function)
+visual #cbd5e1; visual form
+(metaphor)
+(
+)
+
+n_research_doc_script_arti_6d4aeebb; research doc
+script
+article
+info > n_research_doc_script_arti_6d4aeebb
+story > n_research_doc_script_arti_6d4aeebb
+(
+)
+
+n_proof_of_concept_prototy_92997506; proof of concept
+prototype
+story > n_proof_of_concept_prototy_92997506
+goal > n_proof_of_concept_prototy_92997506
+(
+)
+
+n_template_694aaa0b; template
+goal > n_template_694aaa0b
+visual > n_template_694aaa0b
+(
+)
+
+n_plot_c1c5c6a2; plot
+info > n_plot_c1c5c6a2
+goal > n_plot_c1c5c6a2
+(
+)
+
+n_rough_sketch_art_7ea5b525; rough sketch
+art
+story > n_rough_sketch_art_7ea5b525
+visual > n_rough_sketch_art_7ea5b525
+(
+)
+
+n_eye_candy_data_art_90482b76; eye candy
+data art
+info > n_eye_candy_data_art_90482b76
+visual > n_eye_candy_data_art_90482b76
+(
+)
+
+n_schematic_wireframe_840c47c6; schematic
+wireframe
+info > n_schematic_wireframe_840c47c6
+story > n_schematic_wireframe_840c47c6
+goal > n_schematic_wireframe_840c47c6
+(
+)
+
+n_storyboard_sketch_b448a7e4; storyboard
+sketch
+story > n_storyboard_sketch_b448a7e4
+goal > n_storyboard_sketch_b448a7e4
+visual > n_storyboard_sketch_b448a7e4
+(
+)
+
+n_boring_b2a0fab4; boring
+info > n_boring_b2a0fab4
+goal > n_boring_b2a0fab4
+visual > n_boring_b2a0fab4
+(
+)
+
+n_useless_f85c7a8d; useless
+info > n_useless_f85c7a8d
+story > n_useless_f85c7a8d
+visual > n_useless_f85c7a8d
+(
+)
+
+n_successful_visualization_52eabab5; successful
+visualization
+info > n_successful_visualization_52eabab5
+story > n_successful_visualization_52eabab5
+goal > n_successful_visualization_52eabab5
+visual > n_successful_visualization_52eabab5

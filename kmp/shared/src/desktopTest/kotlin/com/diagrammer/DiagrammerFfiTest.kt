@@ -7,6 +7,7 @@ import com.diagrammer.ffi.RenderResult
 import com.diagrammer.ui.DiagrammerApp
 import com.diagrammer.ui.parseSvgForSkiko
 import com.diagrammer.ui.renderSvgBundleToSkiaCanvas
+import com.diagrammer.ui.updateNodeInSource
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Surface
 import java.io.File
@@ -39,6 +40,9 @@ class DiagrammerFfiTest {
             val bundle = parseSvgForSkiko(ok.svg)
             assertNotNull(bundle.dom.root, "Skiko SVGDOM root was null for '${ex.title}'")
             assertTrue(bundle.texts.isNotEmpty(), "Expected extracted SVG text labels for '${ex.title}'")
+            if (ex.visualizer == "flowchart" || ex.visualizer == "layered") {
+                assertTrue(bundle.nodes.isNotEmpty(), "Expected clickable node hit-boxes for '${ex.title}'")
+            }
 
             val surface = Surface.makeRasterN32Premul(900, 620)
             try {
@@ -77,6 +81,15 @@ class DiagrammerFfiTest {
         } finally {
             scene.close()
         }
+    }
+
+    @Test
+    fun testNodeSourceRewriteAndRerender() {
+        val original = "visualizer layered\ngw[API Gateway] #2563eb > auth[Auth Service]"
+        val updated = updateNodeInSource(original, "gw", "Edge Proxy", "#059669")
+        assertTrue(updated.contains("gw[Edge Proxy] #059669"), "Unexpected rewritten source: $updated")
+        val rendered = assertIs<RenderResult.Success>(DiagrammerEngine.render(updated, "layered"))
+        assertTrue(rendered.svg.contains("Edge Proxy"))
     }
 }
 

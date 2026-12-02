@@ -1,7 +1,8 @@
 package com.diagrammer.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -12,18 +13,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.FontStyle
 import org.jetbrains.skia.Paint
+import org.jetbrains.skia.PaintMode
+import org.jetbrains.skia.PathEffect
 import org.jetbrains.skia.Point
+import org.jetbrains.skia.RRect
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Typeface
 import org.jetbrains.skia.svg.SVGDOM
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 internal data class SvgTextItem(
     val text: String,
@@ -44,9 +54,25 @@ internal data class SvgTextItem(
     val rotateCy: Float,
 )
 
+internal data class SvgNodeHitBox(
+    val id: String,
+    val label: String,
+    val fillHex: String?,
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
+) {
+    val cx: Float get() = x + w / 2f
+    val cy: Float get() = y + h / 2f
+    fun contains(px: Float, py: Float): Boolean =
+        px >= x - 4f && px <= x + w + 4f && py >= y - 4f && py <= y + h + 4f
+}
+
 internal data class ParsedSvgBundle(
     val dom: SVGDOM,
     val texts: List<SvgTextItem>,
+    val nodes: List<SvgNodeHitBox>,
 )
 
 private val regularTypeface: Typeface? by lazy {
@@ -74,12 +100,19 @@ actual fun SvgCanvas(
     svg: String,
     zoom: Float,
     resetKey: Int,
+    selectedNodeId: String?,
     onZoomChange: ((Float) -> Unit)?,
+    onNodeClick: ((CanvasNodeInfo) -> Unit)?,
+    onNodeConnect: ((sourceId: String, targetId: String) -> Unit)?,
     modifier: Modifier,
 ) {
-    var localScale by remember(svg, resetKey) { mutableStateOf(1f) }
     var pan by remember(svg, resetKey) { mutableStateOf(Offset.Zero) }
-    val effectiveUserScale = (zoom * localScale).coerceIn(0.2f, 6f)
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var dragSourceNode by remember(svg, resetKey) { mutableStateOf<SvgNodeHitBox?>(null) }
+    var dragCursorSvg by remember(svg, resetKey) { mutableStateOf<Offset?>(null) }
+    var dragHoverTarget by remember(svg, resetKey) { mutableStateOf<SvgNodeHitBox?>(null) }
+
+    val effectiveUserScale = zoom.coerceIn(0.25f, 5f)
 
     val bundle = remember(svg) {
         runCatching { parseSvgForSkiko(svg) }.getOrNull()
@@ -92,19 +125,76 @@ actual fun SvgCanvas(
         return
     }
 
+    fun screenToSvg(screenPos: Offset): Offset {
+        val cw = canvasSize.width.toFloat().coerceAtLeast(1f)
+        val ch = canvasSize.height.toFloat().coerceAtLeast(1f)
+        val vb = bundle.dom.root?.viewBox
+        val iw = vb?.width?.takeIf { it > 0f } ?: cw
+        val ih = vb?.height?.takeIf { it > 0f } ?: ch
+        val fitScale = minOf(cw / iw, ch / ih) * 0.94f
+        val eff = fitScale * effectiveUserScale
+        val dx = (cw - iw * eff) / 2f + pan.x
+        val dy = (ch - ih * eff) / 2f + pan.y
+        return Offset((screenPos.x - dx) / eff, (screenPos.y - dy) / eff)
+    }
+
     Box(
-        modifier = modifier.pointerInput(svg, resetKey) {
-            detectTransformGestures { _, panChange, zoomChange, _ ->
-                if (zoomChange != 1f) {
-                    if (onZoomChange != null) {
-                        onZoomChange((zoom * zoomChange).coerceIn(0.25f, 5f))
-                    } else {
-                        localScale = (localScale * zoomChange).coerceIn(0.25f, 5f)
+        modifier = modifier
+            .onSizeChanged { canvasSize = it }
+            .pointerInput(svg, resetKey, effectiveUserScale, pan) {
+                detectTapGestures { tapOffset ->
+                    val svgPt = screenToSvg(tapOffset)
+                    val hit = bundle.nodes.lastOrNull { it.contains(svgPt.x, svgPt.y) }
+                    if (hit != null) {
+                        onNodeClick?.invoke(CanvasNodeInfo(hit.id, hit.label, hit.fillHex))
                     }
                 }
-                pan += panChange
             }
-        },
+            .pointerInput(svg, resetKey, effectiveUserScale) {
+                detectDragGestures(
+                    onDragStart = { startOffset ->
+                        val svgPt = screenToSvg(startOffset)
+                        val hit = bundle.nodes.lastOrNull { it.contains(svgPt.x, svgPt.y) }
+                        if (hit != null && onNodeConnect != null) {
+                            dragSourceNode = hit
+                            dragCursorSvg = svgPt
+                            dragHoverTarget = null
+                        } else {
+                            dragSourceNode = null
+                            dragCursorSvg = null
+                            dragHoverTarget = null
+                        }
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        val src = dragSourceNode
+                        if (src != null) {
+                            val svgPt = screenToSvg(change.position)
+                            dragCursorSvg = svgPt
+                            dragHoverTarget = bundle.nodes.lastOrNull {
+                                it.id != src.id && it.contains(svgPt.x, svgPt.y)
+                            }
+                        } else {
+                            pan += dragAmount
+                        }
+                    },
+                    onDragEnd = {
+                        val src = dragSourceNode
+                        val dst = dragHoverTarget
+                        if (src != null && dst != null && src.id != dst.id) {
+                            onNodeConnect?.invoke(src.id, dst.id)
+                        }
+                        dragSourceNode = null
+                        dragCursorSvg = null
+                        dragHoverTarget = null
+                    },
+                    onDragCancel = {
+                        dragSourceNode = null
+                        dragCursorSvg = null
+                        dragHoverTarget = null
+                    },
+                )
+            },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawIntoCanvas { canvas ->
@@ -116,6 +206,10 @@ actual fun SvgCanvas(
                     scale = effectiveUserScale,
                     panX = pan.x,
                     panY = pan.y,
+                    selectedNodeId = selectedNodeId,
+                    dragSource = dragSourceNode,
+                    dragCursorSvg = dragCursorSvg,
+                    dragHoverTarget = dragHoverTarget,
                 )
             }
         }
@@ -130,6 +224,10 @@ internal fun renderSvgBundleToSkiaCanvas(
     scale: Float = 1f,
     panX: Float = 0f,
     panY: Float = 0f,
+    selectedNodeId: String? = null,
+    dragSource: SvgNodeHitBox? = null,
+    dragCursorSvg: Offset? = null,
+    dragHoverTarget: SvgNodeHitBox? = null,
 ) {
     val svgDom = bundle.dom
     val root = svgDom.root ?: return
@@ -148,6 +246,91 @@ internal fun renderSvgBundleToSkiaCanvas(
     skiaCanvas.scale(effectiveScale, effectiveScale)
     svgDom.render(skiaCanvas)
     renderSvgTexts(skiaCanvas, bundle.texts)
+
+    // Selection highlight ring
+    if (selectedNodeId != null) {
+        bundle.nodes.firstOrNull { it.id == selectedNodeId }?.let { node ->
+            val selPaint = Paint().apply {
+                color = 0xFF38BDF8.toInt()
+                mode = PaintMode.STROKE
+                strokeWidth = 2.5f
+                isAntiAlias = true
+            }
+            try {
+                skiaCanvas.drawRRect(
+                    RRect.makeXYWH(node.x - 4f, node.y - 4f, node.w + 8f, node.h + 8f, 10f),
+                    selPaint,
+                )
+            } finally {
+                selPaint.close()
+            }
+        }
+    }
+
+    // Live drag-to-connect rubber-band arrow
+    if (dragSource != null && dragCursorSvg != null) {
+        val targetPt = dragHoverTarget?.let { Offset(it.cx, it.cy) } ?: dragCursorSvg
+        if (dragHoverTarget != null) {
+            val targetPaint = Paint().apply {
+                color = 0xFF10B981.toInt()
+                mode = PaintMode.STROKE
+                strokeWidth = 3f
+                isAntiAlias = true
+            }
+            try {
+                skiaCanvas.drawRRect(
+                    RRect.makeXYWH(
+                        dragHoverTarget.x - 5f,
+                        dragHoverTarget.y - 5f,
+                        dragHoverTarget.w + 10f,
+                        dragHoverTarget.h + 10f,
+                        10f,
+                    ),
+                    targetPaint,
+                )
+            } finally {
+                targetPaint.close()
+            }
+        }
+        val linePaint = Paint().apply {
+            color = if (dragHoverTarget != null) 0xFF10B981.toInt() else 0xFF38BDF8.toInt()
+            mode = PaintMode.STROKE
+            strokeWidth = 2.5f
+            isAntiAlias = true
+            pathEffect = PathEffect.makeDash(floatArrayOf(8f, 5f), 0f)
+        }
+        val headPaint = Paint().apply {
+            color = linePaint.color
+            mode = PaintMode.STROKE
+            strokeWidth = 2.5f
+            isAntiAlias = true
+        }
+        try {
+            skiaCanvas.drawLine(dragSource.cx, dragSource.cy, targetPt.x, targetPt.y, linePaint)
+            val angle = atan2((targetPt.y - dragSource.cy).toDouble(), (targetPt.x - dragSource.cx).toDouble())
+            val headLen = 11.0
+            val a1 = angle - Math.PI / 6.0
+            val a2 = angle + Math.PI / 6.0
+            skiaCanvas.drawLine(
+                targetPt.x,
+                targetPt.y,
+                (targetPt.x - headLen * cos(a1)).toFloat(),
+                (targetPt.y - headLen * sin(a1)).toFloat(),
+                headPaint,
+            )
+            skiaCanvas.drawLine(
+                targetPt.x,
+                targetPt.y,
+                (targetPt.x - headLen * cos(a2)).toFloat(),
+                (targetPt.y - headLen * sin(a2)).toFloat(),
+                headPaint,
+            )
+        } finally {
+            linePaint.close()
+            headPaint.close()
+        }
+    }
+
     skiaCanvas.restore()
 }
 
@@ -209,8 +392,8 @@ internal fun parseSvgForSkiko(svg: String): ParsedSvgBundle {
     val cssRules = extractCssClassRules(svg)
     val inlinedSvg = inlineCssClassesForSkiko(svg, cssRules)
     val dom = SVGDOM(Data.makeFromBytes(inlinedSvg.encodeToByteArray()))
-    val texts = extractSvgTexts(svg, cssRules)
-    return ParsedSvgBundle(dom = dom, texts = texts)
+    val (texts, nodes) = extractSvgTextsAndNodes(svg, cssRules)
+    return ParsedSvgBundle(dom = dom, texts = texts, nodes = nodes)
 }
 
 private val styleBlockRegex = Regex("<style[^>]*>(.*?)</style>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
@@ -287,7 +470,10 @@ private fun inlineCssClassesForSkiko(svg: String, cssRules: Map<String, Map<Stri
     }
 }
 
-private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, String>>): List<SvgTextItem> {
+private fun extractSvgTextsAndNodes(
+    svg: String,
+    cssRules: Map<String, Map<String, String>>,
+): Pair<List<SvgTextItem>, List<SvgNodeHitBox>> {
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
         try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Exception) {}
@@ -296,9 +482,10 @@ private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, Strin
     }
     val doc = runCatching {
         factory.newDocumentBuilder().parse(ByteArrayInputStream(svg.encodeToByteArray()))
-    }.getOrNull() ?: return emptyList()
+    }.getOrNull() ?: return Pair(emptyList(), emptyList())
 
-    val out = mutableListOf<SvgTextItem>()
+    val texts = mutableListOf<SvgTextItem>()
+    val nodes = mutableListOf<SvgNodeHitBox>()
     walkNode(
         node = doc.documentElement,
         isRoot = true,
@@ -316,9 +503,100 @@ private fun extractSvgTexts(svg: String, cssRules: Map<String, Map<String, Strin
         rotateDeg = 0f,
         rotateCx = 0f,
         rotateCy = 0f,
-        out = out,
+        out = texts,
+        nodesOut = nodes,
     )
-    return out
+    return Pair(texts, nodes)
+}
+
+private fun extractGroupHitBox(el: Element, tx: Float, ty: Float): SvgNodeHitBox? {
+    val dataNodeId = el.getAttribute("data-node-id").takeIf { it.isNotBlank() }
+    val idAttr = el.getAttribute("id").takeIf { it.startsWith("node-") }?.removePrefix("node-")
+    val nodeId = dataNodeId ?: idAttr ?: return null
+
+    var minX = Float.POSITIVE_INFINITY
+    var minY = Float.POSITIVE_INFINITY
+    var maxX = Float.NEGATIVE_INFINITY
+    var maxY = Float.NEGATIVE_INFINITY
+    var fillHex: String? = null
+    val labelParts = mutableListOf<String>()
+
+    fun expand(x0: Float, y0: Float, x1: Float, y1: Float) {
+        if (x0 < minX) minX = x0
+        if (y0 < minY) minY = y0
+        if (x1 > maxX) maxX = x1
+        if (y1 > maxY) maxY = y1
+    }
+
+    val children = el.childNodes
+    for (i in 0 until children.length) {
+        val c = children.item(i)
+        if (c.nodeType != Node.ELEMENT_NODE) continue
+        val child = c as Element
+        val tag = child.tagName.lowercase()
+        val f = child.getAttribute("fill")
+        if (fillHex == null && f.startsWith("#")) fillHex = f
+        when (tag) {
+            "rect" -> {
+                val x = child.getAttribute("x").toFloatOrNull() ?: continue
+                val y = child.getAttribute("y").toFloatOrNull() ?: continue
+                val w = child.getAttribute("width").toFloatOrNull() ?: continue
+                val h = child.getAttribute("height").toFloatOrNull() ?: continue
+                expand(x + tx, y + ty, x + w + tx, y + h + ty)
+            }
+            "circle" -> {
+                val cx = child.getAttribute("cx").toFloatOrNull() ?: continue
+                val cy = child.getAttribute("cy").toFloatOrNull() ?: continue
+                val r = child.getAttribute("r").toFloatOrNull() ?: continue
+                expand(cx - r + tx, cy - r + ty, cx + r + tx, cy + r + ty)
+            }
+            "ellipse" -> {
+                val cx = child.getAttribute("cx").toFloatOrNull() ?: continue
+                val cy = child.getAttribute("cy").toFloatOrNull() ?: continue
+                val rx = child.getAttribute("rx").toFloatOrNull() ?: continue
+                val ry = child.getAttribute("ry").toFloatOrNull() ?: continue
+                expand(cx - rx + tx, cy - ry + ty, cx + rx + tx, cy + ry + ty)
+            }
+            "polygon" -> {
+                val pts = Regex("[-0-9.]+").findAll(child.getAttribute("points"))
+                    .mapNotNull { it.value.toFloatOrNull() }.toList()
+                var idx = 0
+                while (idx + 1 < pts.size) {
+                    expand(pts[idx] + tx, pts[idx + 1] + ty, pts[idx] + tx, pts[idx + 1] + ty)
+                    idx += 2
+                }
+            }
+            "path" -> {
+                val nums = Regex("[-0-9.]+").findAll(child.getAttribute("d"))
+                    .mapNotNull { it.value.toFloatOrNull() }.toList()
+                var idx = 0
+                while (idx + 1 < nums.size) {
+                    val px = nums[idx]
+                    val py = nums[idx + 1]
+                    if (px in -2000f..10000f && py in -2000f..10000f) {
+                        expand(px + tx, py + ty, px + tx, py + ty)
+                    }
+                    idx += 2
+                }
+            }
+            "text" -> {
+                val t = child.textContent.orEmpty().trim()
+                if (t.isNotEmpty()) labelParts.add(t)
+            }
+        }
+    }
+
+    if (!minX.isFinite() || !minY.isFinite() || maxX <= minX || maxY <= minY) return null
+    val label = labelParts.joinToString(" ").ifBlank { nodeId }
+    return SvgNodeHitBox(
+        id = nodeId,
+        label = label,
+        fillHex = fillHex,
+        x = minX,
+        y = minY,
+        w = maxX - minX,
+        h = maxY - minY,
+    )
 }
 
 private fun walkNode(
@@ -339,6 +617,7 @@ private fun walkNode(
     rotateCx: Float,
     rotateCy: Float,
     out: MutableList<SvgTextItem>,
+    nodesOut: MutableList<SvgNodeHitBox>,
 ) {
     if (node.nodeType != Node.ELEMENT_NODE) return
     val el = node as Element
@@ -385,6 +664,10 @@ private fun walkNode(
                 curRcy = nums[2]
             }
         }
+    }
+
+    if (tag == "g") {
+        extractGroupHitBox(el, curTx, curTy)?.let { nodesOut.add(it) }
     }
 
     if (tag == "text") {
@@ -489,6 +772,7 @@ private fun walkNode(
             rotateCx = curRcx,
             rotateCy = curRcy,
             out = out,
+            nodesOut = nodesOut,
         )
     }
 }

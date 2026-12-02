@@ -107,6 +107,8 @@ fun DiagrammerApp() {
     var mobileMode by remember { mutableStateOf(0) } // 0 = Diagram, 1 = Code
     var zoom by remember { mutableStateOf(1f) }
     var resetKey by remember { mutableStateOf(0) }
+    var selectedNode by remember { mutableStateOf<CanvasNodeInfo?>(null) }
+    var statusBanner by remember { mutableStateOf<String?>(null) }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -267,10 +269,28 @@ fun DiagrammerApp() {
                                 onSelectPreviewTab = { previewTab = it },
                                 zoom = zoom,
                                 resetKey = resetKey,
+                                selectedNode = selectedNode,
+                                statusBanner = statusBanner,
                                 onZoomChange = { zoom = it },
                                 onResetView = {
                                     zoom = 1f
                                     resetKey++
+                                },
+                                onNodeClick = { node ->
+                                    selectedNode = node
+                                    statusBanner = null
+                                },
+                                onDismissNodeEditor = { selectedNode = null },
+                                onUpdateNode = { nodeId, newLabel, newColor ->
+                                    code = updateNodeInSource(code, nodeId, newLabel, newColor)
+                                    selectedNode = selectedNode?.copy(
+                                        label = newLabel ?: selectedNode!!.label,
+                                        fillHex = newColor ?: selectedNode!!.fillHex,
+                                    )
+                                },
+                                onNodeConnect = { src, dst ->
+                                    appendSnippet("$src > $dst")
+                                    statusBanner = "Connected $src > $dst"
                                 },
                                 modifier = Modifier
                                     .weight(0.58f)
@@ -291,10 +311,28 @@ fun DiagrammerApp() {
                                         onSelectPreviewTab = { previewTab = it },
                                         zoom = zoom,
                                         resetKey = resetKey,
+                                        selectedNode = selectedNode,
+                                        statusBanner = statusBanner,
                                         onZoomChange = { zoom = it },
                                         onResetView = {
                                             zoom = 1f
                                             resetKey++
+                                        },
+                                        onNodeClick = { node ->
+                                            selectedNode = node
+                                            statusBanner = null
+                                        },
+                                        onDismissNodeEditor = { selectedNode = null },
+                                        onUpdateNode = { nodeId, newLabel, newColor ->
+                                            code = updateNodeInSource(code, nodeId, newLabel, newColor)
+                                            selectedNode = selectedNode?.copy(
+                                                label = newLabel ?: selectedNode!!.label,
+                                                fillHex = newColor ?: selectedNode!!.fillHex,
+                                            )
+                                        },
+                                        onNodeConnect = { src, dst ->
+                                            appendSnippet("$src > $dst")
+                                            statusBanner = "Connected $src > $dst"
                                         },
                                         modifier = Modifier.fillMaxSize(),
                                     )
@@ -952,8 +990,14 @@ private fun DiagramPreviewPane(
     onSelectPreviewTab: (Int) -> Unit,
     zoom: Float,
     resetKey: Int,
+    selectedNode: CanvasNodeInfo?,
+    statusBanner: String?,
     onZoomChange: (Float) -> Unit,
     onResetView: () -> Unit,
+    onNodeClick: (CanvasNodeInfo) -> Unit,
+    onDismissNodeEditor: () -> Unit,
+    onUpdateNode: (nodeId: String, newLabel: String?, newColorHex: String?) -> Unit,
+    onNodeConnect: (sourceId: String, targetId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.background(p.canvasBg)) {
@@ -1008,9 +1052,41 @@ private fun DiagramPreviewPane(
                             svg = result.svg,
                             zoom = zoom,
                             resetKey = resetKey,
+                            selectedNodeId = selectedNode?.id,
                             onZoomChange = onZoomChange,
+                            onNodeClick = onNodeClick,
+                            onNodeConnect = onNodeConnect,
                             modifier = Modifier.fillMaxSize().padding(16.dp),
                         )
+
+                        // Floating bottom-left Node Inspector (when a node is clicked) or Hint Pill
+                        if (selectedNode != null) {
+                            NodeInspectorCard(
+                                p = p,
+                                node = selectedNode,
+                                onUpdate = { lbl, col -> onUpdateNode(selectedNode.id, lbl, col) },
+                                onClose = onDismissNodeEditor,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(14.dp),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(14.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(p.chromeBg.copy(alpha = 0.88f))
+                                    .border(1.dp, p.border, RoundedCornerShape(7.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = statusBanner ?: "Click a node to edit · Drag node → node to connect",
+                                    color = if (statusBanner != null) p.emerald else p.textMuted,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
 
                         // Floating bottom-right Zoom Controls pill
                         Row(
@@ -1080,6 +1156,107 @@ private fun DiagramPreviewPane(
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodeInspectorCard(
+    p: AppPalette,
+    node: CanvasNodeInfo,
+    onUpdate: (newLabel: String?, newColorHex: String?) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var draftLabel by remember(node.id) { mutableStateOf(node.label) }
+    Surface(
+        color = p.chromeBg.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, p.accent.copy(alpha = 0.5f)),
+        modifier = modifier.width(280.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(p.accentMuted)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = node.id,
+                        color = p.accent,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("Edit Node", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "✕",
+                    color = p.textMuted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                BasicTextField(
+                    value = draftLabel,
+                    onValueChange = { draftLabel = it },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = p.textPrimary,
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                    ),
+                    cursorBrush = SolidColor(p.accent),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(p.editorBg)
+                        .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(p.accent)
+                        .clickable { onUpdate(draftLabel, null) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                ) {
+                    Text("Apply", color = Color(0xFF0B1120), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NodeColorSwatches.forEach { (hex, color) ->
+                    val isCurrent = node.fillHex?.equals(hex, ignoreCase = true) == true
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(
+                                width = if (isCurrent) 2.dp else 1.dp,
+                                color = if (isCurrent) Color.White else p.border,
+                                shape = CircleShape,
+                            )
+                            .clickable { onUpdate(null, hex) },
+                    )
                 }
             }
         }

@@ -11,7 +11,10 @@ actual fun SvgCanvas(
     svg: String,
     zoom: Float,
     resetKey: Int,
+    selectedNodeId: String?,
     onZoomChange: ((Float) -> Unit)?,
+    onNodeClick: ((CanvasNodeInfo) -> Unit)?,
+    onNodeConnect: ((sourceId: String, targetId: String) -> Unit)?,
     modifier: Modifier,
 ) {
     val html = """

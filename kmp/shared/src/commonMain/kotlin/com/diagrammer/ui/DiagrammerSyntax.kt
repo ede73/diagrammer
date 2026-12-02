@@ -125,6 +125,46 @@ private val visualizerHintRegex = Regex("(?m)^\\s*visualizer\\s+([a-zA-Z0-9_-]+)
 internal fun extractVisualizerHint(code: String): String? =
     visualizerHintRegex.find(code)?.groupValues?.getOrNull(1)?.lowercase()
 
+internal val NodeColorSwatches: List<Pair<String, Color>> = listOf(
+    "#2563eb" to Color(0xFF2563EB),
+    "#7c3aed" to Color(0xFF7C3AED),
+    "#059669" to Color(0xFF059669),
+    "#0ea5e9" to Color(0xFF0EA5E9),
+    "#dc2626" to Color(0xFFDC2626),
+    "#d97706" to Color(0xFFD97706),
+    "#ec4899" to Color(0xFFEC4899),
+    "#334155" to Color(0xFF334155),
+)
+
+internal fun updateNodeInSource(
+    code: String,
+    nodeId: String,
+    newLabel: String?,
+    newColorHex: String?,
+): String {
+    val escaped = Regex.escape(nodeId)
+    // Match `nodeId[Existing Label] #hex` or `nodeId[Existing Label]` or `nodeId #hex` or bare `nodeId`
+    val declRegex = Regex("(\\b$escaped)(\\[[^\\]\\n]*\\])?(\\s*#[0-9a-fA-F]{3,8})?")
+    val match = declRegex.find(code)
+    if (match != null) {
+        val labelPart = when {
+            newLabel != null && newLabel.isNotBlank() -> "[${newLabel.trim()}]"
+            match.groupValues[2].isNotEmpty() -> match.groupValues[2]
+            else -> ""
+        }
+        val colorPart = when {
+            newColorHex != null -> " $newColorHex"
+            match.groupValues[3].isNotEmpty() -> match.groupValues[3]
+            else -> ""
+        }
+        return code.replaceRange(match.range, "$nodeId$labelPart$colorPart")
+    }
+    val sep = if (code.isEmpty() || code.endsWith("\n")) "" else "\n"
+    val labelPart = if (!newLabel.isNullOrBlank()) "[${newLabel.trim()}]" else ""
+    val colorPart = if (newColorHex != null) " $newColorHex" else ""
+    return "$code$sep$nodeId$labelPart$colorPart\n"
+}
+
 private val keywords = setOf(
     "visualizer", "generator", "theme", "group", "end", "if", "then", "else", "elseif",
     "do", "until", "while", "repeat", "data", "include", "import", "style", "layout",

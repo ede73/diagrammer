@@ -93,28 +93,40 @@ private fun paletteFor(dark: Boolean): AppPalette = if (dark) {
 }
 
 @Composable
-fun DiagrammerApp() {
-    var darkTheme by remember { mutableStateOf(true) }
+fun DiagrammerApp(
+    initialDarkTheme: Boolean = true,
+    initialExampleIndex: Int = 0,
+    initialShowShapes: Boolean = false,
+    initialShowSnippets: Boolean = false,
+    initialMobileMode: Int = 0,
+    initialSelectedNodeId: String? = null,
+) {
+    var darkTheme by remember { mutableStateOf(initialDarkTheme) }
     val p = remember(darkTheme) { paletteFor(darkTheme) }
 
     val visualizers = remember { DiagrammerEngine.listVisualizers() }
     val repoExamples = remember { PlatformStorage.loadRepoExamples() }
     var savedDiagrams by remember { mutableStateOf(PlatformStorage.listSavedDiagrams()) }
-    var currentDocName by remember { mutableStateOf(BuiltinExamples.first().title) }
-    var activeExampleTitle by remember { mutableStateOf(BuiltinExamples.first().title) }
-    var selectedVisualizer by remember { mutableStateOf(BuiltinExamples.first().visualizer) }
+    val startEx = BuiltinExamples.getOrElse(initialExampleIndex) { BuiltinExamples.first() }
+    var currentDocName by remember { mutableStateOf(startEx.title) }
+    var activeExampleTitle by remember { mutableStateOf(startEx.title) }
+    var selectedVisualizer by remember { mutableStateOf(startEx.visualizer) }
     var lockHints by remember { mutableStateOf(false) }
-    var code by remember { mutableStateOf(BuiltinExamples.first().source) }
+    var code by remember { mutableStateOf(startEx.source) }
     var showSaveDialog by remember { mutableStateOf(false) }
 
-    var showShapesToolbar by remember { mutableStateOf(false) }
+    var showShapesToolbar by remember { mutableStateOf(initialShowShapes) }
     var shapesTab by remember { mutableStateOf(0) } // 0 = Shapes, 1 = Connectors
-    var showSnippetsSidebar by remember { mutableStateOf(false) }
+    var showSnippetsSidebar by remember { mutableStateOf(initialShowSnippets) }
     var previewTab by remember { mutableStateOf(0) } // 0 = Preview, 1 = Raw SVG
-    var mobileMode by remember { mutableStateOf(0) } // 0 = Diagram, 1 = Code
+    var mobileMode by remember { mutableStateOf(initialMobileMode) } // 0 = Diagram, 1 = Code
     var zoom by remember { mutableStateOf(1f) }
     var resetKey by remember { mutableStateOf(0) }
-    var selectedNode by remember { mutableStateOf<CanvasNodeInfo?>(null) }
+    var selectedNode by remember {
+        mutableStateOf(
+            initialSelectedNodeId?.let { CanvasNodeInfo(it, it, "#2563eb") },
+        )
+    }
     var connectSourceNodeId by remember { mutableStateOf<String?>(null) }
     var showAddNodeDialog by remember { mutableStateOf(false) }
     var statusBanner by remember { mutableStateOf<String?>(null) }
@@ -131,8 +143,13 @@ fun DiagrammerApp() {
         }
     }
 
-    val renderResult = remember(code, effectiveVisualizer) {
-        DiagrammerEngine.render(code, effectiveVisualizer)
+    val renderResult = remember(code, effectiveVisualizer, darkTheme) {
+        val effectiveCode = if (!darkTheme && !Regex("\\btheme\\s*\\{").containsMatchIn(code)) {
+            "theme { background: #f8fafc }\n$code"
+        } else {
+            code
+        }
+        DiagrammerEngine.render(effectiveCode, effectiveVisualizer)
     }
 
     val appendSnippet: (String) -> Unit = { snippet ->
@@ -602,181 +619,190 @@ private fun TopHeaderBar(
     var visMenuExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().background(p.chromeBg)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // Hamburger button
-            HeaderChipButton(
-                p = p,
-                text = "☰",
-                active = false,
-                onClick = onOpenDrawer,
-            )
-
-            // Brand mark + title + Rust FFI badge
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isCompact = maxWidth < 760.dp
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(p.accent),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "D",
-                        color = Color(0xFF0B1120),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
-                Text(
-                    text = "Diagrammer",
-                    color = p.textPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                // Hamburger button
+                HeaderChipButton(
+                    p = p,
+                    text = "☰",
+                    active = false,
+                    onClick = onOpenDrawer,
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(p.emerald.copy(alpha = 0.16f))
-                        .border(1.dp, p.emerald.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = "RUST FFI",
-                        color = p.emerald,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                    )
-                }
-            }
 
-            Spacer(Modifier.weight(1f))
-
-            // Snippets pullout toggle
-            HeaderChipButton(
-                p = p,
-                text = if (showSnippetsSidebar) "▾ Snippets" else "▸ Snippets",
-                active = showSnippetsSidebar,
-                onClick = onToggleSnippets,
-            )
-
-            // Shapes & Connectors pullout toggle
-            HeaderChipButton(
-                p = p,
-                text = if (showShapesToolbar) "▾ Shapes" else "▸ Shapes",
-                active = showShapesToolbar,
-                onClick = onToggleShapes,
-            )
-
-            // Save & Export SVG quick buttons
-            HeaderChipButton(
-                p = p,
-                text = "Save",
-                active = false,
-                onClick = onSaveClick,
-            )
-            HeaderChipButton(
-                p = p,
-                text = "Export SVG",
-                active = false,
-                onClick = onExportSvgClick,
-            )
-
-            // Follow Hints / Lock Visualizer toggle
-            HeaderChipButton(
-                p = p,
-                text = if (lockHints) "Locked" else "Auto",
-                active = lockHints,
-                onClick = onToggleLockHints,
-            )
-
-            // Visualizer dropdown pill
-            Box {
-                val activeName = visualizers.firstOrNull { it.id == effectiveVisualizer }?.name
-                    ?: effectiveVisualizer
+                // Brand mark + title + Rust FFI badge
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(p.elevatedBg)
-                        .border(1.dp, p.border, RoundedCornerShape(7.dp))
-                        .clickable { visMenuExpanded = true }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
+                            .size(22.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(p.accent),
-                    )
-                    Text(
-                        text = activeName,
-                        color = p.textPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text("▾", color = p.textMuted, fontSize = 11.sp)
-                }
-
-                DropdownMenu(
-                    expanded = visMenuExpanded,
-                    onDismissRequest = { visMenuExpanded = false },
-                    modifier = Modifier
-                        .background(p.panelBg)
-                        .border(1.dp, p.border, RoundedCornerShape(8.dp)),
-                ) {
-                    visualizers.forEach { vis ->
-                        val isSelected = vis.id == effectiveVisualizer
-                        DropdownMenuItem(
-                            text = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isSelected) p.accent else Color.Transparent),
-                                    )
-                                    Text(
-                                        text = vis.name,
-                                        color = if (isSelected) p.accent else p.textPrimary,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                    )
-                                }
-                            },
-                            onClick = {
-                                onSelectVisualizer(vis.id)
-                                visMenuExpanded = false
-                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "D",
+                            color = Color(0xFF0B1120),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
                     }
+                    Text(
+                        text = "Diagrammer",
+                        color = p.textPrimary,
+                        fontSize = if (isCompact) 14.sp else 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                    if (!isCompact) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(p.emerald.copy(alpha = 0.16f))
+                                .border(1.dp, p.emerald.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "RUST FFI",
+                                color = p.emerald,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                            )
+                        }
+                    }
                 }
-            }
 
-            // Theme toggle
-            HeaderChipButton(
-                p = p,
-                text = if (darkTheme) "☀" else "☾",
-                active = false,
-                onClick = onToggleTheme,
-            )
+                Spacer(Modifier.weight(1f))
+
+                if (!isCompact) {
+                    // Snippets pullout toggle
+                    HeaderChipButton(
+                        p = p,
+                        text = if (showSnippetsSidebar) "▾ Snippets" else "▸ Snippets",
+                        active = showSnippetsSidebar,
+                        onClick = onToggleSnippets,
+                    )
+
+                    // Shapes & Connectors pullout toggle
+                    HeaderChipButton(
+                        p = p,
+                        text = if (showShapesToolbar) "▾ Shapes" else "▸ Shapes",
+                        active = showShapesToolbar,
+                        onClick = onToggleShapes,
+                    )
+
+                    // Save & Export SVG quick buttons
+                    HeaderChipButton(
+                        p = p,
+                        text = "Save",
+                        active = false,
+                        onClick = onSaveClick,
+                    )
+                    HeaderChipButton(
+                        p = p,
+                        text = "Export SVG",
+                        active = false,
+                        onClick = onExportSvgClick,
+                    )
+
+                    // Follow Hints / Lock Visualizer toggle
+                    HeaderChipButton(
+                        p = p,
+                        text = if (lockHints) "Locked" else "Auto",
+                        active = lockHints,
+                        onClick = onToggleLockHints,
+                    )
+                }
+
+                // Visualizer dropdown pill
+                Box {
+                    val activeName = visualizers.firstOrNull { it.id == effectiveVisualizer }?.name
+                        ?: effectiveVisualizer
+                    Row(
+                        modifier = Modifier
+                            .widthIn(max = if (isCompact) 140.dp else 220.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(p.elevatedBg)
+                            .border(1.dp, p.border, RoundedCornerShape(7.dp))
+                            .clickable { visMenuExpanded = true }
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(p.accent),
+                        )
+                        Text(
+                            text = activeName,
+                            color = p.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text("▾", color = p.textMuted, fontSize = 11.sp)
+                    }
+
+                    DropdownMenu(
+                        expanded = visMenuExpanded,
+                        onDismissRequest = { visMenuExpanded = false },
+                        modifier = Modifier
+                            .background(p.panelBg)
+                            .border(1.dp, p.border, RoundedCornerShape(8.dp)),
+                    ) {
+                        visualizers.forEach { vis ->
+                            val isSelected = vis.id == effectiveVisualizer
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) p.accent else Color.Transparent),
+                                        )
+                                        Text(
+                                            text = vis.name,
+                                            color = if (isSelected) p.accent else p.textPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    onSelectVisualizer(vis.id)
+                                    visMenuExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                // Theme toggle
+                HeaderChipButton(
+                    p = p,
+                    text = if (darkTheme) "☀" else "☾",
+                    active = false,
+                    onClick = onToggleTheme,
+                )
+            }
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
     }
@@ -1408,6 +1434,8 @@ private fun DiagramPreviewPane(
                     color = p.textMuted,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1438,6 +1466,7 @@ private fun DiagramPreviewPane(
                                 svg = result.svg,
                                 zoom = zoom,
                                 resetKey = resetKey,
+                                darkTheme = p.canvasBg == Color(0xFF0B1120),
                                 selectedNodeId = selectedNode?.id,
                                 onZoomChange = onZoomChange,
                                 onNodeClick = onNodeClick,
@@ -1445,51 +1474,60 @@ private fun DiagramPreviewPane(
                                 modifier = Modifier.fillMaxSize().padding(16.dp),
                             )
 
-                            // Bottom-left status / interactive hint pill
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(14.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(p.chromeBg.copy(alpha = 0.9f))
-                                    .border(
-                                        1.dp,
-                                        if (connectSourceNodeId != null) p.emerald else p.border,
-                                        RoundedCornerShape(7.dp),
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                            ) {
-                                Text(
-                                    text = statusBanner
-                                        ?: "Click a node to inspect/edit · Drag node → node to connect",
-                                    color = if (statusBanner != null || connectSourceNodeId != null) p.emerald else p.textMuted,
-                                    fontSize = 11.sp,
-                                )
-                            }
-
-                            // Floating bottom-right Zoom Controls pill
+                            // Bottom overlay bar: non-overlapping Status Pill + Zoom Controls
                             Row(
                                 modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(14.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(p.chromeBg.copy(alpha = 0.92f))
-                                    .border(1.dp, p.border, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                ZoomPillBtn(p, "−") { onZoomChange((zoom - 0.15f).coerceAtLeast(0.25f)) }
-                                Text(
-                                    text = "${(zoom * 100).toInt()}%",
-                                    color = p.textSecondary,
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier.padding(horizontal = 6.dp),
-                                )
-                                ZoomPillBtn(p, "+") { onZoomChange((zoom + 0.15f).coerceAtMost(5f)) }
-                                Box(modifier = Modifier.width(1.dp).height(14.dp).background(p.border))
-                                ZoomPillBtn(p, "Fit", onResetView)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(p.chromeBg.copy(alpha = 0.9f))
+                                        .border(
+                                            1.dp,
+                                            if (connectSourceNodeId != null) p.emerald else p.border,
+                                            RoundedCornerShape(7.dp),
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = statusBanner
+                                            ?: "Click node to edit · Drag node → node",
+                                        color = if (statusBanner != null || connectSourceNodeId != null) p.emerald else p.textMuted,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+
+                                Spacer(Modifier.weight(1f))
+
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(p.chromeBg.copy(alpha = 0.92f))
+                                        .border(1.dp, p.border, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    ZoomPillBtn(p, "−") { onZoomChange((zoom - 0.15f).coerceAtLeast(0.25f)) }
+                                    Text(
+                                        text = "${(zoom * 100).toInt()}%",
+                                        color = p.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier.padding(horizontal = 6.dp),
+                                    )
+                                    ZoomPillBtn(p, "+") { onZoomChange((zoom + 0.15f).coerceAtMost(5f)) }
+                                    Box(modifier = Modifier.width(1.dp).height(14.dp).background(p.border))
+                                    ZoomPillBtn(p, "Fit", onResetView)
+                                }
                             }
                         } else {
                             Box(

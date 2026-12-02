@@ -111,6 +111,7 @@ actual fun SvgCanvas(
     svg: String,
     zoom: Float,
     resetKey: Int,
+    darkTheme: Boolean,
     selectedNodeId: String?,
     onZoomChange: ((Float) -> Unit)?,
     onNodeClick: ((CanvasNodeInfo) -> Unit)?,
@@ -218,6 +219,7 @@ actual fun SvgCanvas(
                     panX = pan.x,
                     panY = pan.y,
                     selectedNodeId = selectedNodeId,
+                    darkTheme = darkTheme,
                     dragSource = dragSourceNode,
                     dragCursorSvg = dragCursorSvg,
                     dragHoverTarget = dragHoverTarget,
@@ -236,6 +238,7 @@ internal fun renderSvgBundleToSkiaCanvas(
     panX: Float = 0f,
     panY: Float = 0f,
     selectedNodeId: String? = null,
+    darkTheme: Boolean = true,
     dragSource: SvgNodeHitBox? = null,
     dragCursorSvg: Offset? = null,
     dragHoverTarget: SvgNodeHitBox? = null,
@@ -257,7 +260,7 @@ internal fun renderSvgBundleToSkiaCanvas(
     skiaCanvas.scale(effectiveScale, effectiveScale)
     svgDom.render(skiaCanvas)
     renderSvgArrows(skiaCanvas, bundle.arrows)
-    renderSvgTexts(skiaCanvas, bundle.texts)
+    renderSvgTexts(skiaCanvas, bundle.texts, darkTheme, bundle.nodes)
 
     // Selection highlight ring
     if (selectedNodeId != null) {
@@ -400,7 +403,12 @@ private fun renderSvgArrows(skiaCanvas: org.jetbrains.skia.Canvas, arrows: List<
     }
 }
 
-private fun renderSvgTexts(skiaCanvas: org.jetbrains.skia.Canvas, texts: List<SvgTextItem>) {
+private fun renderSvgTexts(
+    skiaCanvas: org.jetbrains.skia.Canvas,
+    texts: List<SvgTextItem>,
+    darkTheme: Boolean = true,
+    nodes: List<SvgNodeHitBox> = emptyList(),
+) {
     if (texts.isEmpty()) return
     val paint = Paint().apply { isAntiAlias = true }
     try {
@@ -413,8 +421,19 @@ private fun renderSvgTexts(skiaCanvas: org.jetbrains.skia.Canvas, texts: List<Sv
             }
             val font = Font(typeface, item.fontSize)
             try {
-                val alpha = (((item.fillArgb ushr 24) and 0xFF) * item.opacity).toInt().coerceIn(0, 255)
-                paint.color = (alpha shl 24) or (item.fillArgb and 0x00FFFFFF)
+                val baseRgb = item.fillArgb and 0x00FFFFFF
+                val r = (baseRgb shr 16) and 0xFF
+                val g = (baseRgb shr 8) and 0xFF
+                val b = baseRgb and 0xFF
+                val isVeryLight = (r + g + b) > 640
+                val insideNode = nodes.any { it.contains(item.x + item.tx, item.y + item.ty) }
+                val effectiveArgb = if (!darkTheme && isVeryLight && !insideNode) {
+                    (item.fillArgb and 0xFF000000.toInt()) or 0x0F172A
+                } else {
+                    item.fillArgb
+                }
+                val alpha = (((effectiveArgb ushr 24) and 0xFF) * item.opacity).toInt().coerceIn(0, 255)
+                paint.color = (alpha shl 24) or (effectiveArgb and 0x00FFFFFF)
 
                 val textWidth = font.measureTextWidth(item.text, paint)
                 val drawX = when (item.anchor) {

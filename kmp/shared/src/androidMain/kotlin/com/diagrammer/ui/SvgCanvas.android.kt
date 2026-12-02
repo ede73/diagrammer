@@ -11,6 +11,7 @@ actual fun SvgCanvas(
     svg: String,
     zoom: Float,
     resetKey: Int,
+    darkTheme: Boolean,
     selectedNodeId: String?,
     onZoomChange: ((Float) -> Unit)?,
     onNodeClick: ((CanvasNodeInfo) -> Unit)?,

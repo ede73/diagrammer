@@ -76,22 +76,42 @@ class DiagrammerFfiTest {
 
     @Test
     fun testRenderFullAppUiSnapshot() {
-        val snapshotDir = (System.getenv("DIAGRAMMER_SNAPSHOT_DIR") ?: System.getProperty("diagrammer.snapshot.dir"))
-            ?.let { File(it).apply { mkdirs() } }
-        val scene = ImageComposeScene(width = 1280, height = 800) {
-            DiagrammerApp()
-        }
-        try {
-            val image = scene.render(nanoTime = 0L)
-            val png = image.encodeToData(EncodedImageFormat.PNG)?.bytes
-            assertNotNull(png, "Failed to render full Compose UI PNG")
-            assertTrue(png.size > 10_000, "Full UI PNG unexpectedly small (${png.size} bytes)")
-            if (snapshotDir != null) {
-                File(snapshotDir, "full_app_ui_desktop.png").writeBytes(png)
+        val outDir = (System.getenv("DIAGRAMMER_SNAPSHOT_DIR")
+            ?: System.getProperty("diagrammer.screenshots.dir")
+            ?: System.getProperty("diagrammer.snapshot.dir"))
+            ?.let { File(it) }
+            ?: File(System.getProperty("user.dir")).parentFile.parentFile.resolve("screenshots/desktop")
+        outDir.mkdirs()
+
+        fun capture(fileName: String, w: Int, h: Int, content: @androidx.compose.runtime.Composable () -> Unit) {
+            val scene = ImageComposeScene(width = w, height = h, content = content)
+            try {
+                val png = scene.render(nanoTime = 0L).encodeToData(EncodedImageFormat.PNG)?.bytes
+                assertNotNull(png, "Failed to render PNG for $fileName")
+                assertTrue(png.size > 5_000, "PNG unexpectedly small (${png.size} bytes) for $fileName")
+                File(outDir, fileName).writeBytes(png)
+            } finally {
+                scene.close()
             }
-        } finally {
-            scene.close()
         }
+
+        // Desktop reference screenshots (dark, light, inspector open, pullouts open)
+        capture("desktop_flowchart_dark.png", 1280, 800) { DiagrammerApp() }
+        capture("desktop_layered_inspector.png", 1280, 800) {
+            DiagrammerApp(initialExampleIndex = 4, initialSelectedNodeId = "gw")
+        }
+        capture("desktop_shapes_and_snippets.png", 1280, 800) {
+            DiagrammerApp(initialExampleIndex = 4, initialShowShapes = true, initialShowSnippets = true)
+        }
+        capture("desktop_light_theme.png", 1280, 800) {
+            DiagrammerApp(initialDarkTheme = false, initialExampleIndex = 2)
+        }
+
+        // Responsive form-factor screenshots (Phone & Tablet, Portrait & Landscape)
+        capture("phone_portrait_diagram.png", 412, 915) { DiagrammerApp(initialMobileMode = 0) }
+        capture("phone_portrait_code.png", 412, 915) { DiagrammerApp(initialMobileMode = 1) }
+        capture("phone_landscape.png", 915, 412) { DiagrammerApp(initialExampleIndex = 4) }
+        capture("tablet_portrait.png", 800, 1280) { DiagrammerApp(initialExampleIndex = 4) }
     }
 
     @Test

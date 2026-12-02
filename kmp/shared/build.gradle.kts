@@ -79,6 +79,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("diagrammer.ffi.dir", rustReleaseDir)
     systemProperty("jna.library.path", rustReleaseDir)
     systemProperty("diagrammer.examples.dir", repoExamplesDir)
+    systemProperty("diagrammer.screenshots.dir", rootProject.projectDir.resolve("../screenshots/desktop").canonicalPath)
     systemProperty("java.awt.headless", "true")
 }
 

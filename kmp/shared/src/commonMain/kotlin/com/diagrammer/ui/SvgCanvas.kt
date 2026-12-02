@@ -14,6 +14,7 @@ expect fun SvgCanvas(
     svg: String,
     zoom: Float = 1f,
     resetKey: Int = 0,
+    darkTheme: Boolean = true,
     selectedNodeId: String? = null,
     onZoomChange: ((Float) -> Unit)? = null,
     onNodeClick: ((CanvasNodeInfo) -> Unit)? = null,

@@ -7,7 +7,15 @@ import com.diagrammer.ffi.RenderResult
 import com.diagrammer.platform.PlatformStorage
 import com.diagrammer.platform.SavedDiagram
 import com.diagrammer.ui.DiagrammerApp
+import com.diagrammer.ui.addLayoutHintInSource
+import com.diagrammer.ui.addNewNodeInSource
+import com.diagrammer.ui.deleteEdgeInSource
+import com.diagrammer.ui.deleteNodeInSource
+import com.diagrammer.ui.extractConnectedEdges
+import com.diagrammer.ui.extractLayoutHints
 import com.diagrammer.ui.parseSvgForSkiko
+import com.diagrammer.ui.removeLayoutHintInSource
+import com.diagrammer.ui.renameNodeInSource
 import com.diagrammer.ui.renderSvgBundleToSkiaCanvas
 import com.diagrammer.ui.updateNodeInSource
 import org.jetbrains.skia.EncodedImageFormat
@@ -87,11 +95,34 @@ class DiagrammerFfiTest {
 
     @Test
     fun testNodeSourceRewriteAndRerender() {
-        val original = "visualizer layered\ngw[API Gateway] #2563eb > auth[Auth Service]"
-        val updated = updateNodeInSource(original, "gw", "Edge Proxy", "#059669")
-        assertTrue(updated.contains("gw[Edge Proxy] #059669"), "Unexpected rewritten source: $updated")
+        val original = "visualizer layered\ngw[API Gateway] #2563eb > auth[Auth Service]\nauth > db[PostgreSQL]"
+        val updated = updateNodeInSource(original, "gw", "Edge Proxy", "#059669", "cloud")
+        assertTrue(updated.contains("cloud gw[Edge Proxy] #059669"), "Unexpected rewritten source: $updated")
         val rendered = assertIs<RenderResult.Success>(DiagrammerEngine.render(updated, "layered"))
         assertTrue(rendered.svg.contains("Edge Proxy"))
+
+        // Rename node across all references
+        val renamed = renameNodeInSource(updated, "auth", "identity")
+        assertTrue(renamed.contains("identity[Auth Service]") && renamed.contains("identity > db"))
+
+        // Add node, connect, inspect edges, delete edge
+        val withCache = addNewNodeInSource(renamed, "cache", "Redis", "database", "#dc2626")
+        assertTrue(withCache.contains("database cache[Redis] #dc2626"))
+        val edges = extractConnectedEdges(withCache, "identity")
+        assertTrue(edges.isNotEmpty(), "Expected connected edges for identity")
+        val afterEdgeDel = deleteEdgeInSource(withCache, edges.first().lineIndex)
+        assertTrue(afterEdgeDel.lines().size == withCache.lines().size - 1)
+
+        // Layout hints add / extract / remove
+        val withHint = addLayoutHintInSource(withCache, "adjacent", "identity", "cache")
+        val hints = extractLayoutHints(withHint, "identity")
+        assertTrue(hints.any { it.kind == "adjacent" && "cache" in it.nodes })
+        val afterHintDel = removeLayoutHintInSource(withHint, hints.first().lineIndex)
+        assertTrue(extractLayoutHints(afterHintDel, "identity").isEmpty())
+
+        // Delete node
+        val afterNodeDel = deleteNodeInSource(withCache, "cache")
+        assertTrue(!afterNodeDel.contains("cache"))
     }
 
     @Test

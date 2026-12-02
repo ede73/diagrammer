@@ -26,3 +26,4 @@ actual object PlatformStorage {
 
     actual fun importSource(): Result<Pair<String, String>?> = Result.success(null)
 }
+

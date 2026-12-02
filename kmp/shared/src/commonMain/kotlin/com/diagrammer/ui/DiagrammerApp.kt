@@ -115,6 +115,8 @@ fun DiagrammerApp() {
     var zoom by remember { mutableStateOf(1f) }
     var resetKey by remember { mutableStateOf(0) }
     var selectedNode by remember { mutableStateOf<CanvasNodeInfo?>(null) }
+    var connectSourceNodeId by remember { mutableStateOf<String?>(null) }
+    var showAddNodeDialog by remember { mutableStateOf(false) }
     var statusBanner by remember { mutableStateOf<String?>(null) }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -339,6 +341,7 @@ fun DiagrammerApp() {
 
                             DiagramPreviewPane(
                                 p = p,
+                                code = code,
                                 result = renderResult,
                                 activeVisualizerName = visualizers.firstOrNull { it.id == effectiveVisualizer }?.name
                                     ?: effectiveVisualizer,
@@ -347,27 +350,88 @@ fun DiagrammerApp() {
                                 zoom = zoom,
                                 resetKey = resetKey,
                                 selectedNode = selectedNode,
+                                connectSourceNodeId = connectSourceNodeId,
                                 statusBanner = statusBanner,
                                 onZoomChange = { zoom = it },
                                 onResetView = {
                                     zoom = 1f
                                     resetKey++
                                 },
+                                onAddNodeClick = { showAddNodeDialog = true },
                                 onNodeClick = { node ->
-                                    selectedNode = node
-                                    statusBanner = null
+                                    val src = connectSourceNodeId
+                                    if (src != null && src != node.id) {
+                                        appendSnippet("$src > ${node.id}")
+                                        connectSourceNodeId = null
+                                        statusBanner = "Connected $src > ${node.id}"
+                                    } else {
+                                        selectedNode = node
+                                        connectSourceNodeId = null
+                                        statusBanner = null
+                                    }
                                 },
-                                onDismissNodeEditor = { selectedNode = null },
-                                onUpdateNode = { nodeId, newLabel, newColor ->
-                                    code = updateNodeInSource(code, nodeId, newLabel, newColor)
+                                onDismissNodeEditor = {
+                                    selectedNode = null
+                                    connectSourceNodeId = null
+                                },
+                                onRenameNode = { oldId, newId ->
+                                    val clean = newId.trim()
+                                    if (clean.isNotEmpty() && clean != oldId) {
+                                        code = renameNodeInSource(code, oldId, clean)
+                                        selectedNode = selectedNode?.copy(id = clean)
+                                        statusBanner = "Renamed $oldId → $clean"
+                                    }
+                                },
+                                onUpdateNode = { nodeId, newLabel, newColor, newShape ->
+                                    code = updateNodeInSource(code, nodeId, newLabel, newColor, newShape)
                                     selectedNode = selectedNode?.copy(
                                         label = newLabel ?: selectedNode!!.label,
                                         fillHex = newColor ?: selectedNode!!.fillHex,
                                     )
+                                    statusBanner = "Updated $nodeId"
+                                },
+                                onDeleteNode = { nodeId ->
+                                    code = deleteNodeInSource(code, nodeId)
+                                    selectedNode = null
+                                    connectSourceNodeId = null
+                                    statusBanner = "Deleted node $nodeId"
+                                },
+                                onStartTapConnect = { nodeId ->
+                                    connectSourceNodeId = if (connectSourceNodeId == nodeId) null else nodeId
+                                    statusBanner = if (connectSourceNodeId != null) {
+                                        "Click any target node on graph to connect from $nodeId"
+                                    } else {
+                                        null
+                                    }
+                                },
+                                onQuickLink = { src, arrow, dst ->
+                                    appendSnippet("$src $arrow $dst")
+                                    statusBanner = "Linked $src $arrow $dst"
+                                },
+                                onDeleteEdge = { lineIdx ->
+                                    code = deleteEdgeInSource(code, lineIdx)
+                                    statusBanner = "Removed edge"
+                                },
+                                onAddLayoutHint = { kind, nodeA, nodeB ->
+                                    code = addLayoutHintInSource(code, kind, nodeA, nodeB)
+                                    statusBanner = "Added $kind($nodeA, $nodeB)"
+                                },
+                                onRemoveLayoutHint = { lineIdx ->
+                                    code = removeLayoutHintInSource(code, lineIdx)
+                                    statusBanner = "Removed layout hint"
                                 },
                                 onNodeConnect = { src, dst ->
-                                    appendSnippet("$src > $dst")
-                                    statusBanner = "Connected $src > $dst"
+                                    val edgeLine = "$src > $dst"
+                                    if (code.lines().none { it.trim() == edgeLine }) {
+                                        appendSnippet(edgeLine)
+                                        statusBanner = if (effectiveVisualizer == "flowchart") {
+                                            "Added $edgeLine (switch to Layered DAG to see freeform edges)"
+                                        } else {
+                                            "Connected $edgeLine"
+                                        }
+                                    } else {
+                                        statusBanner = "Edge $edgeLine already exists"
+                                    }
                                 },
                                 modifier = Modifier
                                     .weight(0.58f)
@@ -381,6 +445,7 @@ fun DiagrammerApp() {
                                 if (mobileMode == 0) {
                                     DiagramPreviewPane(
                                         p = p,
+                                        code = code,
                                         result = renderResult,
                                         activeVisualizerName = visualizers.firstOrNull { it.id == effectiveVisualizer }?.name
                                             ?: effectiveVisualizer,
@@ -389,23 +454,69 @@ fun DiagrammerApp() {
                                         zoom = zoom,
                                         resetKey = resetKey,
                                         selectedNode = selectedNode,
+                                        connectSourceNodeId = connectSourceNodeId,
                                         statusBanner = statusBanner,
                                         onZoomChange = { zoom = it },
                                         onResetView = {
                                             zoom = 1f
                                             resetKey++
                                         },
+                                        onAddNodeClick = { showAddNodeDialog = true },
                                         onNodeClick = { node ->
-                                            selectedNode = node
-                                            statusBanner = null
+                                            val src = connectSourceNodeId
+                                            if (src != null && src != node.id) {
+                                                appendSnippet("$src > ${node.id}")
+                                                connectSourceNodeId = null
+                                                statusBanner = "Connected $src > ${node.id}"
+                                            } else {
+                                                selectedNode = node
+                                                connectSourceNodeId = null
+                                                statusBanner = null
+                                            }
                                         },
-                                        onDismissNodeEditor = { selectedNode = null },
-                                        onUpdateNode = { nodeId, newLabel, newColor ->
-                                            code = updateNodeInSource(code, nodeId, newLabel, newColor)
+                                        onDismissNodeEditor = {
+                                            selectedNode = null
+                                            connectSourceNodeId = null
+                                        },
+                                        onRenameNode = { oldId, newId ->
+                                            val clean = newId.trim()
+                                            if (clean.isNotEmpty() && clean != oldId) {
+                                                code = renameNodeInSource(code, oldId, clean)
+                                                selectedNode = selectedNode?.copy(id = clean)
+                                                statusBanner = "Renamed $oldId → $clean"
+                                            }
+                                        },
+                                        onUpdateNode = { nodeId, newLabel, newColor, newShape ->
+                                            code = updateNodeInSource(code, nodeId, newLabel, newColor, newShape)
                                             selectedNode = selectedNode?.copy(
                                                 label = newLabel ?: selectedNode!!.label,
                                                 fillHex = newColor ?: selectedNode!!.fillHex,
                                             )
+                                        },
+                                        onDeleteNode = { nodeId ->
+                                            code = deleteNodeInSource(code, nodeId)
+                                            selectedNode = null
+                                            connectSourceNodeId = null
+                                            statusBanner = "Deleted node $nodeId"
+                                        },
+                                        onStartTapConnect = { nodeId ->
+                                            connectSourceNodeId = if (connectSourceNodeId == nodeId) null else nodeId
+                                        },
+                                        onQuickLink = { src, arrow, dst ->
+                                            appendSnippet("$src $arrow $dst")
+                                            statusBanner = "Linked $src $arrow $dst"
+                                        },
+                                        onDeleteEdge = { lineIdx ->
+                                            code = deleteEdgeInSource(code, lineIdx)
+                                            statusBanner = "Removed edge"
+                                        },
+                                        onAddLayoutHint = { kind, nodeA, nodeB ->
+                                            code = addLayoutHintInSource(code, kind, nodeA, nodeB)
+                                            statusBanner = "Added $kind($nodeA, $nodeB)"
+                                        },
+                                        onRemoveLayoutHint = { lineIdx ->
+                                            code = removeLayoutHintInSource(code, lineIdx)
+                                            statusBanner = "Removed layout hint"
                                         },
                                         onNodeConnect = { src, dst ->
                                             appendSnippet("$src > $dst")
@@ -455,6 +566,18 @@ fun DiagrammerApp() {
                             }
                             .onFailure { statusBanner = "Save failed: ${it.message}" }
                         showSaveDialog = false
+                    },
+                )
+            }
+
+            if (showAddNodeDialog) {
+                AddNodeDialog(
+                    p = p,
+                    onDismiss = { showAddNodeDialog = false },
+                    onConfirm = { nodeId, label, shape, colorHex ->
+                        code = addNewNodeInSource(code, nodeId, label, shape, colorHex)
+                        statusBanner = "Added node $nodeId"
+                        showAddNodeDialog = false
                     },
                 )
             }
@@ -1235,6 +1358,7 @@ private fun CodeEditorPane(
 @Composable
 private fun DiagramPreviewPane(
     p: AppPalette,
+    code: String,
     result: RenderResult,
     activeVisualizerName: String,
     previewTab: Int,
@@ -1242,15 +1366,28 @@ private fun DiagramPreviewPane(
     zoom: Float,
     resetKey: Int,
     selectedNode: CanvasNodeInfo?,
+    connectSourceNodeId: String?,
     statusBanner: String?,
     onZoomChange: (Float) -> Unit,
     onResetView: () -> Unit,
+    onAddNodeClick: () -> Unit,
     onNodeClick: (CanvasNodeInfo) -> Unit,
     onDismissNodeEditor: () -> Unit,
-    onUpdateNode: (nodeId: String, newLabel: String?, newColorHex: String?) -> Unit,
+    onRenameNode: (oldId: String, newId: String) -> Unit,
+    onUpdateNode: (nodeId: String, newLabel: String?, newColorHex: String?, newShape: String?) -> Unit,
+    onDeleteNode: (nodeId: String) -> Unit,
+    onStartTapConnect: (nodeId: String) -> Unit,
+    onQuickLink: (sourceId: String, arrow: String, targetId: String) -> Unit,
+    onDeleteEdge: (lineIndex: Int) -> Unit,
+    onAddLayoutHint: (kind: String, nodeA: String, nodeB: String) -> Unit,
+    onRemoveLayoutHint: (lineIndex: Int) -> Unit,
     onNodeConnect: (sourceId: String, targetId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val allNodeIds = remember(result) {
+        if (result is RenderResult.Success) extractAllNodeIdsFromSvg(result.svg) else emptyList()
+    }
+
     Column(modifier = modifier.background(p.canvasBg)) {
         // Preview subheader bar
         Row(
@@ -1264,6 +1401,7 @@ private fun DiagramPreviewPane(
         ) {
             SubTabChip(p, "Preview", previewTab == 0) { onSelectPreviewTab(0) }
             SubTabChip(p, "Raw SVG", previewTab == 1) { onSelectPreviewTab(1) }
+            SubTabChip(p, "+ Add Node", false, onAddNodeClick)
 
             Spacer(Modifier.weight(1f))
 
@@ -1279,134 +1417,478 @@ private fun DiagramPreviewPane(
         }
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Subtle dot-grid engineering canvas background
-            if (previewTab == 0) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val step = 24.dp.toPx()
-                    var x = step
-                    while (x < size.width) {
-                        var y = step
-                        while (y < size.height) {
-                            drawCircle(color = p.dotColor, radius = 1.2f, center = Offset(x, y))
-                            y += step
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                // Subtle dot-grid engineering canvas background
+                if (previewTab == 0) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val step = 24.dp.toPx()
+                        var x = step
+                        while (x < size.width) {
+                            var y = step
+                            while (y < size.height) {
+                                drawCircle(color = p.dotColor, radius = 1.2f, center = Offset(x, y))
+                                y += step
+                            }
+                            x += step
                         }
-                        x += step
                     }
                 }
-            }
 
-            when (result) {
-                is RenderResult.Success -> {
-                    if (previewTab == 0) {
-                        SvgCanvas(
-                            svg = result.svg,
-                            zoom = zoom,
-                            resetKey = resetKey,
-                            selectedNodeId = selectedNode?.id,
-                            onZoomChange = onZoomChange,
-                            onNodeClick = onNodeClick,
-                            onNodeConnect = onNodeConnect,
-                            modifier = Modifier.fillMaxSize().padding(16.dp),
-                        )
-
-                        // Floating bottom-left Node Inspector (when a node is clicked) or Hint Pill
-                        if (selectedNode != null) {
-                            NodeInspectorCard(
-                                p = p,
-                                node = selectedNode,
-                                onUpdate = { lbl, col -> onUpdateNode(selectedNode.id, lbl, col) },
-                                onClose = onDismissNodeEditor,
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(14.dp),
+                when (result) {
+                    is RenderResult.Success -> {
+                        if (previewTab == 0) {
+                            SvgCanvas(
+                                svg = result.svg,
+                                zoom = zoom,
+                                resetKey = resetKey,
+                                selectedNodeId = selectedNode?.id,
+                                onZoomChange = onZoomChange,
+                                onNodeClick = onNodeClick,
+                                onNodeConnect = onNodeConnect,
+                                modifier = Modifier.fillMaxSize().padding(16.dp),
                             )
-                        } else {
+
+                            // Bottom-left status / interactive hint pill
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .padding(14.dp)
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(p.chromeBg.copy(alpha = 0.88f))
-                                    .border(1.dp, p.border, RoundedCornerShape(7.dp))
+                                    .background(p.chromeBg.copy(alpha = 0.9f))
+                                    .border(
+                                        1.dp,
+                                        if (connectSourceNodeId != null) p.emerald else p.border,
+                                        RoundedCornerShape(7.dp),
+                                    )
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                             ) {
                                 Text(
-                                    text = statusBanner ?: "Click a node to edit · Drag node → node to connect",
-                                    color = if (statusBanner != null) p.emerald else p.textMuted,
+                                    text = statusBanner
+                                        ?: "Click a node to inspect/edit · Drag node → node to connect",
+                                    color = if (statusBanner != null || connectSourceNodeId != null) p.emerald else p.textMuted,
                                     fontSize = 11.sp,
                                 )
                             }
-                        }
 
-                        // Floating bottom-right Zoom Controls pill
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(14.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(p.chromeBg.copy(alpha = 0.92f))
-                                .border(1.dp, p.border, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 4.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            ZoomPillBtn(p, "−") { onZoomChange((zoom - 0.15f).coerceAtLeast(0.25f)) }
-                            Text(
-                                text = "${(zoom * 100).toInt()}%",
-                                color = p.textSecondary,
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.padding(horizontal = 6.dp),
-                            )
-                            ZoomPillBtn(p, "+") { onZoomChange((zoom + 0.15f).coerceAtMost(5f)) }
-                            Box(modifier = Modifier.width(1.dp).height(14.dp).background(p.border))
-                            ZoomPillBtn(p, "Fit", onResetView)
+                            // Floating bottom-right Zoom Controls pill
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(14.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(p.chromeBg.copy(alpha = 0.92f))
+                                    .border(1.dp, p.border, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                ZoomPillBtn(p, "−") { onZoomChange((zoom - 0.15f).coerceAtLeast(0.25f)) }
+                                Text(
+                                    text = "${(zoom * 100).toInt()}%",
+                                    color = p.textSecondary,
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.padding(horizontal = 6.dp),
+                                )
+                                ZoomPillBtn(p, "+") { onZoomChange((zoom + 0.15f).coerceAtMost(5f)) }
+                                Box(modifier = Modifier.width(1.dp).height(14.dp).background(p.border))
+                                ZoomPillBtn(p, "Fit", onResetView)
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(p.editorBg)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(14.dp),
+                            ) {
+                                Text(
+                                    text = result.svg,
+                                    color = p.textSecondary,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
+                                )
+                            }
                         }
-                    } else {
-                        Box(
+                    }
+                    is RenderResult.Failure -> {
+                        Surface(
+                            color = p.errorBg,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, p.errorText.copy(alpha = 0.35f)),
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(p.editorBg)
-                                .verticalScroll(rememberScrollState())
-                                .padding(14.dp),
+                                .align(Alignment.Center)
+                                .padding(24.dp)
+                                .widthIn(max = 520.dp),
                         ) {
-                            Text(
-                                text = result.svg,
-                                color = p.textSecondary,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Text(
+                                    text = "Parse / Render Error",
+                                    color = p.errorText,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = result.error,
+                                    color = p.errorText.copy(alpha = 0.9f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Right-docked Full Visual Node Inspector Panel (Web UI parity)
+            if (selectedNode != null && previewTab == 0) {
+                Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(p.border))
+                VisualNodeInspectorPanel(
+                    p = p,
+                    code = code,
+                    node = selectedNode,
+                    allNodeIds = allNodeIds,
+                    isTapConnectActive = connectSourceNodeId == selectedNode.id,
+                    onRename = { newId -> onRenameNode(selectedNode.id, newId) },
+                    onSave = { lbl, col, shp -> onUpdateNode(selectedNode.id, lbl, col, shp) },
+                    onDeleteNode = { onDeleteNode(selectedNode.id) },
+                    onStartTapConnect = { onStartTapConnect(selectedNode.id) },
+                    onQuickLink = { arrow, target -> onQuickLink(selectedNode.id, arrow, target) },
+                    onDeleteEdge = onDeleteEdge,
+                    onAddLayoutHint = { kind, other -> onAddLayoutHint(kind, selectedNode.id, other) },
+                    onRemoveLayoutHint = onRemoveLayoutHint,
+                    onClose = onDismissNodeEditor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisualNodeInspectorPanel(
+    p: AppPalette,
+    code: String,
+    node: CanvasNodeInfo,
+    allNodeIds: List<String>,
+    isTapConnectActive: Boolean,
+    onRename: (String) -> Unit,
+    onSave: (newLabel: String?, newColorHex: String?, newShape: String?) -> Unit,
+    onDeleteNode: () -> Unit,
+    onStartTapConnect: () -> Unit,
+    onQuickLink: (arrow: String, targetId: String) -> Unit,
+    onDeleteEdge: (lineIndex: Int) -> Unit,
+    onAddLayoutHint: (kind: String, otherNode: String) -> Unit,
+    onRemoveLayoutHint: (lineIndex: Int) -> Unit,
+    onClose: () -> Unit,
+) {
+    var draftName by remember(node.id) { mutableStateOf(node.id) }
+    var draftLabel by remember(node.id) { mutableStateOf(node.label) }
+    var draftColor by remember(node.id, node.fillHex) { mutableStateOf(node.fillHex ?: "") }
+    var draftShape by remember(node.id, code) { mutableStateOf(extractNodeShapeFromSource(code, node.id)) }
+    var shapeMenuOpen by remember { mutableStateOf(false) }
+
+    val otherNodes = remember(allNodeIds, node.id) { allNodeIds.filter { it != node.id } }
+    val connectedEdges = remember(code, node.id) { extractConnectedEdges(code, node.id) }
+    val layoutHints = remember(code, node.id) { extractLayoutHints(code, node.id) }
+
+    var linkTarget by remember(otherNodes) { mutableStateOf(otherNodes.firstOrNull() ?: "") }
+    var linkTargetOpen by remember { mutableStateOf(false) }
+    var linkArrow by remember { mutableStateOf(">") }
+    var linkArrowOpen by remember { mutableStateOf(false) }
+
+    var hintKind by remember { mutableStateOf("adjacent") }
+    var hintKindOpen by remember { mutableStateOf(false) }
+    var hintTarget by remember(otherNodes) { mutableStateOf(otherNodes.firstOrNull() ?: "") }
+    var hintTargetOpen by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .width(290.dp)
+            .fillMaxHeight()
+            .background(p.chromeBg)
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Header
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(p.accentMuted)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text("NODE", color = p.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = node.id,
+                color = p.textPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "✕",
+                color = p.textMuted,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
+            )
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
+
+        // Node ID (Name) + Rename
+        InspectorFieldLabel(p, "Node ID (Name)")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            InspectorInput(p, draftName, { draftName = it }, Modifier.weight(1f))
+            HeaderChipButton(p, "Rename", false) { onRename(draftName) }
+        }
+
+        // Text Label
+        InspectorFieldLabel(p, "Text Label")
+        InspectorInput(p, draftLabel, { draftLabel = it }, Modifier.fillMaxWidth())
+
+        // Color swatches + hex input
+        InspectorFieldLabel(p, "Color")
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            NodeColorSwatches.forEach { (hex, color) ->
+                val isCurrent = draftColor.equals(hex, ignoreCase = true)
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(if (isCurrent) 2.dp else 1.dp, if (isCurrent) Color.White else p.border, CircleShape)
+                        .clickable {
+                            draftColor = hex
+                            onSave(draftLabel, hex, draftShape)
+                        },
+                )
+            }
+        }
+        InspectorInput(p, draftColor, { draftColor = it }, Modifier.fillMaxWidth(), placeholder = "#hex or $(var)")
+
+        // Shape dropdown
+        InspectorFieldLabel(p, "Shape")
+        Box {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.editorBg)
+                    .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                    .clickable { shapeMenuOpen = true }
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = draftShape.ifBlank { "(default)" },
+                    color = p.textPrimary,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("▾", color = p.textMuted, fontSize = 11.sp)
+            }
+            DropdownMenu(
+                expanded = shapeMenuOpen,
+                onDismissRequest = { shapeMenuOpen = false },
+                modifier = Modifier.background(p.panelBg),
+            ) {
+                InspectorShapeOptions.forEach { shp ->
+                    DropdownMenuItem(
+                        text = { Text(shp.ifBlank { "(default)" }, color = p.textPrimary, fontSize = 12.sp) },
+                        onClick = {
+                            draftShape = shp
+                            shapeMenuOpen = false
+                            onSave(draftLabel, draftColor, shp)
+                        },
+                    )
+                }
+            }
+        }
+
+        // Save Changes + Delete Node
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.accent)
+                    .clickable { onSave(draftLabel, draftColor, draftShape) }
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Save Changes", color = Color(0xFF0B1120), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.errorBg)
+                    .border(1.dp, p.errorText.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                    .clickable(onClick = onDeleteNode)
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Delete Node", color = p.errorText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
+
+        // Layout Hints section
+        InspectorFieldLabel(p, "Layout Hints (${layoutHints.size})")
+        if (layoutHints.isEmpty()) {
+            Text("No layout hints for this node", color = p.textMuted, fontSize = 11.sp)
+        } else {
+            layoutHints.forEach { h ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(p.panelBg)
+                        .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = h.rawLine,
+                        color = p.textSecondary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "✕",
+                        color = p.errorText,
+                        fontSize = 11.sp,
+                        modifier = Modifier.clickable { onRemoveLayoutHint(h.lineIndex) }.padding(4.dp),
+                    )
+                }
+            }
+        }
+        if (otherNodes.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    HeaderChipButton(p, "$hintKind ▾", false) { hintKindOpen = true }
+                    DropdownMenu(expanded = hintKindOpen, onDismissRequest = { hintKindOpen = false }, modifier = Modifier.background(p.panelBg)) {
+                        LayoutHintTypes.forEach { k ->
+                            DropdownMenuItem(
+                                text = { Text(k, color = p.textPrimary, fontSize = 12.sp) },
+                                onClick = { hintKind = k; hintKindOpen = false },
                             )
                         }
                     }
                 }
-                is RenderResult.Failure -> {
-                    Surface(
-                        color = p.errorBg,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, p.errorText.copy(alpha = 0.35f)),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(24.dp)
-                            .widthIn(max = 520.dp),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = "Parse / Render Error",
-                                color = p.errorText,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = result.error,
-                                color = p.errorText.copy(alpha = 0.9f),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
+                Box(modifier = Modifier.weight(1f)) {
+                    HeaderChipButton(p, "${hintTarget.ifBlank { "node" }} ▾", false) { hintTargetOpen = true }
+                    DropdownMenu(expanded = hintTargetOpen, onDismissRequest = { hintTargetOpen = false }, modifier = Modifier.background(p.panelBg)) {
+                        otherNodes.forEach { n ->
+                            DropdownMenuItem(
+                                text = { Text(n, color = p.textPrimary, fontSize = 12.sp) },
+                                onClick = { hintTarget = n; hintTargetOpen = false },
                             )
                         }
                     }
+                }
+                HeaderChipButton(p, "+ Hint", false) {
+                    if (hintTarget.isNotBlank()) onAddLayoutHint(hintKind, hintTarget)
+                }
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.border))
+
+        // Connected Edges section
+        InspectorFieldLabel(p, "Connected Edges (${connectedEdges.size})")
+        if (connectedEdges.isEmpty()) {
+            Text("No explicit edges on this node", color = p.textMuted, fontSize = 11.sp)
+        } else {
+            connectedEdges.forEach { edge ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(p.panelBg)
+                        .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${edge.source} ${edge.arrow} ${edge.target}",
+                        color = p.textSecondary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "✕",
+                        color = p.errorText,
+                        fontSize = 11.sp,
+                        modifier = Modifier.clickable { onDeleteEdge(edge.lineIndex) }.padding(4.dp),
+                    )
+                }
+            }
+        }
+
+        // Tap-to-Connect toggle button
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(7.dp))
+                .background(if (isTapConnectActive) p.emerald.copy(alpha = 0.22f) else p.elevatedBg)
+                .border(1.dp, if (isTapConnectActive) p.emerald else p.border, RoundedCornerShape(7.dp))
+                .clickable(onClick = onStartTapConnect)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (isTapConnectActive) "✓ Click Target Node on Graph..." else "Tap/Click Target on Graph to Connect →",
+                color = if (isTapConnectActive) p.emerald else p.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        // Quick Link row
+        if (otherNodes.isNotEmpty()) {
+            InspectorFieldLabel(p, "Quick Link")
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    HeaderChipButton(p, "$linkArrow ▾", false) { linkArrowOpen = true }
+                    DropdownMenu(expanded = linkArrowOpen, onDismissRequest = { linkArrowOpen = false }, modifier = Modifier.background(p.panelBg)) {
+                        EdgeTypeOptions.forEach { (sym, desc) ->
+                            DropdownMenuItem(
+                                text = { Text(desc, color = p.textPrimary, fontSize = 12.sp) },
+                                onClick = { linkArrow = sym; linkArrowOpen = false },
+                            )
+                        }
+                    }
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    HeaderChipButton(p, "${linkTarget.ifBlank { "target" }} ▾", false) { linkTargetOpen = true }
+                    DropdownMenu(expanded = linkTargetOpen, onDismissRequest = { linkTargetOpen = false }, modifier = Modifier.background(p.panelBg)) {
+                        otherNodes.forEach { n ->
+                            DropdownMenuItem(
+                                text = { Text(n, color = p.textPrimary, fontSize = 12.sp) },
+                                onClick = { linkTarget = n; linkTargetOpen = false },
+                            )
+                        }
+                    }
+                }
+                HeaderChipButton(p, "+ Link", true) {
+                    if (linkTarget.isNotBlank()) onQuickLink(linkArrow, linkTarget)
                 }
             }
         }
@@ -1414,104 +1896,107 @@ private fun DiagramPreviewPane(
 }
 
 @Composable
-private fun NodeInspectorCard(
+private fun InspectorFieldLabel(p: AppPalette, text: String) {
+    Text(
+        text = text.uppercase(),
+        color = p.textMuted,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.7.sp,
+    )
+}
+
+@Composable
+private fun InspectorInput(
     p: AppPalette,
-    node: CanvasNodeInfo,
-    onUpdate: (newLabel: String?, newColorHex: String?) -> Unit,
-    onClose: () -> Unit,
+    value: String,
+    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String = "",
 ) {
-    var draftLabel by remember(node.id) { mutableStateOf(node.label) }
-    Surface(
-        color = p.chromeBg.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, p.accent.copy(alpha = 0.5f)),
-        modifier = modifier.width(280.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(p.accentMuted)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = node.id,
-                        color = p.accent,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text("Edit Node", color = p.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "✕",
-                    color = p.textMuted,
-                    fontSize = 12.sp,
-                    modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = TextStyle(color = p.textPrimary, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+        cursorBrush = SolidColor(p.accent),
+        decorationBox = { inner ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.editorBg)
+                    .border(1.dp, p.border, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
             ) {
-                BasicTextField(
-                    value = draftLabel,
-                    onValueChange = { draftLabel = it },
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        color = p.textPrimary,
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                    ),
-                    cursorBrush = SolidColor(p.accent),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(p.editorBg)
-                        .border(1.dp, p.border, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(p.accent)
-                        .clickable { onUpdate(draftLabel, null) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text("Apply", color = Color(0xFF0B1120), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (value.isEmpty() && placeholder.isNotEmpty()) {
+                    Text(placeholder, color = p.textMuted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                 }
+                inner()
             }
+        },
+        modifier = modifier,
+    )
+}
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NodeColorSwatches.forEach { (hex, color) ->
-                    val isCurrent = node.fillHex?.equals(hex, ignoreCase = true) == true
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(color)
-                            .border(
-                                width = if (isCurrent) 2.dp else 1.dp,
-                                color = if (isCurrent) Color.White else p.border,
-                                shape = CircleShape,
+@Composable
+private fun AddNodeDialog(
+    p: AppPalette,
+    onDismiss: () -> Unit,
+    onConfirm: (nodeId: String, label: String, shape: String, colorHex: String) -> Unit,
+) {
+    var nodeId by remember { mutableStateOf("newNode") }
+    var label by remember { mutableStateOf("New Node") }
+    var shape by remember { mutableStateOf("") }
+    var colorHex by remember { mutableStateOf("#2563eb") }
+    var shapeOpen by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.chromeBg,
+        titleContentColor = p.textPrimary,
+        textContentColor = p.textSecondary,
+        title = { Text("Add Node", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                InspectorFieldLabel(p, "Node ID (Name)")
+                InspectorInput(p, nodeId, { nodeId = it }, Modifier.fillMaxWidth())
+                InspectorFieldLabel(p, "Text Label")
+                InspectorInput(p, label, { label = it }, Modifier.fillMaxWidth())
+                InspectorFieldLabel(p, "Shape")
+                Box {
+                    HeaderChipButton(p, "${shape.ifBlank { "(default)" }} ▾", false) { shapeOpen = true }
+                    DropdownMenu(expanded = shapeOpen, onDismissRequest = { shapeOpen = false }, modifier = Modifier.background(p.panelBg)) {
+                        InspectorShapeOptions.forEach { shp ->
+                            DropdownMenuItem(
+                                text = { Text(shp.ifBlank { "(default)" }, color = p.textPrimary, fontSize = 12.sp) },
+                                onClick = { shape = shp; shapeOpen = false },
                             )
-                            .clickable { onUpdate(null, hex) },
-                    )
+                        }
+                    }
+                }
+                InspectorFieldLabel(p, "Color")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NodeColorSwatches.forEach { (hex, color) ->
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .border(if (colorHex == hex) 2.dp else 1.dp, if (colorHex == hex) Color.White else p.border, CircleShape)
+                                .clickable { colorHex = hex },
+                        )
+                    }
                 }
             }
-        }
-    }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(nodeId, label, shape, colorHex) }) { Text("+ Add Node") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
 }
 
 @Composable

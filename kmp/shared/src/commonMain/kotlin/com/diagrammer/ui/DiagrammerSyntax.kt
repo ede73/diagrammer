@@ -136,33 +136,165 @@ internal val NodeColorSwatches: List<Pair<String, Color>> = listOf(
     "#334155" to Color(0xFF334155),
 )
 
+internal val InspectorShapeOptions: List<String> = listOf(
+    "", "box", "roundedbox", "circle", "diamond", "database", "cloud", "actor", "condition", "dots", "document",
+)
+
+internal val EdgeTypeOptions: List<Pair<String, String>> = listOf(
+    ">" to "> (directed)",
+    "->" to "-> (dashed)",
+    ".>" to ".> (dotted)",
+    "<>" to "<> (dual)",
+)
+
+internal val LayoutHintTypes: List<String> = listOf("adjacent", "wall", "order")
+
+internal data class ConnectedEdgeInfo(
+    val lineIndex: Int,
+    val rawLine: String,
+    val source: String,
+    val arrow: String,
+    val target: String,
+)
+
+internal data class LayoutHintInfo(
+    val lineIndex: Int,
+    val rawLine: String,
+    val kind: String,
+    val nodes: List<String>,
+)
+
+internal fun renameNodeInSource(code: String, oldId: String, newId: String): String {
+    val cleanNew = newId.trim()
+    if (cleanNew.isEmpty() || cleanNew == oldId || !Regex("^[a-zA-Z_][a-zA-Z0-9_]*$").matches(cleanNew)) {
+        return code
+    }
+    return Regex("\\b${Regex.escape(oldId)}\\b").replace(code, cleanNew)
+}
+
 internal fun updateNodeInSource(
     code: String,
     nodeId: String,
     newLabel: String?,
     newColorHex: String?,
+    newShape: String? = null,
 ): String {
     val escaped = Regex.escape(nodeId)
-    // Match `nodeId[Existing Label] #hex` or `nodeId[Existing Label]` or `nodeId #hex` or bare `nodeId`
-    val declRegex = Regex("(\\b$escaped)(\\[[^\\]\\n]*\\])?(\\s*#[0-9a-fA-F]{3,8})?")
+    val shapePrefix = if (!newShape.isNullOrBlank()) "$newShape " else ""
+    // Match optional existing shape keyword before nodeId
+    val existingShapePattern = InspectorShapeOptions.filter { it.isNotEmpty() }.joinToString("|")
+    val declRegex = Regex("(?:\\b($existingShapePattern)\\s+)?(\\b$escaped)(\\[[^\\]\\n]*\\])?(\\s*#[0-9a-fA-F]{3,8})?")
     val match = declRegex.find(code)
     if (match != null) {
+        val finalShape = when {
+            newShape == null -> if (match.groupValues[1].isNotEmpty()) "${match.groupValues[1]} " else ""
+            newShape.isBlank() -> ""
+            else -> "$newShape "
+        }
         val labelPart = when {
             newLabel != null && newLabel.isNotBlank() -> "[${newLabel.trim()}]"
-            match.groupValues[2].isNotEmpty() -> match.groupValues[2]
-            else -> ""
-        }
-        val colorPart = when {
-            newColorHex != null -> " $newColorHex"
+            newLabel != null && newLabel.isBlank() -> ""
             match.groupValues[3].isNotEmpty() -> match.groupValues[3]
             else -> ""
         }
-        return code.replaceRange(match.range, "$nodeId$labelPart$colorPart")
+        val colorPart = when {
+            newColorHex != null && newColorHex.isNotBlank() -> " ${newColorHex.trim()}"
+            newColorHex != null && newColorHex.isBlank() -> ""
+            match.groupValues[4].isNotEmpty() -> match.groupValues[4]
+            else -> ""
+        }
+        return code.replaceRange(match.range, "$finalShape$nodeId$labelPart$colorPart")
     }
     val sep = if (code.isEmpty() || code.endsWith("\n")) "" else "\n"
     val labelPart = if (!newLabel.isNullOrBlank()) "[${newLabel.trim()}]" else ""
-    val colorPart = if (newColorHex != null) " $newColorHex" else ""
-    return "$code$sep$nodeId$labelPart$colorPart\n"
+    val colorPart = if (!newColorHex.isNullOrBlank()) " ${newColorHex.trim()}" else ""
+    return "$code$sep$shapePrefix$nodeId$labelPart$colorPart\n"
+}
+
+internal fun addNewNodeInSource(
+    code: String,
+    nodeId: String,
+    label: String,
+    shape: String,
+    colorHex: String,
+): String {
+    val id = nodeId.trim().replace(Regex("[^a-zA-Z0-9_]"), "_").ifBlank { "node_${code.lines().size + 1}" }
+    val shapePart = if (shape.isNotBlank()) "${shape.trim()} " else ""
+    val labelPart = if (label.isNotBlank()) "[${label.trim()}]" else ""
+    val colorPart = if (colorHex.isNotBlank()) " ${colorHex.trim()}" else ""
+    val sep = if (code.isEmpty() || code.endsWith("\n")) "" else "\n"
+    return "$code$sep$shapePart$id$labelPart$colorPart\n"
+}
+
+internal fun deleteNodeInSource(code: String, nodeId: String): String {
+    val idRegex = Regex("\\b${Regex.escape(nodeId)}\\b")
+    val lines = code.lines()
+    val kept = lines.filter { line -> !idRegex.containsMatchIn(line) }
+    return kept.joinToString("\n")
+}
+
+internal fun extractNodeShapeFromSource(code: String, nodeId: String): String {
+    val existingShapePattern = InspectorShapeOptions.filter { it.isNotEmpty() }.joinToString("|")
+    val r = Regex("\\b($existingShapePattern)\\s+${Regex.escape(nodeId)}\\b")
+    return r.find(code)?.groupValues?.getOrNull(1) ?: ""
+}
+
+internal fun extractConnectedEdges(code: String, nodeId: String): List<ConnectedEdgeInfo> {
+    val edgeRegex = Regex("([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?:\\[[^\\]]*\\])?\\s*(?:#[0-9a-fA-F]{3,8})?\\s*(<<>>|<->|<\\.>|<>|>>|->|\\.>|-\\||\\|\\||/>|</|>)\\s*(?:\"[^\"]*\"\\s*)?([a-zA-Z_][a-zA-Z0-9_]*)")
+    val out = mutableListOf<ConnectedEdgeInfo>()
+    code.lines().forEachIndexed { idx, line ->
+        for (m in edgeRegex.findAll(line)) {
+            val src = m.groupValues[1]
+            val arrow = m.groupValues[2]
+            val dst = m.groupValues[3]
+            if (src == nodeId || dst == nodeId) {
+                out.add(ConnectedEdgeInfo(idx, line.trim(), src, arrow, dst))
+            }
+        }
+    }
+    return out
+}
+
+internal fun deleteEdgeInSource(code: String, lineIndex: Int): String {
+    val lines = code.lines().toMutableList()
+    if (lineIndex in lines.indices) {
+        lines.removeAt(lineIndex)
+    }
+    return lines.joinToString("\n")
+}
+
+internal fun extractLayoutHints(code: String, nodeId: String): List<LayoutHintInfo> {
+    val hintRegex = Regex("^\\s*(adjacent|wall|order)\\s*\\(([^)]+)\\)")
+    val out = mutableListOf<LayoutHintInfo>()
+    code.lines().forEachIndexed { idx, line ->
+        val m = hintRegex.find(line) ?: return@forEachIndexed
+        val kind = m.groupValues[1].lowercase()
+        val nodes = m.groupValues[2].split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (nodeId in nodes) {
+            out.add(LayoutHintInfo(idx, line.trim(), kind, nodes))
+        }
+    }
+    return out
+}
+
+internal fun addLayoutHintInSource(code: String, kind: String, nodeA: String, nodeB: String): String {
+    val sep = if (code.isEmpty() || code.endsWith("\n")) "" else "\n"
+    return "$code$sep$kind($nodeA, $nodeB)\n"
+}
+
+internal fun removeLayoutHintInSource(code: String, lineIndex: Int): String {
+    val lines = code.lines().toMutableList()
+    if (lineIndex in lines.indices) {
+        lines.removeAt(lineIndex)
+    }
+    return lines.joinToString("\n")
+}
+
+internal fun extractAllNodeIdsFromSvg(svg: String): List<String> {
+    val ids = linkedSetOf<String>()
+    Regex("data-node-id=\"([^\"]+)\"").findAll(svg).forEach { ids.add(it.groupValues[1]) }
+    Regex("id=\"node-([^\"]+)\"").findAll(svg).forEach { ids.add(it.groupValues[1]) }
+    return ids.toList()
 }
 
 private val keywords = setOf(

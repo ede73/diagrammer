@@ -52,6 +52,7 @@ class DiagrammerFfiTest {
             assertTrue(bundle.texts.isNotEmpty(), "Expected extracted SVG text labels for '${ex.title}'")
             if (ex.visualizer == "flowchart" || ex.visualizer == "layered") {
                 assertTrue(bundle.nodes.isNotEmpty(), "Expected clickable node hit-boxes for '${ex.title}'")
+                assertTrue(bundle.arrows.isNotEmpty(), "Expected extracted SVG arrowheads for '${ex.title}'")
             }
 
             val surface = Surface.makeRasterN32Premul(900, 620)

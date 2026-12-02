@@ -21,6 +21,7 @@ import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.FontStyle
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
+import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.PathEffect
 import org.jetbrains.skia.Point
 import org.jetbrains.skia.RRect
@@ -69,10 +70,20 @@ internal data class SvgNodeHitBox(
         px >= x - 4f && px <= x + w + 4f && py >= y - 4f && py <= y + h + 4f
 }
 
+internal data class SvgArrowHead(
+    val tipX: Float,
+    val tipY: Float,
+    val angleRad: Float,
+    val colorArgb: Int,
+    val hollow: Boolean,
+    val size: Float = 9f,
+)
+
 internal data class ParsedSvgBundle(
     val dom: SVGDOM,
     val texts: List<SvgTextItem>,
     val nodes: List<SvgNodeHitBox>,
+    val arrows: List<SvgArrowHead>,
 )
 
 private val regularTypeface: Typeface? by lazy {
@@ -245,6 +256,7 @@ internal fun renderSvgBundleToSkiaCanvas(
     skiaCanvas.translate(dx, dy)
     skiaCanvas.scale(effectiveScale, effectiveScale)
     svgDom.render(skiaCanvas)
+    renderSvgArrows(skiaCanvas, bundle.arrows)
     renderSvgTexts(skiaCanvas, bundle.texts)
 
     // Selection highlight ring
@@ -334,6 +346,60 @@ internal fun renderSvgBundleToSkiaCanvas(
     skiaCanvas.restore()
 }
 
+private fun renderSvgArrows(skiaCanvas: org.jetbrains.skia.Canvas, arrows: List<SvgArrowHead>) {
+    if (arrows.isEmpty()) return
+    val fillPaint = Paint().apply {
+        mode = PaintMode.FILL
+        isAntiAlias = true
+    }
+    val strokePaint = Paint().apply {
+        mode = PaintMode.STROKE
+        strokeWidth = 1.6f
+        isAntiAlias = true
+    }
+    try {
+        for (a in arrows) {
+            val len = a.size
+            val halfW = a.size * 0.45f
+            val cosA = cos(a.angleRad.toDouble()).toFloat()
+            val sinA = sin(a.angleRad.toDouble()).toFloat()
+            val baseX = a.tipX - len * cosA
+            val baseY = a.tipY - len * sinA
+            val lx = baseX - halfW * sinA
+            val ly = baseY + halfW * cosA
+            val rx = baseX + halfW * sinA
+            val ry = baseY - halfW * cosA
+
+            val pb = PathBuilder()
+            val path = try {
+                pb.moveTo(a.tipX, a.tipY)
+                pb.lineTo(lx, ly)
+                pb.lineTo(rx, ry)
+                pb.closePath()
+                pb.detach()
+            } finally {
+                pb.close()
+            }
+            try {
+                if (a.hollow) {
+                    fillPaint.color = 0xFF0F172A.toInt()
+                    skiaCanvas.drawPath(path, fillPaint)
+                    strokePaint.color = a.colorArgb
+                    skiaCanvas.drawPath(path, strokePaint)
+                } else {
+                    fillPaint.color = a.colorArgb
+                    skiaCanvas.drawPath(path, fillPaint)
+                }
+            } finally {
+                path.close()
+            }
+        }
+    } finally {
+        fillPaint.close()
+        strokePaint.close()
+    }
+}
+
 private fun renderSvgTexts(skiaCanvas: org.jetbrains.skia.Canvas, texts: List<SvgTextItem>) {
     if (texts.isEmpty()) return
     val paint = Paint().apply { isAntiAlias = true }
@@ -392,8 +458,8 @@ internal fun parseSvgForSkiko(svg: String): ParsedSvgBundle {
     val cssRules = extractCssClassRules(svg)
     val inlinedSvg = inlineCssClassesForSkiko(svg, cssRules)
     val dom = SVGDOM(Data.makeFromBytes(inlinedSvg.encodeToByteArray()))
-    val (texts, nodes) = extractSvgTextsAndNodes(svg, cssRules)
-    return ParsedSvgBundle(dom = dom, texts = texts, nodes = nodes)
+    val (texts, nodes, arrows) = extractSvgTextsNodesAndArrows(svg, cssRules)
+    return ParsedSvgBundle(dom = dom, texts = texts, nodes = nodes, arrows = arrows)
 }
 
 private val styleBlockRegex = Regex("<style[^>]*>(.*?)</style>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
@@ -470,10 +536,10 @@ private fun inlineCssClassesForSkiko(svg: String, cssRules: Map<String, Map<Stri
     }
 }
 
-private fun extractSvgTextsAndNodes(
+private fun extractSvgTextsNodesAndArrows(
     svg: String,
     cssRules: Map<String, Map<String, String>>,
-): Pair<List<SvgTextItem>, List<SvgNodeHitBox>> {
+): Triple<List<SvgTextItem>, List<SvgNodeHitBox>, List<SvgArrowHead>> {
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = false
         try { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) } catch (_: Exception) {}
@@ -482,10 +548,11 @@ private fun extractSvgTextsAndNodes(
     }
     val doc = runCatching {
         factory.newDocumentBuilder().parse(ByteArrayInputStream(svg.encodeToByteArray()))
-    }.getOrNull() ?: return Pair(emptyList(), emptyList())
+    }.getOrNull() ?: return Triple(emptyList(), emptyList(), emptyList())
 
     val texts = mutableListOf<SvgTextItem>()
     val nodes = mutableListOf<SvgNodeHitBox>()
+    val arrows = mutableListOf<SvgArrowHead>()
     walkNode(
         node = doc.documentElement,
         isRoot = true,
@@ -505,8 +572,97 @@ private fun extractSvgTextsAndNodes(
         rotateCy = 0f,
         out = texts,
         nodesOut = nodes,
+        arrowsOut = arrows,
     )
-    return Pair(texts, nodes)
+    return Triple(texts, nodes, arrows)
+}
+
+private fun extractElementEndpoints(el: Element, tag: String, tx: Float, ty: Float): Pair<Pair<Float, Float>, Pair<Float, Float>>? {
+    return when (tag) {
+        "line" -> {
+            val x1 = (el.getAttribute("x1").toFloatOrNull() ?: return null) + tx
+            val y1 = (el.getAttribute("y1").toFloatOrNull() ?: return null) + ty
+            val x2 = (el.getAttribute("x2").toFloatOrNull() ?: return null) + tx
+            val y2 = (el.getAttribute("y2").toFloatOrNull() ?: return null) + ty
+            Pair(x1 to y1, x2 to y2)
+        }
+        "polyline" -> {
+            val nums = Regex("[-0-9.]+").findAll(el.getAttribute("points"))
+                .mapNotNull { it.value.toFloatOrNull() }.toList()
+            if (nums.size < 4) return null
+            val n = nums.size
+            Pair((nums[n - 4] + tx) to (nums[n - 3] + ty), (nums[n - 2] + tx) to (nums[n - 1] + ty))
+        }
+        "path" -> {
+            val d = el.getAttribute("d")
+            if (d.isBlank()) return null
+            val tokens = Regex("[MmLlHhVvCcQqSsTtAaZz]|-?[0-9]+(?:\\.[0-9]+)?").findAll(d).map { it.value }.toList()
+            var i = 0
+            var cx = 0f
+            var cy = 0f
+            var prevX = 0f
+            var prevY = 0f
+            var cmd = ' '
+            var hasSeg = false
+            fun nextF(): Float? = tokens.getOrNull(i++)?.toFloatOrNull()
+            while (i < tokens.size) {
+                val tok = tokens[i]
+                if (tok.length == 1 && tok[0].isLetter()) {
+                    cmd = tok[0]
+                    i++
+                    if (cmd == 'Z' || cmd == 'z') continue
+                }
+                when (cmd) {
+                    'M' -> { cx = nextF() ?: break; cy = nextF() ?: break; cmd = 'L' }
+                    'm' -> { cx += nextF() ?: break; cy += nextF() ?: break; cmd = 'l' }
+                    'L' -> { prevX = cx; prevY = cy; cx = nextF() ?: break; cy = nextF() ?: break; hasSeg = true }
+                    'l' -> { prevX = cx; prevY = cy; cx += nextF() ?: break; cy += nextF() ?: break; hasSeg = true }
+                    'H' -> { prevX = cx; prevY = cy; cx = nextF() ?: break; hasSeg = true }
+                    'h' -> { prevX = cx; prevY = cy; cx += nextF() ?: break; hasSeg = true }
+                    'V' -> { prevX = cx; prevY = cy; cy = nextF() ?: break; hasSeg = true }
+                    'v' -> { prevX = cx; prevY = cy; cy += nextF() ?: break; hasSeg = true }
+                    'C' -> {
+                        nextF() ?: break; nextF() ?: break
+                        val x2 = nextF() ?: break; val y2 = nextF() ?: break
+                        val x = nextF() ?: break; val y = nextF() ?: break
+                        prevX = x2; prevY = y2; cx = x; cy = y; hasSeg = true
+                    }
+                    'c' -> {
+                        nextF() ?: break; nextF() ?: break
+                        val dx2 = nextF() ?: break; val dy2 = nextF() ?: break
+                        val dx = nextF() ?: break; val dy = nextF() ?: break
+                        prevX = cx + dx2; prevY = cy + dy2; cx += dx; cy += dy; hasSeg = true
+                    }
+                    'Q', 'S' -> {
+                        val x1 = nextF() ?: break; val y1 = nextF() ?: break
+                        val x = nextF() ?: break; val y = nextF() ?: break
+                        prevX = x1; prevY = y1; cx = x; cy = y; hasSeg = true
+                    }
+                    'q', 's' -> {
+                        val dx1 = nextF() ?: break; val dy1 = nextF() ?: break
+                        val dx = nextF() ?: break; val dy = nextF() ?: break
+                        prevX = cx + dx1; prevY = cy + dy1; cx += dx; cy += dy; hasSeg = true
+                    }
+                    'A' -> {
+                        var skipOk = true
+                        for (k in 0 until 5) { if (nextF() == null) skipOk = false }
+                        if (!skipOk) break
+                        prevX = cx; prevY = cy; cx = nextF() ?: break; cy = nextF() ?: break; hasSeg = true
+                    }
+                    'a' -> {
+                        var skipOk = true
+                        for (k in 0 until 5) { if (nextF() == null) skipOk = false }
+                        if (!skipOk) break
+                        prevX = cx; prevY = cy; cx += nextF() ?: break; cy += nextF() ?: break; hasSeg = true
+                    }
+                    else -> i++
+                }
+            }
+            if (!hasSeg) return null
+            Pair((prevX + tx) to (prevY + ty), (cx + tx) to (cy + ty))
+        }
+        else -> null
+    }
 }
 
 private fun extractGroupHitBox(el: Element, tx: Float, ty: Float): SvgNodeHitBox? {
@@ -618,6 +774,7 @@ private fun walkNode(
     rotateCy: Float,
     out: MutableList<SvgTextItem>,
     nodesOut: MutableList<SvgNodeHitBox>,
+    arrowsOut: MutableList<SvgArrowHead>,
 ) {
     if (node.nodeType != Node.ELEMENT_NODE) return
     val el = node as Element
@@ -668,6 +825,30 @@ private fun walkNode(
 
     if (tag == "g") {
         extractGroupHitBox(el, curTx, curTy)?.let { nodesOut.add(it) }
+    }
+
+    if (tag == "path" || tag == "line" || tag == "polyline") {
+        val markerEnd = el.getAttribute("marker-end").ifBlank { resolved["marker-end"].orEmpty() }
+        if (markerEnd.contains("url(")) {
+            extractElementEndpoints(el, tag, curTx, curTy)?.let { (p0, p1) ->
+                val dx = p1.first - p0.first
+                val dy = p1.second - p0.second
+                if (dx * dx + dy * dy > 0.25f) {
+                    val strokeColor = resolved["stroke"]?.let { parseSvgColor(it) } ?: 0xFF94A3B8.toInt()
+                    val hollow = markerEnd.contains("inheritance", ignoreCase = true) ||
+                        markerEnd.contains("open", ignoreCase = true)
+                    arrowsOut.add(
+                        SvgArrowHead(
+                            tipX = p1.first,
+                            tipY = p1.second,
+                            angleRad = atan2(dy.toDouble(), dx.toDouble()).toFloat(),
+                            colorArgb = strokeColor,
+                            hollow = hollow,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     if (tag == "text") {
@@ -773,6 +954,7 @@ private fun walkNode(
             rotateCy = curRcy,
             out = out,
             nodesOut = nodesOut,
+            arrowsOut = arrowsOut,
         )
     }
 }
@@ -789,7 +971,7 @@ private fun resolveElementProps(el: Element, cssRules: Map<String, Map<String, S
     if (styleAttr.isNotBlank()) {
         map.putAll(parseStyleDeclarations(styleAttr))
     }
-    for (attr in listOf("display", "visibility", "fill", "font-size", "font-weight", "font-style", "font-family", "text-anchor", "dominant-baseline", "opacity")) {
+    for (attr in listOf("display", "visibility", "fill", "stroke", "marker-end", "marker-start", "font-size", "font-weight", "font-style", "font-family", "text-anchor", "dominant-baseline", "opacity")) {
         val v = el.getAttribute(attr)
         if (v.isNotBlank()) map[attr] = v
     }

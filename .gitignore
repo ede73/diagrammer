@@ -16,7 +16,8 @@ tests/reference_images/**
 js/canviz-0.1
 ext/plantuml.jar
 ext/canviz-0.1.tar.bz2
-build/*
+build/
+dist/*
 jsconfig.json
 model/jsconfig.json
 package-lock.json

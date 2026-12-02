@@ -80,11 +80,16 @@ Requires Rust 1.70+ and `wasm-pack`:
 make all
 ```
 
-### 2. Launch the Interactive Web Editor
+### 2. Launch the Interactive Web Editor (or Zero-Server Single-File `file://` HTML!)
 ```bash
+# Option A: Local dev server
 ./diagrammer serve 8000
+# Open http://localhost:8000/index.html
+
+# Option B: 100% Serverless Single-File HTML (embeds Rust WASM + Ace + all 100 examples)
+make standalone
+# Open dist/diagrammer.html directly via file:// in any browser — zero server, zero internet!
 ```
-Open `http://localhost:8000/index.html` in your browser.
 
 ### 3. Command Line Usage
 ```bash

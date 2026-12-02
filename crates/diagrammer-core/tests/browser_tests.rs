@@ -4273,6 +4273,95 @@ fn test_pure_rust_browser_radial_dendrogram_zero_d3() {
     println!("Pure Rust browser test passed: Radial Dendrogram rendered natively in WASM with ZERO D3.js!");
 }
 
+#[test]
+fn test_pure_rust_browser_standalone_file_protocol() {
+    let browser = match create_headless_browser() {
+        Some(b) => b,
+        None => return,
+    };
+
+    // Locate repo root and ensure dist/diagrammer.html exists
+    let manifest_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let repo_root = manifest_dir.parent().unwrap().parent().unwrap();
+    let standalone_path = repo_root.join("dist").join("diagrammer.html");
+    if !standalone_path.exists() {
+        let status = std::process::Command::new("python3")
+            .arg(repo_root.join("scripts").join("build_standalone.py"))
+            .status()
+            .expect("Failed running build_standalone.py");
+        assert!(status.success(), "build_standalone.py failed");
+    }
+
+    let file_url = format!("file://{}", standalone_path.display());
+    let tab = browser.new_tab().expect("Failed opening tab");
+    tab.navigate_to(&file_url).expect("Failed navigating to file:// standalone HTML");
+    tab.wait_until_navigated().expect("Failed waiting for file:// navigation");
+    tab.wait_for_element("#diagrammer-visualizer").expect("Failed finding visualizer dropdown");
+
+    let script = r##"
+        (async () => {
+            await new Promise(r => setTimeout(r, 600));
+            const proto = window.location.protocol;
+            const vizSel = document.getElementById("diagrammer-visualizer");
+            const initialVizCount = vizSel ? vizSel.options.length : 0;
+            const fixtures = [
+                "test_inputs/flowchart_deploy.txt",
+                "test_inputs/sankey_csv.txt",
+                "test_inputs/venn_4set.txt",
+                "test_inputs/poly_1_layered_sequence_tree.txt"
+            ];
+            const sel = document.getElementById("diagrammer-example");
+            const results = {};
+            for (const f of fixtures) {
+                sel.value = f;
+                window.exampleChanged();
+                await new Promise(r => setTimeout(r, 500));
+                const svg = document.querySelector("#diagrammer-graph svg");
+                const errEl = document.getElementById("diagrammer-error");
+                results[f] = {
+                    hasSvg: !!svg,
+                    svgClass: svg ? svg.getAttribute("class") : "",
+                    errText: errEl ? errEl.textContent.trim() : "",
+                };
+            }
+            return JSON.stringify({
+                proto,
+                standalone: !!window.__DIAGRAMMER_STANDALONE__,
+                initialVizCount,
+                hasD3: typeof d3 !== "undefined",
+                results
+            });
+        })()
+    "##;
+
+    let res = tab.evaluate(script, true).expect("Failed evaluating standalone file:// test");
+    let json_str = res.value.and_then(|v| v.as_str().map(|s| s.to_string())).expect("Missing result string");
+    println!("STANDALONE FILE:// BROWSER JSON: {}", json_str);
+    let val: serde_json::Value = serde_json::from_str(&json_str).expect("Failed parsing JSON");
+
+    assert_eq!(val.get("proto").and_then(|v| v.as_str()), Some("file:"), "Must run on file:// protocol");
+    assert_eq!(val.get("standalone").and_then(|v| v.as_bool()), Some(true));
+    assert_eq!(val.get("hasD3").and_then(|v| v.as_bool()), Some(false));
+    assert!(
+        val.get("initialVizCount").and_then(|v| v.as_u64()).unwrap_or(0) >= 15,
+        "Initial visualizer dropdown must be populated on load"
+    );
+
+    let results = val.get("results").and_then(|v| v.as_object()).expect("Missing results");
+    for f in [
+        "test_inputs/flowchart_deploy.txt",
+        "test_inputs/sankey_csv.txt",
+        "test_inputs/venn_4set.txt",
+        "test_inputs/poly_1_layered_sequence_tree.txt",
+    ] {
+        let entry = results.get(f).unwrap_or_else(|| panic!("Missing {}", f));
+        assert_eq!(entry.get("hasSvg").and_then(|v| v.as_bool()), Some(true), "{} failed to render on file://", f);
+        assert_eq!(entry.get("errText").and_then(|v| v.as_str()), Some(""), "{} had error on file://", f);
+    }
+
+    println!("Pure Rust browser test passed: 100% serverless file:// dist/diagrammer.html rendered Flowchart, Sankey, Venn & Poly with ZERO server!");
+}
+
 
 
 

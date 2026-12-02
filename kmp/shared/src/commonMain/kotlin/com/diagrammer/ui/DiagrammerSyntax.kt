@@ -99,8 +99,8 @@ internal val SnippetPaletteItems: List<PaletteItem> = listOf(
     PaletteItem(
         label = "Auto Defaults Block",
         glyph = "⚙",
-        description = "Location-onwards shape, color & auto-edge",
-        snippet = "auto {\n    shape roundedbox\n    color #2563eb\n    edge on\n}",
+        description = "Location-onwards node shape & edge connect",
+        snippet = "auto {\n    node shape roundedbox\n    edge connect on\n}",
     ),
     PaletteItem(
         label = "Theme Block",

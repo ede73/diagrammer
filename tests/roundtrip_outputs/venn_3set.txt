@@ -1,0 +1,31 @@
+visualizer venn
+
+eng #38bdf8; Engineering
+design #ec4899; Design
+product #22c55e; Product
+(
+)
+
+n_ui_systems_855e08c9; UI Systems
+eng > n_ui_systems_855e08c9
+design > n_ui_systems_855e08c9
+(
+)
+
+n_ux_strategy_6d4838bd; UX Strategy
+design > n_ux_strategy_6d4838bd
+product > n_ux_strategy_6d4838bd
+(
+)
+
+n_architecture_590c76e2; Architecture
+eng > n_architecture_590c76e2
+product > n_architecture_590c76e2
+(
+)
+
+n_great_software_823cced9; Great
+Software
+eng > n_great_software_823cced9
+design > n_great_software_823cced9
+product > n_great_software_823cced9

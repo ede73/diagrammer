@@ -1,0 +1,23 @@
+visualizer heatmap
+
+n_auth_api_0bc2719f; Auth API
+n_auth_api_0bc2719f > Mon
+n_auth_api_0bc2719f > Tue
+n_auth_api_0bc2719f > Wed
+n_auth_api_0bc2719f > Thu
+n_auth_api_0bc2719f > Fri
+Checkout > Mon
+Checkout > Tue
+Checkout > Wed
+Checkout > Thu
+Checkout > Fri
+Search > Mon
+Search > Tue
+Search > Wed
+Search > Thu
+Search > Fri
+Billing > Mon
+Billing > Tue
+Billing > Wed
+Billing > Thu
+Billing > Fri

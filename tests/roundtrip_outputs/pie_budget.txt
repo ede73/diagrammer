@@ -1,0 +1,8 @@
+visualizer multipie
+
+total #1e293b; Annual
+Budget
+total > (eng, prod, ops)
+eng > (core, ai, infra)
+prod > (design, research, pm)
+ops > (security, support)

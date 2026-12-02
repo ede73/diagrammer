@@ -1,4 +1,4 @@
-visualizer circo
+visualizer layered
 
 q1 #ffff00
 z1 #0000ff

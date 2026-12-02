@@ -1,0 +1,7 @@
+visualizer matrix
+
+A > (n_1_340ca71c, n_3_360caa42)
+n_2_370cabd5; 2
+B .> n_2_370cabd5
+B > n_3_360caa42
+C .> n_1_340ca71c

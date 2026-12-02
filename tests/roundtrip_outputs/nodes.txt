@@ -8,10 +8,10 @@ plainnode
 labelplainnode; WithLabel
 ImageNode /cpu.png
 labelImageNode /laptop.png; WithLabel
-NodeAndRedColor $(var4)
-LabelNodeAndRedColor $(var4); WithLabel
-VNodeAndRedColor $(var4)
-LabelVNodeAndRedColor $(var4); Label
+NodeAndRedColor $(var)
+LabelNodeAndRedColor $(var); WithLabel
+VNodeAndRedColor $(var)
+LabelVNodeAndRedColor $(var); Label
 circle CircularNode
 circle LabelCircularNode; Label
 circle CircularBlueNode $(var2)
@@ -29,7 +29,7 @@ dashed LabelVDashedGreenNode $(var3); Label
 dotted box
 DottedBoxNode
 LabelDottedBoxNode; Label
-DottedRedBoxNode $(var4)
-LabelDottedRedBoxNode $(var4); Label
-VDottedRedBoxNode $(var4)
-LabelVDottedRedBoxNode $(var4); Label
+DottedRedBoxNode $(var)
+LabelDottedRedBoxNode $(var); Label
+VDottedRedBoxNode $(var)
+LabelVDottedRedBoxNode $(var); Label

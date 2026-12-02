@@ -393,16 +393,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "diagrammer-browser-tests"
+version = "0.1.0"
+dependencies = [
+ "diagrammer-core",
+ "headless_chrome",
+ "image",
+ "serde_json",
+]
+
+[[package]]
+name = "diagrammer-cli"
+version = "0.1.0"
+dependencies = [
+ "diagrammer-core",
+ "serde_json",
+]
+
+[[package]]
 name = "diagrammer-core"
 version = "0.1.0"
 dependencies = [
- "headless_chrome",
- "image",
  "pest",
  "pest_derive",
  "regex",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "diagrammer-wasm"
+version = "0.1.0"
+dependencies = [
+ "diagrammer-core",
  "wasm-bindgen",
 ]
 

@@ -16,11 +16,11 @@ BUILD_STARTED_FILE=.build_started
 
 pest_parser_bin:
 	@if [ -f "$$HOME/.cargo/env" ]; then . "$$HOME/.cargo/env"; fi; \
-	cargo build --release -p diagrammer-core
+	cargo build --release -p diagrammer-cli
 
 wasm_pkg:
 	@if [ -f "$$HOME/.cargo/env" ]; then . "$$HOME/.cargo/env"; fi; \
-	wasm-pack build crates/diagrammer-core --target web --out-dir ../../build/wasm --no-typescript
+	wasm-pack build crates/diagrammer-wasm --target web --out-dir ../../build/wasm --out-name diagrammer_core --no-typescript
 
 .PHONY: clean sub_tests wasm_pkg pest_parser_bin parser docs
 

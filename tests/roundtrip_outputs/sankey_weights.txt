@@ -1,0 +1,15 @@
+visualizer sankey
+
+enter; Customer
+enter
+linkclick; Link on external website
+addcart; Add a product to cart
+anotherproduct; Check another product
+enter > (ad, search, linkclick)
+mobile < (ad, search, linkclick)
+desktop < (ad, search, linkclick)
+desktop > (browse, exit)
+mobile > (browse, exit)
+browse > (addcart, anotherproduct, exit)
+addcart > (clearcart, timeout, checkout)
+checkout > (exit, purchase)

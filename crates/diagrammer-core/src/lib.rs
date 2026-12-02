@@ -11,8 +11,6 @@ use pest_derive::Parser;
 #[grammar = "diagrammer.pest"]
 pub struct DiagrammerParser;
 
-use wasm_bindgen::prelude::*;
-
 pub fn parse_and_generate_with_files(
     input: &str,
     visualizer: &str,
@@ -78,20 +76,6 @@ pub fn parse_and_generate_with_files(
 
 pub fn parse_and_generate(input: &str, visualizer: &str) -> Result<String, String> {
     parse_and_generate_with_files(input, visualizer, None)
-}
-
-#[wasm_bindgen]
-pub fn wasm_parse_and_generate(input: &str, visualizer: &str) -> Result<String, JsValue> {
-    parse_and_generate(input, visualizer).map_err(|e| JsValue::from_str(&e))
-}
-
-#[wasm_bindgen]
-pub fn wasm_parse_and_generate_with_files(
-    input: &str,
-    visualizer: &str,
-    files_json: Option<String>,
-) -> Result<String, JsValue> {
-    parse_and_generate_with_files(input, visualizer, files_json.as_deref()).map_err(|e| JsValue::from_str(&e))
 }
 
 #[cfg(test)]

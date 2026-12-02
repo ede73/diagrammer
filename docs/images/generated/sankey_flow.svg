@@ -1,51 +1,212 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380" class="diagrammer-sankey-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
-  <path d="M 182.7 86.6 C 246.0 86.6, 246.0 92.6, 309.3 92.6" fill="none" stroke="#ec4899" stroke-width="121.3" stroke-opacity="0.42" />
-  <path d="M 182.7 193.0 C 246.0 193.0, 246.0 249.0, 309.3 249.0" fill="none" stroke="#ec4899" stroke-width="91.5" stroke-opacity="0.42" />
-  <path d="M 325.3 91.7 C 388.7 91.7, 388.7 135.7, 452.0 135.7" fill="none" stroke="#f97316" stroke-width="119.5" stroke-opacity="0.42" />
-  <path d="M 325.3 171.4 C 602.7 171.4, 602.7 134.9, 880.0 134.9" fill="none" stroke="#f97316" stroke-width="39.8" stroke-opacity="0.42" />
-  <path d="M 40.0 144.4 C 103.3 144.4, 103.3 132.4, 166.7 132.4" fill="none" stroke="#3b82f6" stroke-width="212.8" stroke-opacity="0.42" />
-  <path d="M 40.0 281.2 C 103.3 281.2, 103.3 281.2, 166.7 281.2" fill="none" stroke="#3b82f6" stroke-width="60.8" stroke-opacity="0.42" />
-  <path d="M 40.0 326.8 C 103.3 326.8, 103.3 338.8, 166.7 338.8" fill="none" stroke="#3b82f6" stroke-width="30.4" stroke-opacity="0.42" />
-  <path d="M 468.0 155.8 C 531.3 155.8, 531.3 172.6, 594.7 172.6" fill="none" stroke="#14b8a6" stroke-width="159.6" stroke-opacity="0.42" />
-  <path d="M 468.0 258.4 C 674.0 258.4, 674.0 177.6, 880.0 177.6" fill="none" stroke="#14b8a6" stroke-width="45.6" stroke-opacity="0.42" />
-  <path d="M 468.0 292.6 C 531.3 292.6, 531.3 275.8, 594.7 275.8" fill="none" stroke="#14b8a6" stroke-width="22.8" stroke-opacity="0.42" />
-  <path d="M 753.3 167.9 C 816.7 167.9, 816.7 204.5, 880.0 204.5" fill="none" stroke="#10b981" stroke-width="8.2" stroke-opacity="0.42" />
-  <path d="M 753.3 176.1 C 816.7 176.1, 816.7 260.9, 880.0 260.9" fill="none" stroke="#10b981" stroke-width="8.2" stroke-opacity="0.42" />
-  <path d="M 325.3 257.6 C 388.7 257.6, 388.7 249.7, 452.0 249.7" fill="none" stroke="#6366f1" stroke-width="108.5" stroke-opacity="0.42" />
-  <path d="M 325.3 329.9 C 602.7 329.9, 602.7 226.7, 880.0 226.7" fill="none" stroke="#6366f1" stroke-width="36.2" stroke-opacity="0.42" />
-  <path d="M 182.7 258.4 C 246.0 258.4, 246.0 160.9, 309.3 160.9" fill="none" stroke="#06b6d4" stroke-width="15.2" stroke-opacity="0.42" />
-  <path d="M 182.7 288.8 C 246.0 288.8, 246.0 317.6, 309.3 317.6" fill="none" stroke="#06b6d4" stroke-width="45.6" stroke-opacity="0.42" />
-  <path d="M 610.7 272.6 C 674.0 272.6, 674.0 172.0, 737.3 172.0" fill="none" stroke="#10b981" stroke-width="16.4" stroke-opacity="0.42" />
-  <path d="M 610.7 283.1 C 674.0 283.1, 674.0 194.5, 737.3 194.5" fill="none" stroke="#10b981" stroke-width="4.6" stroke-opacity="0.42" />
-  <path d="M 610.7 286.3 C 674.0 286.3, 674.0 211.1, 737.3 211.1" fill="none" stroke="#10b981" stroke-width="1.8" stroke-opacity="0.42" />
-  <path d="M 182.7 335.0 C 246.0 335.0, 246.0 179.9, 309.3 179.9" fill="none" stroke="#8b5cf6" stroke-width="22.8" stroke-opacity="0.42" />
-  <path d="M 182.7 350.2 C 246.0 350.2, 246.0 344.2, 309.3 344.2" fill="none" stroke="#8b5cf6" stroke-width="7.6" stroke-opacity="0.42" />
-  <rect x="24.0" y="38.0" width="16.0" height="304.0" rx="3" fill="#3b82f6" stroke="#0f172a" stroke-width="1" />
-  <text x="47.0" y="190.0" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">Customer enter</text>
-  <rect x="166.7" y="323.6" width="16.0" height="30.4" rx="3" fill="#8b5cf6" stroke="#0f172a" stroke-width="1" />
-  <text x="189.7" y="338.8" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">Link on external website</text>
-  <rect x="594.7" y="264.4" width="16.0" height="22.8" rx="3" fill="#10b981" stroke="#0f172a" stroke-width="1" />
-  <text x="617.7" y="275.8" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">Add a product to cart</text>
-  <rect x="594.7" y="92.8" width="16.0" height="159.6" rx="3" fill="#f59e0b" stroke="#0f172a" stroke-width="1" />
-  <text x="617.7" y="172.6" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">Check another product</text>
-  <rect x="166.7" y="26.0" width="16.0" height="212.8" rx="3" fill="#ec4899" stroke="#0f172a" stroke-width="1" />
-  <text x="189.7" y="132.4" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">ad</text>
-  <rect x="166.7" y="250.8" width="16.0" height="60.8" rx="3" fill="#06b6d4" stroke="#0f172a" stroke-width="1" />
-  <text x="189.7" y="281.2" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">search</text>
-  <rect x="309.3" y="32.0" width="16.0" height="159.3" rx="3" fill="#f97316" stroke="#0f172a" stroke-width="1" />
-  <text x="332.3" y="111.6" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">mobile</text>
-  <rect x="309.3" y="203.3" width="16.0" height="144.7" rx="3" fill="#6366f1" stroke="#0f172a" stroke-width="1" />
-  <text x="332.3" y="275.6" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">desktop</text>
-  <rect x="452.0" y="76.0" width="16.0" height="228.0" rx="3" fill="#14b8a6" stroke="#0f172a" stroke-width="1" />
-  <text x="475.0" y="190.0" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">browse</text>
-  <rect x="880.0" y="115.0" width="16.0" height="129.8" rx="3" fill="#e11d48" stroke="#0f172a" stroke-width="1" />
-  <text x="873.0" y="179.9" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="end" dominant-baseline="central">exit</text>
-  <rect x="737.3" y="210.2" width="16.0" height="6.0" rx="3" fill="#3b82f6" stroke="#0f172a" stroke-width="1" />
-  <text x="760.3" y="213.2" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">clearcart</text>
-  <rect x="737.3" y="192.2" width="16.0" height="6.0" rx="3" fill="#8b5cf6" stroke="#0f172a" stroke-width="1" />
-  <text x="760.3" y="195.2" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">timeout</text>
-  <rect x="737.3" y="163.8" width="16.0" height="16.4" rx="3" fill="#10b981" stroke="#0f172a" stroke-width="1" />
-  <text x="760.3" y="172.0" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="start" dominant-baseline="central">checkout</text>
-  <rect x="880.0" y="256.8" width="16.0" height="8.2" rx="3" fill="#f59e0b" stroke="#0f172a" stroke-width="1" />
-  <text x="873.0" y="260.9" fill="#e2e8f0" stroke="#0f172a" stroke-width="3" paint-order="stroke" font-size="11.5" font-weight="600" text-anchor="end" dominant-baseline="central">purchase</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1234 540" width="1234" height="540" class="diagrammer-sankey-svg" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: transparent;">
+  <defs>
+    <linearGradient id="sk-grad-0" gradientUnits="userSpaceOnUse" x1="108.0" x2="247.0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#f472b6" />
+    </linearGradient>
+    <linearGradient id="sk-grad-1" gradientUnits="userSpaceOnUse" x1="108.0" x2="247.0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#a78bfa" />
+    </linearGradient>
+    <linearGradient id="sk-grad-2" gradientUnits="userSpaceOnUse" x1="108.0" x2="247.0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+    <linearGradient id="sk-grad-3" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#f472b6" />
+      <stop offset="100%" stop-color="#2dd4bf" />
+    </linearGradient>
+    <linearGradient id="sk-grad-4" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#2dd4bf" />
+    </linearGradient>
+    <linearGradient id="sk-grad-5" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#2dd4bf" />
+    </linearGradient>
+    <linearGradient id="sk-grad-6" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#f472b6" />
+      <stop offset="100%" stop-color="#fb923c" />
+    </linearGradient>
+    <linearGradient id="sk-grad-7" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="100%" stop-color="#fb923c" />
+    </linearGradient>
+    <linearGradient id="sk-grad-8" gradientUnits="userSpaceOnUse" x1="265.0" x2="404.0">
+      <stop offset="0%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#fb923c" />
+    </linearGradient>
+    <linearGradient id="sk-grad-9" gradientUnits="userSpaceOnUse" x1="422.0" x2="561.0">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+    <linearGradient id="sk-grad-10" gradientUnits="userSpaceOnUse" x1="422.0" x2="1032.0">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#e879f9" />
+    </linearGradient>
+    <linearGradient id="sk-grad-11" gradientUnits="userSpaceOnUse" x1="422.0" x2="561.0">
+      <stop offset="0%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+    <linearGradient id="sk-grad-12" gradientUnits="userSpaceOnUse" x1="422.0" x2="1032.0">
+      <stop offset="0%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#e879f9" />
+    </linearGradient>
+    <linearGradient id="sk-grad-13" gradientUnits="userSpaceOnUse" x1="579.0" x2="718.0">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="sk-grad-14" gradientUnits="userSpaceOnUse" x1="579.0" x2="1032.0">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#fbbf24" />
+    </linearGradient>
+    <linearGradient id="sk-grad-15" gradientUnits="userSpaceOnUse" x1="579.0" x2="1032.0">
+      <stop offset="0%" stop-color="#60a5fa" />
+      <stop offset="100%" stop-color="#e879f9" />
+    </linearGradient>
+    <linearGradient id="sk-grad-16" gradientUnits="userSpaceOnUse" x1="736.0" x2="1032.0">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#4ade80" />
+    </linearGradient>
+    <linearGradient id="sk-grad-17" gradientUnits="userSpaceOnUse" x1="736.0" x2="1032.0">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#c084fc" />
+    </linearGradient>
+    <linearGradient id="sk-grad-18" gradientUnits="userSpaceOnUse" x1="736.0" x2="875.0">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+    <linearGradient id="sk-grad-19" gradientUnits="userSpaceOnUse" x1="893.0" x2="1032.0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#e879f9" />
+    </linearGradient>
+    <linearGradient id="sk-grad-20" gradientUnits="userSpaceOnUse" x1="893.0" x2="1032.0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#818cf8" />
+    </linearGradient>
+  </defs>
+  <style>
+    .sankey-link { transition: stroke-opacity 0.18s ease; cursor: pointer; }
+    .sankey-link:hover { stroke-opacity: 0.88; }
+    .sankey-node rect { transition: filter 0.15s ease; cursor: pointer; }
+    .sankey-node:hover rect { filter: brightness(1.15); }
+  </style>
+  <g class="sankey-links" fill="none">
+    <path class="sankey-link" d="M 108.0 214.4 C 177.5 214.4, 177.5 206.4, 247.0 206.4" stroke="url(#sk-grad-0)" stroke-width="296.80" stroke-opacity="0.48"><title>Customer enter &#8594; ad
+700</title></path>
+    <path class="sankey-link" d="M 108.0 447.6 C 177.5 447.6, 177.5 471.6, 247.0 471.6" stroke="url(#sk-grad-1)" stroke-width="84.80" stroke-opacity="0.48"><title>Customer enter &#8594; search
+200</title></path>
+    <path class="sankey-link" d="M 108.0 384.0 C 177.5 384.0, 177.5 392.0, 247.0 392.0" stroke="url(#sk-grad-2)" stroke-width="42.40" stroke-opacity="0.48"><title>Customer enter &#8594; Link on external website
+100</title></path>
+    <path class="sankey-link" d="M 265.0 142.6 C 334.5 142.6, 334.5 158.6, 404.0 158.6" stroke="url(#sk-grad-3)" stroke-width="169.18" stroke-opacity="0.48"><title>ad &#8594; mobile
+399</title></path>
+    <path class="sankey-link" d="M 265.0 439.8 C 334.5 439.8, 334.5 285.6, 404.0 285.6" stroke="url(#sk-grad-4)" stroke-width="21.20" stroke-opacity="0.48"><title>search &#8594; mobile
+50</title></path>
+    <path class="sankey-link" d="M 265.0 386.7 C 334.5 386.7, 334.5 259.1, 404.0 259.1" stroke="url(#sk-grad-5)" stroke-width="31.80" stroke-opacity="0.48"><title>Link on external website &#8594; mobile
+75</title></path>
+    <path class="sankey-link" d="M 265.0 291.0 C 334.5 291.0, 334.5 376.0, 404.0 376.0" stroke="url(#sk-grad-6)" stroke-width="127.62" stroke-opacity="0.48"><title>ad &#8594; desktop
+301</title></path>
+    <path class="sankey-link" d="M 265.0 482.2 C 334.5 482.2, 334.5 482.2, 404.0 482.2" stroke="url(#sk-grad-7)" stroke-width="63.60" stroke-opacity="0.48"><title>search &#8594; desktop
+150</title></path>
+    <path class="sankey-link" d="M 265.0 407.9 C 334.5 407.9, 334.5 445.1, 404.0 445.1" stroke="url(#sk-grad-8)" stroke-width="10.60" stroke-opacity="0.48"><title>Link on external website &#8594; desktop
+25</title></path>
+    <path class="sankey-link" d="M 422.0 387.9 C 491.5 387.9, 491.5 317.6, 561.0 317.6" stroke="url(#sk-grad-9)" stroke-width="151.37" stroke-opacity="0.48"><title>desktop &#8594; browse
+357</title></path>
+    <path class="sankey-link" d="M 422.0 488.8 C 727.0 488.8, 727.0 420.4, 1032.0 420.4" stroke="url(#sk-grad-10)" stroke-width="50.46" stroke-opacity="0.48"><title>desktop &#8594; exit
+119</title></path>
+    <path class="sankey-link" d="M 422.0 157.3 C 491.5 157.3, 491.5 158.6, 561.0 158.6" stroke="url(#sk-grad-11)" stroke-width="166.63" stroke-opacity="0.48"><title>mobile &#8594; browse
+393</title></path>
+    <path class="sankey-link" d="M 422.0 268.4 C 727.0 268.4, 727.0 292.4, 1032.0 292.4" stroke="url(#sk-grad-12)" stroke-width="55.54" stroke-opacity="0.48"><title>mobile &#8594; exit
+131</title></path>
+    <path class="sankey-link" d="M 579.0 377.4 C 648.5 377.4, 648.5 362.2, 718.0 362.2" stroke="url(#sk-grad-13)" stroke-width="31.80" stroke-opacity="0.48"><title>browse &#8594; Add a product to cart
+75</title></path>
+    <path class="sankey-link" d="M 579.0 186.6 C 805.5 186.6, 805.5 137.3, 1032.0 137.3" stroke="url(#sk-grad-14)" stroke-width="222.60" stroke-opacity="0.48"><title>browse &#8594; Check another product
+525</title></path>
+    <path class="sankey-link" d="M 579.0 329.7 C 805.5 329.7, 805.5 351.9, 1032.0 351.9" stroke="url(#sk-grad-15)" stroke-width="63.60" stroke-opacity="0.48"><title>browse &#8594; exit
+150</title></path>
+    <path class="sankey-link" d="M 736.0 376.8 C 884.0 376.8, 884.0 485.3, 1032.0 485.3" stroke="url(#sk-grad-16)" stroke-width="2.54" stroke-opacity="0.48"><title>Add a product to cart &#8594; clearcart
+6</title></path>
+    <path class="sankey-link" d="M 736.0 372.4 C 884.0 372.4, 884.0 464.8, 1032.0 464.8" stroke="url(#sk-grad-17)" stroke-width="6.36" stroke-opacity="0.48"><title>Add a product to cart &#8594; timeout
+15</title></path>
+    <path class="sankey-link" d="M 736.0 357.8 C 805.5 357.8, 805.5 392.1, 875.0 392.1" stroke="url(#sk-grad-18)" stroke-width="22.90" stroke-opacity="0.48"><title>Add a product to cart &#8594; checkout
+54</title></path>
+    <path class="sankey-link" d="M 893.0 386.4 C 962.5 386.4, 962.5 389.5, 1032.0 389.5" stroke="url(#sk-grad-19)" stroke-width="11.45" stroke-opacity="0.48"><title>checkout &#8594; exit
+27</title></path>
+    <path class="sankey-link" d="M 893.0 397.8 C 962.5 397.8, 962.5 509.7, 1032.0 509.7" stroke="url(#sk-grad-20)" stroke-width="11.45" stroke-opacity="0.48"><title>checkout &#8594; purchase
+27</title></path>
+  </g>
+  <g class="sankey-nodes">
+    <g class="sankey-node" data-node-id="enter">
+      <rect x="90.0" y="66.0" width="18.0" height="424.0" rx="4" ry="4" fill="#38bdf8" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>Customer enter
+1,000</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="linkclick">
+      <rect x="247.0" y="370.8" width="18.0" height="42.4" rx="4" ry="4" fill="#818cf8" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>Link on external website
+100</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="addcart">
+      <rect x="718.0" y="346.3" width="18.0" height="31.8" rx="4" ry="4" fill="#34d399" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>Add a product to cart
+75</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="anotherproduct">
+      <rect x="1032.0" y="26.0" width="18.0" height="222.6" rx="4" ry="4" fill="#fbbf24" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>Check another product
+525</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="ad">
+      <rect x="247.0" y="58.0" width="18.0" height="296.8" rx="4" ry="4" fill="#f472b6" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>ad
+700</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="search">
+      <rect x="247.0" y="429.2" width="18.0" height="84.8" rx="4" ry="4" fill="#a78bfa" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>search
+200</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="mobile">
+      <rect x="404.0" y="74.0" width="18.0" height="222.2" rx="4" ry="4" fill="#2dd4bf" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>mobile
+524</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="desktop">
+      <rect x="404.0" y="312.2" width="18.0" height="201.8" rx="4" ry="4" fill="#fb923c" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>desktop
+476</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="browse">
+      <rect x="561.0" y="75.3" width="18.0" height="318.0" rx="4" ry="4" fill="#60a5fa" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>browse
+750</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="exit">
+      <rect x="1032.0" y="264.6" width="18.0" height="181.0" rx="4" ry="4" fill="#e879f9" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>exit
+427</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="clearcart">
+      <rect x="1032.0" y="484.0" width="18.0" height="4.0" rx="4" ry="4" fill="#4ade80" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>clearcart
+6</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="timeout">
+      <rect x="1032.0" y="461.6" width="18.0" height="6.4" rx="4" ry="4" fill="#c084fc" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>timeout
+15</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="checkout">
+      <rect x="875.0" y="380.7" width="18.0" height="22.9" rx="4" ry="4" fill="#38bdf8" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>checkout
+54</title></rect>
+    </g>
+    <g class="sankey-node" data-node-id="purchase">
+      <rect x="1032.0" y="504.0" width="18.0" height="11.4" rx="4" ry="4" fill="#818cf8" stroke="rgba(255,255,255,0.22)" stroke-width="1"><title>purchase
+27</title></rect>
+    </g>
+  </g>
+  <g class="sankey-labels">
+    <text x="81.0" y="278.0" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="end" dominant-baseline="central"><tspan x="81.0" dy="-7.8">Customer</tspan><tspan x="81.0" dy="15.5">enter</tspan></text>
+    <text x="274.0" y="392.0" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">Link on external website</text>
+    <text x="709.0" y="362.2" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="end" dominant-baseline="central">Add a product to cart</text>
+    <text x="1059.0" y="137.3" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">Check another product</text>
+    <text x="274.0" y="206.4" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">ad</text>
+    <text x="274.0" y="471.6" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">search</text>
+    <text x="431.0" y="185.1" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">mobile</text>
+    <text x="431.0" y="413.1" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">desktop</text>
+    <text x="588.0" y="234.3" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">browse</text>
+    <text x="1059.0" y="355.1" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">exit</text>
+    <text x="1059.0" y="486.0" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">clearcart</text>
+    <text x="1059.0" y="464.8" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">timeout</text>
+    <text x="866.0" y="392.1" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="end" dominant-baseline="central">checkout</text>
+    <text x="1059.0" y="509.7" fill="#ffffff" stroke="#090d16" stroke-width="3" stroke-linejoin="round" style="paint-order: stroke fill;" font-size="13" font-weight="600" text-anchor="start" dominant-baseline="central">purchase</text>
+  </g>
 </svg>

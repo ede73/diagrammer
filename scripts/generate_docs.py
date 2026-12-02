@@ -441,7 +441,7 @@ def generate_gallery():
             raise ValueError(f"Missing `srcs=...` in @diagrammer-sankey directive: {match.group(0)}")
 
         first_code = (ROOT / entries[0][0]).read_text(encoding="utf-8").strip()
-        svg = render_sankey_svg(first_code)
+        svg = render_diagrammer_svg(first_code, "sankey")
         svg_file = GEN_IMG_DIR / f"{diag_id}.svg"
         svg_file.write_text(svg, encoding="utf-8")
         rendered_count += 1

@@ -7,6 +7,82 @@ use crate::ast::{ArrowType, GraphCanvas, GraphEdge};
 
 pub struct Sankey;
 
+#[derive(Debug, Clone)]
+pub struct SankeyNodeData {
+    pub id: String,
+    pub name: String,
+    pub color: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SankeyLinkData {
+    pub source: usize,
+    pub target: usize,
+    pub value: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct SankeyGraph {
+    pub nodes: Vec<SankeyNodeData>,
+    pub links: Vec<SankeyLinkData>,
+}
+
+pub fn extract_sankey_graph(canvas: &GraphCanvas) -> SankeyGraph {
+    let mut vertex_indexes: HashMap<String, usize> = HashMap::new();
+    let mut nodes = Vec::new();
+
+    let mut index = 0;
+    for vertex in canvas.get_flattened_vertices() {
+        let name = vertex.get_name();
+        if vertex_indexes.contains_key(name) {
+            continue;
+        }
+        let label = vertex.get_label();
+        vertex_indexes.insert(name.to_string(), index);
+        index += 1;
+        let display_name = label.unwrap_or(name);
+        let color = match vertex {
+            crate::ast::GraphObject::Vertex(v) => v.color.clone(),
+            _ => None,
+        };
+        nodes.push(SankeyNodeData {
+            id: name.to_string(),
+            name: display_name.to_string(),
+            color,
+        });
+    }
+
+    let all_edges = canvas.get_edges();
+    let mut links = Vec::new();
+    for edge in &all_edges {
+        let amount = get_edge_value(edge, &all_edges);
+        let left_idx = *vertex_indexes.get(&edge.left).unwrap_or(&0);
+        let right_idx = *vertex_indexes.get(&edge.right).unwrap_or(&0);
+
+        let (source, target) = if is_right_pointing(edge) {
+            (left_idx, right_idx)
+        } else {
+            (right_idx, left_idx)
+        };
+
+        links.push(SankeyLinkData {
+            source,
+            target,
+            value: amount,
+        });
+    }
+
+    SankeyGraph { nodes, links }
+}
+
+pub struct SankeySvgGenerator;
+
+impl Generator for SankeySvgGenerator {
+    fn generate(&self, canvas: &GraphCanvas) -> String {
+        crate::layout::sankey::render_sankey_svg(canvas)
+    }
+}
+
 #[derive(Serialize)]
 struct SankeyNode {
     name: String,

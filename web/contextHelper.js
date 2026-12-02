@@ -213,32 +213,32 @@ function insertSnippet(snippet) {
 const DOCS_BASE = 'https://github.com/ede73/diagrammer/blob/main/docs';
 
 const VISUALIZER_DOC_ANCHORS = {
-    flowchart: `${DOCS_BASE}/VISUALIZERS.md#flowchart`,
-    flow: `${DOCS_BASE}/VISUALIZERS.md#flowchart`,
-    native_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
-    mscgen: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
-    plantuml_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
-    mermaid_sequence: `${DOCS_BASE}/VISUALIZERS.md#native_sequence`,
-    layered: `${DOCS_BASE}/VISUALIZERS.md#layered`,
-    umlclass: `${DOCS_BASE}/VISUALIZERS.md#layered`,
-    mermaid_class: `${DOCS_BASE}/VISUALIZERS.md#layered`,
-    state: `${DOCS_BASE}/VISUALIZERS.md#state`,
-    mermaid_state: `${DOCS_BASE}/VISUALIZERS.md#state`,
-    swimlane: `${DOCS_BASE}/VISUALIZERS.md#swimlane`,
-    tree: `${DOCS_BASE}/VISUALIZERS.md#tree`,
-    dendrogram: `${DOCS_BASE}/VISUALIZERS.md#tree`,
-    grid: `${DOCS_BASE}/VISUALIZERS.md#grid`,
-    network_bus: `${DOCS_BASE}/VISUALIZERS.md#grid`,
-    force: `${DOCS_BASE}/VISUALIZERS.md#force`,
-    sankey: `${DOCS_BASE}/VISUALIZERS.md#sankey`,
-    pie: `${DOCS_BASE}/VISUALIZERS.md#pie`,
-    donut: `${DOCS_BASE}/VISUALIZERS.md#pie`,
-    multipie: `${DOCS_BASE}/VISUALIZERS.md#pie`,
-    sunburst: `${DOCS_BASE}/VISUALIZERS.md#pie`,
-    matrix: `${DOCS_BASE}/VISUALIZERS.md#matrix`,
-    heatmap: `${DOCS_BASE}/VISUALIZERS.md#matrix`,
-    venn: `${DOCS_BASE}/VISUALIZERS.md#venn`,
-    chord: `${DOCS_BASE}/VISUALIZERS.md#chord`,
+    flowchart: `${DOCS_BASE}/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until`,
+    flow: `${DOCS_BASE}/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until`,
+    native_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
+    mscgen: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
+    plantuml_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
+    mermaid_sequence: `${DOCS_BASE}/GALLERY.md#2-native-sequence-diagram-full-feature-showcase`,
+    layered: `${DOCS_BASE}/GALLERY.md#3-layered-dag-architecture--declarative-layout-hints`,
+    umlclass: `${DOCS_BASE}/GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember`,
+    mermaid_class: `${DOCS_BASE}/GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember`,
+    state: `${DOCS_BASE}/GALLERY.md#5-state-machine`,
+    mermaid_state: `${DOCS_BASE}/GALLERY.md#5-state-machine`,
+    swimlane: `${DOCS_BASE}/GALLERY.md#6-swimlane-process`,
+    tree: `${DOCS_BASE}/GALLERY.md#7-tree--dendrogram`,
+    dendrogram: `${DOCS_BASE}/GALLERY.md#7-tree--dendrogram`,
+    grid: `${DOCS_BASE}/GALLERY.md#8-network-bus--multi-homed-enterprise-topology`,
+    network_bus: `${DOCS_BASE}/GALLERY.md#8-network-bus--multi-homed-enterprise-topology`,
+    force: `${DOCS_BASE}/GALLERY.md#9-force-directed-physics-network`,
+    sankey: `${DOCS_BASE}/GALLERY.md#11-sankey-flow-diagrams-1-diagram-4-equivalent-data-sources`,
+    pie: `${DOCS_BASE}/GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder`,
+    donut: `${DOCS_BASE}/GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder`,
+    multipie: `${DOCS_BASE}/GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder`,
+    sunburst: `${DOCS_BASE}/GALLERY.md#12-donut--multi-level-pie--sunburst-auto-remainder`,
+    matrix: `${DOCS_BASE}/GALLERY.md#13-relationship-matrix-raci--data-driven-heatmap`,
+    heatmap: `${DOCS_BASE}/GALLERY.md#13-relationship-matrix-raci--data-driven-heatmap`,
+    venn: `${DOCS_BASE}/GALLERY.md#14-4-set--area-proportional-2-set-venn-diagrams-zero-new-syntax`,
+    chord: `${DOCS_BASE}/GALLERY.md#15-weighted-chord--grouped-circular-ecosystem-hierarchical-edge-bundling`,
 };
 
 export function updateContextHelperBar(visualizer) {
@@ -286,7 +286,7 @@ export function updateContextHelperBar(visualizer) {
         };
     }
 
-    const docUrl = VISUALIZER_DOC_ANCHORS[target] || `${DOCS_BASE}/VISUALIZERS.md`;
+    const docUrl = VISUALIZER_DOC_ANCHORS[target] || `${DOCS_BASE}/GALLERY.md`;
     for (const id of ['diagrammer-help-graph', 'diagrammer-help-visualizer']) {
         const el = document.getElementById(id);
         if (el) {

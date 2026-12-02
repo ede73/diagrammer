@@ -1,0 +1,71 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.androidKotlinMultiplatformLibrary)
+    alias(libs.plugins.jetbrainsCompose)
+    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.composeHotReload)
+}
+
+kotlin {
+    jvm("desktop")
+
+    android {
+        namespace = "com.diagrammer.shared"
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 2
+            }
+        }
+        minSdk = 24
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(compose.ui)
+            implementation(libs.kotlinx.serialization.json)
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.jna)
+            }
+        }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
+        androidMain.dependencies {
+            implementation("net.java.dev.jna:jna:5.15.0@aar")
+        }
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "com.diagrammer.MainKt"
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = "Diagrammer"
+            packageVersion = "1.0.0"
+        }
+    }
+}
+
+// Point Desktop JVM & tests directly at the compiled Rust libdiagrammer_ffi dynamic library
+val rustReleaseDir = rootProject.projectDir.resolve("../target/release").canonicalPath
+tasks.withType<JavaExec>().configureEach {
+    systemProperty("diagrammer.ffi.dir", rustReleaseDir)
+    systemProperty("jna.library.path", rustReleaseDir)
+}
+tasks.withType<Test>().configureEach {
+    systemProperty("diagrammer.ffi.dir", rustReleaseDir)
+    systemProperty("jna.library.path", rustReleaseDir)
+}
+

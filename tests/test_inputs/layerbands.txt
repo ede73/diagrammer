@@ -1,13 +1,13 @@
 visualizer layered
 
-{xxx;xxx
+{xxx[xxx]
   a
 }
-{yyy;yyy
+{yyy[yyy]
   b
   c
 }
-{zzz;zzz
+{zzz[zzz]
   x y z
 }
 

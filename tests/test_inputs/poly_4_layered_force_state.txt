@@ -2,13 +2,13 @@ visualizer layered
 
 TopologyDiscovery > LifecycleManager
 
-{TopologyDiscovery; Mesh Swarm
+{TopologyDiscovery[Mesh Swarm]
     visualizer force
     Hub > (Node1, Node2)
     Node1 > Node2
 }
 
-{LifecycleManager; Replica Lifecycle
+{LifecycleManager[Replica Lifecycle]
     visualizer state
     Spawning > Running > Terminated
 }

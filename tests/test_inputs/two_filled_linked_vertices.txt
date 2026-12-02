@@ -1,11 +1,11 @@
 visualizer dot
 
 first$(red:#ff0000)
-first#00ff00;Primary node
-first$(blue:#0000ff);Configured as blue
+first[Primary node] #00ff00
+first[Configured as blue] $(blue:#0000ff)
 
-second$(blue);Target node
-second;Overridden to red
+second[Target node] $(blue)
+second[Overridden to red]
 second$(red)
 
 first>#111111second

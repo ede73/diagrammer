@@ -51,11 +51,11 @@ Order "1" > "0..*" LineItem; contains
 | Freeform / multi-line node | `id[Line 1\nLine 2] #2563eb` | Styled rounded box with multi-line label |
 | Fan-out / Fan-in | `a > (b, c)` · `(a, b) > c` | Parallel edges without repeating endpoints |
 | Tail, Head & Center labels | `Order "1" > "0..*" LineItem; contains` | Multiplicity at ends + label on center |
-| Cluster / Group | `{Backend #1e293b; Backend Services ... }` | Dashed titled container around children |
-| UML Class box | `{Person; Person` + `name; +String` + `age; -int` + `}` | Auto-detects `+`/`-`/`#`/`_` visibility members |
-| Scoped Namespace | `{!Person; Person ...}` then `Course!name > Person!name` | Isolates local member IDs & routes member-to-member |
+| Cluster / Group | `{Backend[Backend Services] #1e293b ... }` | Dashed titled container around children |
+| UML Class box | `{Person[Person]` + `name[+String]` + `age[-int]` + `}` | Auto-detects `+`/`-`/`#`/`_` visibility members |
+| Scoped Namespace | `{!Person[Person] ...}` then `Course!name > Person!name` | Isolates local member IDs & routes member-to-member |
 | Layout Steering | `layout { direction left-right; first a; a before b; adjacent x, y; north m; south l }` | Exact rank & column constraints ([Full Guide](DECLARATIVE_LAYOUT_HINTS.md)) |
-| Embedded Visualizer | `{Auth; Handshake` + `visualizer native_sequence` + `... }` | Renders another engine live inside the cluster! |
+| Embedded Visualizer | `{Auth[Handshake]` + `visualizer native_sequence` + `... }` | Renders another engine live inside the cluster! |
 
 ### Quirks & Tips
 - **UML Class detection**: A group renders as a UML class box automatically when its child labels start with `+`, `-`, `#`, or `_`. Prefix with `!` (`{!ClassName`) whenever two classes share member names like `name` or `id`.
@@ -221,13 +221,13 @@ active > "logout()" closed
 ```diagrammer
 visualizer swimlane
 
-{; Customer
+{[Customer]
     order[Place Order] > pay[Submit Payment]
 }
-{; Backend API
+{[Backend API]
     pay > validate[Validate Card] > fulfill[Fulfill]
 }
-{; Warehouse
+{[Warehouse]
     fulfill > pack[Pack Box] > ship[Ship Parcel]
 }
 ```
@@ -240,7 +240,7 @@ visualizer swimlane
 </table>
 
 ### Quirks & Tips
-- Every top-level group (`{; Lane Title ...}`) becomes a dedicated swimlane band.
+- Every top-level group (`{[Lane Title] ...}`) becomes a dedicated swimlane band.
 - To hand off between lanes, simply reference the previous lane's node ID as the source of the next edge (`pay > validate`).
 
 ---
@@ -288,14 +288,14 @@ UI > (Components, Layout, Theme)
 ```diagrammer
 visualizer network_bus
 
-{dmz; DMZ (210.0.1.0/24)
-    web01; 210.0.1.1
-    web02; 210.0.1.2
+{dmz[DMZ (210.0.1.0/24)]
+    web01[210.0.1.1]
+    web02[210.0.1.2]
 }
-{internal; Internal LAN (172.16.0.0/24)
-    web01; 172.16.0.1
-    web02; 172.16.0.2
-    db01; 172.16.0.10
+{internal[Internal LAN (172.16.0.0/24)]
+    web01[172.16.0.1]
+    web02[172.16.0.2]
+    db01[172.16.0.10]
 }
 ```
 

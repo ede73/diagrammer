@@ -2,8 +2,8 @@ visualizer dot
 
 a
 b#ff0000
-c;b is red
-d#00ff00;Green
+c[b is red]
+d[Green] #00ff00
 e>f
 g>#ff00ffh
 i#ffff00>j
@@ -11,8 +11,8 @@ k>l;Link with label
 
 za
 zb#ff0000
-zc;zb red
-zd#00ff00;Green node
+zc[zb red]
+zd[Green node] #00ff00
 ze>#772222f
 zg>#ff00ffh
 zi#ffff00>#aaaaaaj

@@ -7,13 +7,13 @@ SHAPE display
 end
 
 SHAPE ellipse
-{#ff0000;process #1
+{[process #1] #ff0000
  a0>a1
  a1>a2
  a2>a3
 }
 
-{#00ff00;process #2
+{[process #2] #00ff00
  b0>b1
  b1>b2
  b2>b3

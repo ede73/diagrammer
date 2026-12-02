@@ -2,12 +2,12 @@ visualizer layered
 
 RuleEngine > JobRunner
 
-{RuleEngine; Decision Tree
+{RuleEngine[Decision Tree]
     visualizer tree
     Input > (Pass, Fail)
 }
 
-{JobRunner; Execution FSM
+{JobRunner[Execution FSM]
     visualizer state
     Queued > Running > Finished
 }

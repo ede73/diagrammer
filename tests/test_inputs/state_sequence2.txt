@@ -1,8 +1,8 @@
 visualizer native_sequence
 
-b;browser
-d;database
-w;webserver
+b[browser]
+d[database]
+w[webserver]
 
 
 b>w;GET /index.html

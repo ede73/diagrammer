@@ -1,13 +1,13 @@
 visualizer dot
 
 // predeclare vertices
-solid a;dotted
-solid b;dashed
-solid c;solid
-solid d;bold
-solid e;rounded
-solid f;diagonals
-solid g;invis
+solid a[dotted]
+solid b[dashed]
+solid c[solid]
+solid d[bold]
+solid e[rounded]
+solid f[diagonals]
+solid g[invis]
 
 // redeclare 
 dotted a
@@ -18,7 +18,7 @@ rounded e
 diagonals f
 invis g
 
-dashed a1$(red:#ff0000);#00ff00Red dashed a1 with green link
+dashed a1[#00ff00Red dashed a1 with green link] $(red:#ff0000)
 dotted green$(red) .>$(green:#00ff00) rounded b1$(green:#0000ff);#ff0000dotted red node named green\nAnd green dotted link to rounded b1 node, that is blue\nRed label
 
 q,w,e>r,t,y>z>x>dotted c,rounded v>dashed n
@@ -27,8 +27,8 @@ dashed l>"dashed l links to k" dotted k$(red:#ff0000)>"red k to 'j'"j>h>g>f;last
 
 m1>"m1 to m2"m2,"m1 to m3"m3
 
-dashed rect a #ff0000 ;dashed red rectangle
-bold circle b #ff0000 ;bold red circle
-bold c;bold c
-diamond d;Diamond d
-diamond e#00ff00;green Diamond e
+dashed rect a[dashed red rectangle] #ff0000
+bold circle b[bold red circle] #ff0000
+bold c[bold c]
+diamond d[Diamond d]
+diamond e[green Diamond e] #00ff00

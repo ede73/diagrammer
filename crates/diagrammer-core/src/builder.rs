@@ -1346,6 +1346,9 @@ impl AstBuilder {
                                 name = Some(raw.to_string());
                             }
                         }
+                        Rule::NODE_BRACKET_LABEL => {
+                            raw_label = Some(extract_bracket_label_text(p.as_str()));
+                        }
                         Rule::LABEL => {
                             raw_label = Some(p.as_str().to_string());
                         }

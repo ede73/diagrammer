@@ -8,7 +8,7 @@ a-#00ffffb
 a.#ff00ffb
 
 c/wifi.png;a
-d;b
+d[b]
 
 d<#ff0000c
 d<.#00ff00c

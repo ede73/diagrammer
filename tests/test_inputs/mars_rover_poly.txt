@@ -8,7 +8,7 @@ SurfaceOperations > SafeMode; Dust Storm
 SafeMode > SurfaceOperations; Reboot & Sun-Lock
 SafeMode > LostContact; Battery Depleted
 
-{PoweredTerminalDescent; Sky Crane Descent Protocol
+{PoweredTerminalDescent[Sky Crane Descent Protocol]
     visualizer native_sequence
     Radar > "1. Alt Lock (50m)" NavComputer
     NavComputer > "2. Fire Retro-Rockets" SkyCrane
@@ -17,11 +17,11 @@ SafeMode > LostContact; Battery Depleted
     SkyCrane > "5. Sever Bridle & Flyaway" NavComputer
 }
 
-{SurfaceOperations; Scientific Exploration Pipeline
+{SurfaceOperations[Scientific Exploration Pipeline]
     DeploySolarPanels > CalibrateSpectrometer > DrillSample > RamanAnalysis > TransmitToEarth
 }
 
-{SafeMode; Emergency Autonomy Fallback
+{SafeMode[Emergency Autonomy Fallback]
     KillNonCriticalBus > ReorientSolarToSun > BeaconDeepSpaceNet
 }
 

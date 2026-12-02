@@ -171,17 +171,17 @@ layout {
     south logger
 }
 
-gateway; API Gateway
-auth; Auth Service
-monitor; Metrics Monitor
-logger; Audit Logger
-archive; Cold Archive
+gateway[API Gateway]
+auth[Auth Service]
+monitor[Metrics Monitor]
+logger[Audit Logger]
+archive[Cold Archive]
 
-{Services; Core Services
-    api; Core API
-    cache; Redis Cache
-    queue; Event Queue
-    billing; Billing Engine
+{Services[Core Services]
+    api[Core API]
+    cache[Redis Cache]
+    queue[Event Queue]
+    billing[Billing Engine]
 
     api > billing
     cache > billing
@@ -246,38 +246,38 @@ Standard UML class boxes on the left; prefixing a group with `!` (`{!Person; Per
 ```diagrammer
 visualizer layered
 
-{Person;Person
-name;+String
-birth;#Date
-getCurrentAge;+(): int
+{Person[Person]
+name[+String]
+birth[#Date]
+getCurrentAge[+(): int]
 }
 
-{Student;Student
-classes;_List<Class>
-attend;-(class: Course)
-sleep;-()
+{Student[Student]
+classes[_List<Class>]
+attend[-(class: Course)]
+sleep[-()]
 }
 
-{Course;Course
-name;+String
-description;+String
-professor1;+professor: Professor
-location;+String
-times;+List<Time>
-prerequisites;+List<Course>
-students;+List<Student>
+{Course[Course]
+name[+String]
+description[+String]
+professor1[+professor: Professor]
+location[+String]
+times[+List<Time>]
+prerequisites[+List<Course>]
+students[+List<Student>]
 }
 
-{Professor;Professor
-classes1;+classes: List<Class>
-teach;-teach(class: Course)
+{Professor[Professor]
+classes1[+classes: List<Class>]
+teach[-teach(class: Course)]
 }
 
-{BankAccount;BankAccount
-owner;+String
-balance;+Currency=0
-deposit;+(amount: Currency)
-withdraw;+(amount: Currency)
+{BankAccount[BankAccount]
+owner[+String]
+balance[+Currency=0]
+deposit[+(amount: Currency)]
+withdraw[+(amount: Currency)]
 }
 
 Student,Professor>Person
@@ -299,38 +299,38 @@ Course.Professor
 ```diagrammer
 visualizer layered
 
-{!Person;Person
-name;+String
-birth;#Date
-getCurrentAge;+(): int
+{!Person[Person]
+name[+String]
+birth[#Date]
+getCurrentAge[+(): int]
 }
 
-{!Student;Student
-classes;_List<Class>
-attend;-(class: Course)
-sleep;-()
+{!Student[Student]
+classes[_List<Class>]
+attend[-(class: Course)]
+sleep[-()]
 }
 
-{!Course;Course
-name;+String
-description;+String
-professor1;+professor: Professor
-location;+String
-times;+List<Time>
-prerequisites;+List<Course>
-students;+List<Student>
+{!Course[Course]
+name[+String]
+description[+String]
+professor1[+professor: Professor]
+location[+String]
+times[+List<Time>]
+prerequisites[+List<Course>]
+students[+List<Student>]
 }
 
-{!Professor;Professor
-classes1;+classes: List<Class>
-teach;-teach(class: Course)
+{!Professor[Professor]
+classes1[+classes: List<Class>]
+teach[-teach(class: Course)]
 }
 
-{!BankAccount;BankAccount
-owner;+String
-balance;+Currency=0
-deposit;+(amount: Currency)
-withdraw;+(amount: Currency)
+{!BankAccount[BankAccount]
+owner[+String]
+balance[+Currency=0]
+deposit[+(amount: Currency)]
+withdraw[+(amount: Currency)]
 }
 
 Student,Professor>Person
@@ -416,7 +416,7 @@ visualizer swimlane
 ```diagrammer
 visualizer tree
 
-{ System;Root
+{ System[Root]
   Core
   Modules
   Storage
@@ -456,12 +456,12 @@ shape cloud
 inet
 shape default
 
-{comcast;73.0.0.0/8
+{comcast[73.0.0.0/8]
  cablemodem/wifi.png
- router;73.63.53.43
+ router[73.63.53.43]
 }
 
-{ home;192.168.1.0/24
+{ home[192.168.1.0/24]
 	router/wifi.png;192.168.1.1
 	printer/printer.png;192.168.1.2
 	nas/harddisk.png;192.168.1.3
@@ -485,13 +485,13 @@ inet - cablemodem
 ```diagrammer
 visualizer network_bus
 
-{ public_wan; Public Edge (WAN 198.51.100.0/24)
+{ public_wan[Public Edge (WAN 198.51.100.0/24)]
     edge_router#38bdf8
     waf_gateway#38bdf8
     bastion_host#f43f5e
 }
 
-{ dmz_network; Demilitarized Zone (DMZ 10.0.1.0/24)
+{ dmz_network[Demilitarized Zone (DMZ 10.0.1.0/24)]
     edge_router
     waf_gateway
     api_gateway_01#06b6d4
@@ -499,7 +499,7 @@ visualizer network_bus
     auth_service#a855f7
 }
 
-{ app_cluster; Microservices Mesh (VPC 10.0.10.0/24)
+{ app_cluster[Microservices Mesh (VPC 10.0.10.0/24)]
     api_gateway_01
     api_gateway_02
     order_svc#10b981
@@ -508,7 +508,7 @@ visualizer network_bus
     bastion_host
 }
 
-{ data_fabric; Secure Storage Fabric (SAN 10.0.20.0/24)
+{ data_fabric[Secure Storage Fabric (SAN 10.0.20.0/24)]
     order_svc
     billing_svc
     inventory_svc
@@ -517,7 +517,7 @@ visualizer network_bus
     redis_cluster#ec4899
 }
 
-{ oob_mgmt; Out-of-Band Management (OOB 172.16.0.0/24)
+{ oob_mgmt[Out-of-Band Management (OOB 172.16.0.0/24)]
     bastion_host
     edge_router
     postgres_primary
@@ -1155,33 +1155,33 @@ data {
 visualizer chord
 
 // Grouped Circular Ecosystem Map (Hierarchical Edge Bundling)
-{TRAFFIC #0ea5e9; TRAFFIC SOURCES
+{TRAFFIC[TRAFFIC SOURCES] #0ea5e9
     seo[SEO]
     paid[Paid Search]
     social[Social Media]
     email[Email]
 }
 
-{CHANNELS #f59e0b; RETAIL CHANNELS
+{CHANNELS[RETAIL CHANNELS] #f59e0b
     web[Web Store]
     mobile[Mobile App]
     pos[Retail POS]
 }
 
-{TOOLS #ef4444; BUSINESS TOOLS
+{TOOLS[BUSINESS TOOLS] #ef4444
     crm[CRM]
     analytics[Analytics]
     erp[ERP]
     cms[CMS]
 }
 
-{PAYMENT #22c55e; PAYMENT
+{PAYMENT[PAYMENT] #22c55e
     gateway[Payment Gateway]
     fraud[Fraud Detection]
     loyalty[Loyalty]
 }
 
-{FULFILLMENT #8b5cf6; FULFILLMENT
+{FULFILLMENT[FULFILLMENT] #8b5cf6
     wms[Warehouse WMS]
     shipping[Shipping]
     returns[Returns]
@@ -1227,14 +1227,14 @@ visualizer layered
 
 StartNode > AuthSequence > DataProcessingTree > FinishNode
 
-{AuthSequence; Authentication Handshake
+{AuthSequence[Authentication Handshake]
     visualizer native_sequence
     Client > "1. SYN" Server
     Server > "2. SYN-ACK" Client
     Client > "3. ACK" Server
 }
 
-{DataProcessingTree; Decision & Routing Hierarchy
+{DataProcessingTree[Decision & Routing Hierarchy]
     visualizer tree
     Router > (FastPath, DeepInspection)
     DeepInspection > (PayloadScanner, Quarantine)
@@ -1264,7 +1264,7 @@ SurfaceOperations > SafeMode; Dust Storm
 SafeMode > SurfaceOperations; Reboot & Sun-Lock
 SafeMode > LostContact; Battery Depleted
 
-{PoweredTerminalDescent; Sky Crane Descent Protocol
+{PoweredTerminalDescent[Sky Crane Descent Protocol]
     visualizer native_sequence
     Radar > "1. Alt Lock (50m)" NavComputer
     NavComputer > "2. Fire Retro-Rockets" SkyCrane
@@ -1273,11 +1273,11 @@ SafeMode > LostContact; Battery Depleted
     SkyCrane > "5. Sever Bridle & Flyaway" NavComputer
 }
 
-{SurfaceOperations; Scientific Exploration Pipeline
+{SurfaceOperations[Scientific Exploration Pipeline]
     DeploySolarPanels > CalibrateSpectrometer > DrillSample > RamanAnalysis > TransmitToEarth
 }
 
-{SafeMode; Emergency Autonomy Fallback
+{SafeMode[Emergency Autonomy Fallback]
     KillNonCriticalBus > ReorientSolarToSun > BeaconDeepSpaceNet
 }
 

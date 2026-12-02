@@ -1,8 +1,8 @@
 visualizer network_bus
 
-{ dmz;210.x.x.x/24
+{ dmz[210.x.x.x/24]
 }
-{ internal;172.x.x.x/24
+{ internal[172.x.x.x/24]
 	db01
 	db02
 }

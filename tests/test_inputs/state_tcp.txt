@@ -5,23 +5,23 @@ $(blue:#0000ff)
 $(yellow:#ffff00)
  
 shape rect
-closed$(red);CLOSED
-closed_end$(red);closed\nBack to start
-listen$(yellow);LISTEN
-syn_received$(grey:#888888);SYN\nRECEIVED
-syn_sent$(grey);SYN\nSENT
-established#00ff00;ESTABLISHED\ndata xchange occurs
+closed[CLOSED] $(red)
+closed_end[closed\nBack to start] $(red)
+listen[LISTEN] $(yellow)
+syn_received[SYN\nRECEIVED] $(grey:#888888)
+syn_sent[SYN\nSENT] $(grey)
+established[ESTABLISHED\ndata xchange occurs] #00ff00
 
-{ PassiveClose$(lightblue:#afeeee);Passive CLOSE
-  close_wait$(yellow);CLOSE WAIT
-  last_ack$(yellow);LAST ACK
+{ PassiveClose[Passive CLOSE] $(lightblue:#afeeee)
+  close_wait[CLOSE WAIT] $(yellow)
+  last_ack[LAST ACK] $(yellow)
 }
 
-{ ActiveClose$(lightblue);Active CLOSE
-  fin_wait1$(yellow);FIN WAIT 1
-  closing$(yellow);CLOSING
-  fin_wait2$(yellow);FIN WAIT 2
-  time_wait$(yellow);TIME WAIT
+{ ActiveClose[Active CLOSE] $(lightblue)
+  fin_wait1[FIN WAIT 1] $(yellow)
+  closing[CLOSING] $(yellow)
+  fin_wait2[FIN WAIT 2] $(yellow)
+  time_wait[TIME WAIT] $(yellow)
 }
 
 //unusual event

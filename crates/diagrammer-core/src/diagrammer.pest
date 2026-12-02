@@ -30,9 +30,9 @@ VARIABLE = @{ "$(" ~ (!")" ~ ANY)+ ~ ")" }
 /// Double-quoted string used for edge labels (center, tail, or head) and data paths.
 INLINE_STRING = @{ "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
 /// @section Nodes & Labels
-/// @title Bracketed Node Label (Single-line & Multi-line)
-/// @example gw[API Gateway] > [Multi\nLine\nNode]
-/// Inline visual label on a node. Use `id[Text]` for an aliased ID or `[Text]` for a freeform text-as-identity node (repeating `[Text]` links to the exact same vertex). Escape `]` as `\]`.
+/// @title Bracketed Node & Group Label (`[...]`, Single-line & Multi-line)
+/// @example gw[API Gateway] #2563eb > [Multi\nLine\nNode]
+/// Preferred inline visual label on nodes and groups. Use `id[Text] #color` for an aliased ID, `[Text]` for a freeform text-as-identity node (repeating `[Text]` links to the exact same vertex), or `{Group[Title]` for groups. Escape `]` as `\]`.
 NODE_BRACKET_LABEL = @{ "[" ~ ("\\]" | !"]" ~ ANY)* ~ "]" }
 COMPASS_DIR = @{
     (^"nw" | ^"ne" | ^"n" | ^"sw" | ^"se" | ^"s" | ^"e" | ^"w")
@@ -44,9 +44,9 @@ COMPASS_DIR = @{
 /// Attaches an edge to a specific cardinal or ordinal port (`:n`, `:ne`, `:e`, `:se`, `:s`, `:sw`, `:w`, `:nw`).
 COMPASS = @{ ":" ~ COMPASS_DIR }
 /// @section Nodes & Labels
-/// @title End-of-Line Label
-/// @example node1; Display Name[https://example.com]
-/// Semicolon label extending to the end of the line. Applies to the vertex on standalone declarations, to the edge(s) on edge chains, or to the group on `{Name; Label`.
+/// @title Semicolon Label (`;` — Deprecated)
+/// @example node1[Display Name] #2563eb   // preferred over legacy: node1; Display Name
+/// **Deprecated** legacy end-of-line label syntax retained for backwards compatibility. Prefer `[Label]` on nodes and groups (`node[Label] #color`, `{Group[Label]`) and `"Label"` on edges (`a > "Label" b`).
 LABEL = @{ ";" ~ (!"\n" ~ ANY)* }
 /// @section Lexical Tokens
 /// @title Local Icon Image (PNG) vs. Inline SVG
@@ -111,7 +111,7 @@ portrait = @{ (^"portrait" | ^"vertical" | ^"top-down" | ^"td") ~ !(ASCII_ALPHAN
 VISUALIZER_KW = @{ ^"visualizer" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Directives
 /// @title Visualizer Directive & Polymorphic Multi-Engine Composition
-/// @example visualizer layered\n{Auth; Handshake\n    visualizer native_sequence\n    Client > "SYN" Server\n}
+/// @example visualizer layered\n{Auth[Handshake]\n    visualizer native_sequence\n    Client > "SYN" Server\n}
 /// Selects the target layout engine (`layered`, `flowchart` / `flow`, `state`, `native_sequence`, `swimlane`, `tree`, `grid`, `force`, `pie`, `donut`, `multipie`, `matrix`, `heatmap`, `venn`, `chord`, `sankey`, `dot`, `mermaid`, etc.). Can also be placed inside any `{Group}` to compose **multiple interconnected visualizers in a single SVG render** (poly-diagramming). *Gallery*: [ISO 5807 Flowchart](GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until) · [Polymorphic Multi-Engine Composition](GALLERY.md#16-polymorphic-multi-engine-composition-multiple-visualizers-in-one-render).
 visualizer = { VISUALIZER_KW ~ NAME }
 DEBUG_KW = @{ ^"debug" ~ !(ASCII_ALPHANUMERIC | "_") }
@@ -277,9 +277,9 @@ SAME_LINE_SPACE = _{ " " | "\t" }
 GROUP_KW = @{ ^"group" ~ !(ASCII_ALPHANUMERIC | "_") }
 /// @section Groups & Scoping
 /// @title Group Blocks & Scoped Namespaces (`{!Group}` / `Group!member`)
-/// @example {!Person; Person\n    name; +String\n}\n{!Course; Course\n    name; +String\n}\nCourse!name > Person!name
-/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports 4 forms: anonymous `{`, named `{Name`, named+labeled `{Name; Label`, and anonymous+labeled `{; Label`. Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#6-swimlane-process).
-group_start = ${ (GROUP_KW | "{") ~ SAME_LINE_SPACE* ~ "!"? ~ SAME_LINE_SPACE* ~ NAME? ~ SAME_LINE_SPACE* ~ color_or_variable? ~ SAME_LINE_SPACE* ~ LABEL? }
+/// @example {!Person[Person]\n    name[+String]\n}\n{!Course[Course]\n    name[+String]\n}\nCourse!name > Person!name
+/// Groups nodes into clusters, swimlanes, UML classes, or radial categories. Supports bracketed labels (`{Auth[Authentication Handshake]`, `{!Person[Person]`, `{[Anonymous Group]`), optional `#color`, and legacy `; Label` (deprecated). Prefixing the group with `!` (`{!ClassName`) creates a **scoped namespace**: local member IDs are isolated (so `Person!name` and `Course!name` never collide) and can be linked directly across groups via `Group!member > Target!member`. *Gallery*: [UML Class & Scoped Namespaces](GALLERY.md#4-uml-class-diagrams--scoped-namespaces-class--classmember) · [Swimlane](GALLERY.md#6-swimlane-process).
+group_start = ${ (GROUP_KW | "{") ~ SAME_LINE_SPACE* ~ "!"? ~ SAME_LINE_SPACE* ~ NAME? ~ SAME_LINE_SPACE* ~ (NODE_BRACKET_LABEL ~ SAME_LINE_SPACE* ~ color_or_variable? | color_or_variable ~ SAME_LINE_SPACE* ~ (NODE_BRACKET_LABEL | LABEL)? | LABEL)? }
 group_end = { GROUP_KW ~ ^"end" | "}" }
 
 vertex_ident = ${
@@ -301,9 +301,9 @@ vertex_name_spec = ${
 /// @title Node Identifier & Attributes
 /// @example rounded database db[Primary DB] #2563eb 75%
 /// Combines optional style, shape, identifier/bracket-label, compass port, color, icon image, and numeric weight in any order.
-vertex_attrs = {
+vertex_attrs = ${
     vertex_name_spec
-    ~ (COMPASS | color_or_variable | IMAGE | WEIGHT)*
+    ~ (SAME_LINE_SPACE* ~ (COMPASS | color_or_variable | IMAGE | WEIGHT))*
 }
 
 list_item = { INLINE_STRING? ~ vertex_attrs }
@@ -323,14 +323,14 @@ vertex_target = {
 
 /// @section Edges & Chains
 /// @title Edge Connector (Tail, Head, Color & Weight)
-/// @example Order "1" > "0..*" LineItem; contains
+/// @example Order "1" > "0..*" LineItem
 /// Connects targets with optional tail label (before operator), compass ports, color, numeric weight, and head/center inline label (after operator). *Gallery*: [Edge Tail, Head & Center Labels](GALLERY.md#edge-tail-head--center-labels-cardinality).
 edge_connector = { INLINE_STRING? ~ COMPASS? ~ EVENT ~ COMPASS? ~ edge_color_or_variable? ~ WEIGHT? ~ INLINE_STRING? }
 
 /// @section Edges & Chains
 /// @title Event Chain
-/// @example a > "req" b > "resp" c; end-to-end flow
-/// Chains two or more vertex targets with edge connectors and an optional end-of-line `;` center label.
+/// @example a > "req" b > "resp" c
+/// Chains two or more vertex targets with edge connectors. Legacy trailing `; label` syntax is deprecated in favor of inline `"label"` on edges and `[Label]` on nodes.
 event_chain = {
     vertex_target ~ (edge_connector ~ vertex_target)+ ~ LABEL?
   | vertex_target ~ LABEL

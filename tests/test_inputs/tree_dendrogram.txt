@@ -1,6 +1,6 @@
 visualizer tree
 
-{ System;Root
+{ System[Root]
   Core
   Modules
   Storage

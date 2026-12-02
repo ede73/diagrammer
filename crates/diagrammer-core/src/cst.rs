@@ -2040,6 +2040,12 @@ fn extract_group_header_fields(
         match p.as_rule() {
             Rule::NAME => name = Some(p.as_str().trim().to_string()),
             Rule::color_or_variable => color = Some(p.as_str().trim().to_string()),
+            Rule::NODE_BRACKET_LABEL => {
+                let l = crate::builder::extract_bracket_label_text(p.as_str());
+                if !l.is_empty() {
+                    label = Some(l);
+                }
+            }
             Rule::LABEL => {
                 let l = p.as_str().trim().trim_start_matches(';').trim().to_string();
                 if !l.is_empty() {

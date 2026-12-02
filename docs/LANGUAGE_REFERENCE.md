@@ -230,20 +230,20 @@ theme {
 }
 ```
 
-### Auto Defaults Block (`auto { ... }`) (`auto_block`)
+### Auto Defaults (`auto { ... }` / `auto <scope> <key> <value>`) (`auto_block`)
 
-Sets location-onwards ambient defaults for subsequent declarations until overridden explicitly or by a later `auto { ... }` block. Supports `shape`, `color` (`vertexcolor`), `textcolor` (`vertextextcolor`), `edgecolor`, `edgetextcolor`, `groupcolor`, and `edge` / `connect` (`on` | `off` | `true` | `false`). Replaces the legacy standalone `shape`, `vertexcolor`, `vertextextcolor`, `edgecolor`, `edgetextcolor`, and `groupcolor` directives (still accepted for backwards compatibility). Unknown keys are safely ignored for forward compatibility.
+Sets location-onwards automatic structural/behavioral defaults (including user-defined shapes). Supports nested blocks (`auto { node { shape taxi } edge { connect on } }`), flat entries (`auto { node shape taxi; edge connect on }`), and one-liners (`auto node shape taxi`, `auto edge connect on`). Visual colors belong in `theme { ... }`. Unknown sub-blocks or keys are safely ignored for forward compatibility.
 
 ```ebnf
-auto_block ::= AUTO_KW , "{" , auto_entry* , "}" ;
+auto_block ::= AUTO_KW , "{" , auto_item* , "}" ;
 ```
 
 ```diagrammer
 auto {
-    shape roundedbox
-    color #2563eb
-    edge on
+    node shape roundedbox
+    edge connect on
 }
+auto edge connect off
 ```
 
 ### Layout Constraints Block (`layout_block`)

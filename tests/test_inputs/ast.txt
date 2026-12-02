@@ -4,37 +4,37 @@ vertical
 $(gen:#ccffcc)
 $(par:#ccccff)
 
-{ GraphObject;GraphObject
+{ GraphObject[GraphObject]
   name$(par)
   color$(par)
   textColor$(par)
-  label$(par);#ff0000label\nspecial syntax with :: for links\n(label::xlabel)
+  label[#ff0000label\nspecial syntax with :: for links\n(label::xlabel)] $(par)
 }
 
-{ GraphRoot;GraphRoot:GraphObject
-  database OBJECTS1;OBJECTS
-  xGenerator$(gen);generator
-  xVisualizer$(gen);visualizer
+{ GraphRoot[GraphRoot:GraphObject]
+  database OBJECTS1[OBJECTS]
+  xGenerator[generator] $(gen)
+  xVisualizer[visualizer] $(gen)
   direction$(gen)
-  xStart$(gen);start
-  xEqual$(gen);equal
+  xStart[start] $(gen)
+  xEqual[equal] $(gen)
   currentShape
-  default2;default\nnodecolor\ngroupcolor\nlinkcolor
+  default2[default\nnodecolor\ngroupcolor\nlinkcolor]
 }
-{ xGroup;Group:GraphObject
+{ xGroup[Group:GraphObject]
   name
-  equal2;equal
-  database OBJECTS2;OBJECTS
+  equal2[equal]
+  database OBJECTS2[OBJECTS]
 }
 
-{ GNode;Node:GraphObject
-  xShape;shape
+{ GNode[Node:GraphObject]
+  xShape[shape]
   image
   style
   color
 }
 
-{ Link;Link:GraphObject
+{ Link[Link:GraphObject]
   linkType
   xleft
   xright

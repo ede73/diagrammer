@@ -1,33 +1,33 @@
 visualizer chord
 
 // Grouped Circular Ecosystem Map (Hierarchical Edge Bundling)
-{TRAFFIC #0ea5e9; TRAFFIC SOURCES
+{TRAFFIC[TRAFFIC SOURCES] #0ea5e9
     seo[SEO]
     paid[Paid Search]
     social[Social Media]
     email[Email]
 }
 
-{CHANNELS #f59e0b; RETAIL CHANNELS
+{CHANNELS[RETAIL CHANNELS] #f59e0b
     web[Web Store]
     mobile[Mobile App]
     pos[Retail POS]
 }
 
-{TOOLS #ef4444; BUSINESS TOOLS
+{TOOLS[BUSINESS TOOLS] #ef4444
     crm[CRM]
     analytics[Analytics]
     erp[ERP]
     cms[CMS]
 }
 
-{PAYMENT #22c55e; PAYMENT
+{PAYMENT[PAYMENT] #22c55e
     gateway[Payment Gateway]
     fraud[Fraud Detection]
     loyalty[Loyalty]
 }
 
-{FULFILLMENT #8b5cf6; FULFILLMENT
+{FULFILLMENT[FULFILLMENT] #8b5cf6
     wms[Warehouse WMS]
     shipping[Shipping]
     returns[Returns]

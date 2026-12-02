@@ -1,9 +1,9 @@
 visualizer dot
 
-{z;Group1
+{z[Group1]
 x} 
-{a;Group2
+{a[Group2]
 b}
-{c;Group3
+{c[Group3]
 d}
 z>"edge1"a,"edge2"c;ignore

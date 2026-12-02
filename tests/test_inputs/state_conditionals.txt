@@ -1,7 +1,7 @@
 visualizer flowchart
 
-q;tamakin
-w;on
+q[tamakin]
+w[on]
 
 q>w
 //should link

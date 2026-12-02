@@ -13,17 +13,17 @@ layout {
     south logger
 }
 
-gateway; API Gateway
-auth; Auth Service
-monitor; Metrics Monitor
-logger; Audit Logger
-archive; Cold Archive
+gateway[API Gateway]
+auth[Auth Service]
+monitor[Metrics Monitor]
+logger[Audit Logger]
+archive[Cold Archive]
 
-{Services; Core Services
-    api; Core API
-    cache; Redis Cache
-    queue; Event Queue
-    billing; Billing Engine
+{Services[Core Services]
+    api[Core API]
+    cache[Redis Cache]
+    queue[Event Queue]
+    billing[Billing Engine]
 
     api > billing
     cache > billing

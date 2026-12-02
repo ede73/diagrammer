@@ -14,17 +14,17 @@ notgroupA3
 notgroupB3
 }
 
-{groupname4#ff0000;sfvhsihdhfg
+{groupname4[sfvhsihdhfg] #ff0000
 notgroupA4
 notgroupB4
 }
 
-{groupname5;sfvhsihdhfg
+{groupname5[sfvhsihdhfg]
 notgroupA5
 notgroupB6
 }
 
-{;rgsergset
+{[rgsergset]
 notgroupA6
 notgroupB6
 }

@@ -17,10 +17,10 @@ layout {
     rank-sep: 40
 }
 
-frontend;Web Client
-backend;API Gateway
-database db;PostgreSQL
-cache;Redis
+frontend[Web Client]
+backend[API Gateway]
+database db[PostgreSQL]
+cache[Redis]
 
 frontend > backend > db
 frontend > cache

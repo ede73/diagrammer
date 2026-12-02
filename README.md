@@ -50,18 +50,19 @@ Order "1" > "0..*" LineItem; contains
 </table>
 
 - **Concise**: chains, fan-outs (`a > (b, c)`), fan-ins (`(a, b) > c`), freeform `[Visual Nodes]`, multi-line `[...]` labels, scoped namespaces (`{!Class}` & `Class!member`), and bare numeric weights (`a 10 > (b 60%, c)`).
-- **15+ Native Visualizers + Transpilers**: **Layered DAG**, **ISO 5807 Flowchart**, **Native Sequence**, **State Machine**, **Swimlane**, **Tree / Dendrogram**, **Network Bus Grid**, **Force Physics**, **Pie / Donut / Multi-level Sunburst**, **Matrix / RACI / Heatmap**, **2/3/4-Set Venn**, **Chord / Circular Bundling**, **Sankey**, plus transpilation to DOT, Mermaid, and PlantUML when needed.
+- **16+ Pure-Rust Native Visualizers (Zero External Runtimes)**: **Layered DAG**, **ISO 5807 Flowchart**, **Native Sequence**, **State Machine**, **Swimlane**, **Tree & Radial Dendrogram**, **Network Bus Grid**, **Force Physics**, **Pie / Donut / Multi-level Sunburst**, **Matrix / RACI / Heatmap**, **2/3/4-Set Venn**, **Chord / Circular Bundling**, and **Native Sankey** — plus optional CLI text transpilation to DOT, Mermaid, and PlantUML.
 - **Self-Extensible**: define runtime custom inline SVG shapes (`define`), custom operators (`define operator`), themes (`theme {}` with `#RRGGBBAA` & `transparent`), spatial hints (`layout {}`), and declarative CSV / JSON / XML data projections (`data {}`).
 
-See the full **[Language Reference](docs/LANGUAGE_REFERENCE.md)** and **[Visual Gallery](docs/GALLERY.md)**.
+See the full **[Language Reference](docs/LANGUAGE_REFERENCE.md)**, **[Visualizer Handbook](docs/VISUALIZERS.md)**, and **[Visual Gallery](docs/GALLERY.md)**.
 
-## Interactive Web UI (Code + Visual Editing)
+## Interactive Web UI — Zero Server Required (`file://`)
 
-Run `./diagrammer serve 8000` and open `http://localhost:8000/index.html` for a **100% client-side, zero-server** studio powered by WebAssembly:
+**No backend server is needed.** Run `make standalone` to bundle the entire Rust WebAssembly engine, Ace editor, Visual Editor, toolbar icons, and all 100+ examples into a **single self-contained `dist/diagrammer.html`** file — open it directly via `file://` in any browser, even completely offline:
 
-- **Live Code Editing**: Ace editor with custom Diagrammer syntax highlighting, instant in-browser WASM rendering, snippet & shape palettes, light/dark theme toggle, and 100+ runnable examples.
+- **100% Serverless & Zero CDNs**: embeds the compiled Rust WASM core synchronously with zero external scripts, zero network requests, and offline JSON file Export/Import (`localStorage` + browser download/upload).
+- **Live Code Editing**: Ace editor with custom Diagrammer syntax highlighting, instant in-browser WASM rendering, snippet & shape palettes, light/dark theme toggle, contextual Help links, and 100+ built-in examples.
 - **Two-Way Visual Editing (Verbatim CST)**: edit node/edge labels, shapes, and colors directly on the rendered SVG; add nodes, edges, and groups; drag to reorder or reparent — every visual edit surgically rewrites the source code while preserving your comments, indentation, and layout structure ([CST Architecture](docs/CST_ARCHITECTURE.md)).
-- **Private & Portable**: everything stays in your browser's local storage with one-click standalone SVG export.
+- *(An optional local dev/test server is still available via `./diagrammer serve 8000` for live development and browser regression tests.)*
 
 ## Architecture & Project Layout
 
@@ -80,15 +81,15 @@ Requires Rust 1.70+ and `wasm-pack`:
 make all
 ```
 
-### 2. Launch the Interactive Web Editor (or Zero-Server Single-File `file://` HTML!)
+### 2. Launch the Interactive Web Editor (Zero Server Required!)
 ```bash
-# Option A: Local dev server
-./diagrammer serve 8000
-# Open http://localhost:8000/index.html
-
-# Option B: 100% Serverless Single-File HTML (embeds Rust WASM + Ace + all 100 examples)
+# Primary: 100% Serverless Single-File HTML (embeds Rust WASM + Ace + all 100 examples)
 make standalone
 # Open dist/diagrammer.html directly via file:// in any browser — zero server, zero internet!
+
+# Optional: Local dev/test server (for live editing web/ files & running browser tests)
+./diagrammer serve 8000
+# Open http://localhost:8000/index.html
 ```
 
 ### 3. Command Line Usage

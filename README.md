@@ -2,7 +2,7 @@
 
 > **One concise graph language. Every diagram you need — 100% pure Rust + WebAssembly, pure standalone SVG output.**
 >
-> **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visualizer Handbook](docs/VISUALIZERS.md)** · **[Visual Gallery (27 Live SVGs)](docs/GALLERY.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
+> **[Try Live in Browser (Zero Install)](https://ede73.github.io/diagrammer/)** · **[Language Reference (Auto-Generated EBNF)](docs/LANGUAGE_REFERENCE.md)** · **[Visualizer Handbook](docs/VISUALIZERS.md)** · **[Visual Gallery (27 Live SVGs)](docs/GALLERY.md)** · **[Declarative Layout Hints](docs/DECLARATIVE_LAYOUT_HINTS.md)** · **[CST Architecture](docs/CST_ARCHITECTURE.md)**
 
 <p align="center">
   <a href="docs/GALLERY.md#1-iso-5807-flowchart-if--else-while-do--until"><img src="docs/images/generated/flowchart_deploy.svg" alt="ISO 5807 Flowchart" height="230" /></a>
@@ -75,7 +75,35 @@ See the full **[Language Reference](docs/LANGUAGE_REFERENCE.md)**, **[Visualizer
 - `docs/` — Auto-generated Language Reference (`make docs`), Visual Gallery (`GALLERY.template.md` → `GALLERY.md`), and architecture guides.
 - `diagrammer` — Symlink to the compiled native Rust CLI binary (`target/release/diagrammer`).
 
-## Quick Start
+## Try It Now / Install
+
+### 1. Instant Browser App (Zero Install)
+Open **[https://ede73.github.io/diagrammer/](https://ede73.github.io/diagrammer/)** — runs 100% client-side in WebAssembly with all 16+ layout engines and 100+ built-in examples. Nothing leaves your browser.
+
+### 2. Homebrew (`ede73/homebrew-tap`)
+```bash
+# CLI only (pure native Rust binary)
+brew install ede73/tap/diagrammer-cli
+
+# Standalone offline WASM web app (opens directly in your browser — no server)
+brew install ede73/tap/diagrammer-web
+diagrammer-web
+
+# Both CLI + Web
+brew install ede73/tap/diagrammer
+
+# Native macOS Desktop IDE (.app)
+brew install --cask ede73/tap/diagrammer-desktop
+```
+
+### 3. Cargo (Rust)
+```bash
+cargo install --git https://github.com/ede73/diagrammer diagrammer-cli
+```
+
+*(Direct downloads for macOS `.dmg`, Android `.apk`, offline `diagrammer.html`, and CLI tarballs are also on [GitHub Releases](https://github.com/ede73/diagrammer/releases/latest).)*
+
+## Quick Start (Build from Source)
 
 ### 1. Build (Zero Node.js Required)
 Requires Rust 1.70+ and `wasm-pack`:

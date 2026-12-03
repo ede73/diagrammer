@@ -32,5 +32,7 @@ android {
 dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
+    implementation("androidx.compose.ui:ui-tooling-preview:1.8.0")
+    debugImplementation("androidx.compose.ui:ui-tooling:1.8.0")
 }
 

@@ -33,4 +33,5 @@ kmp/.kotlin/
 kmp/.idea/
 kmp/build/
 kmp/*/build/
+kmp/androidApp/src/main/jniLibs/
 screenshots/

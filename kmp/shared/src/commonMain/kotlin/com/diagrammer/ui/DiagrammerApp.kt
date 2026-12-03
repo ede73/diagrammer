@@ -182,6 +182,12 @@ fun DiagrammerApp(
     }
 
     MaterialTheme(colorScheme = colorScheme) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colorScheme.background)
+                .safeDrawingPadding(),
+        ) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             scrimColor = Color(0x99000000),
@@ -594,6 +600,7 @@ fun DiagrammerApp(
                     },
                 )
             }
+        }
         }
     }
 }

@@ -157,6 +157,30 @@ impl DiagrammerGenerator {
                     }
                 }
             }
+            if let Some(b) = template.bounds {
+                out.push_str(&format!(
+                    "    bounds(x={}, y={}, width={}, height={})\n",
+                    b.x, b.y, b.width, b.height
+                ));
+            }
+            if let Some(tb) = template.textbox {
+                out.push_str(&format!(
+                    "    textbox(x={}, y={}, width={}, height={})\n",
+                    tb.x, tb.y, tb.width, tb.height
+                ));
+            }
+            if let Some(deg) = template.rotate {
+                out.push_str(&format!("    rotate({})\n", deg));
+            }
+            if !template.ports.is_empty() {
+                let mut sorted_ports: Vec<_> = template.ports.iter().collect();
+                sorted_ports.sort_by_key(|(k, _)| *k);
+                out.push_str("    ports {\n");
+                for (dir, pt) in sorted_ports {
+                    out.push_str(&format!("        {} (x={}, y={})\n", dir, pt.x, pt.y));
+                }
+                out.push_str("    }\n");
+            }
             if let Some(ref sub) = template.substitute {
                 out.push_str("    substitute {\n");
                 if let Some(ref sh) = sub.shape {

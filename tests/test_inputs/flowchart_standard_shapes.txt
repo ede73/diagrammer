@@ -1,0 +1,12 @@
+visualizer flowchart
+
+documents d[Monthly Reports] #2563eb
+operation op[Manual Review] #7c3aed
+database db[Ledger] #059669
+document doc[Receipt] #0ea5e9
+input inp[User Form] #f59e0b
+
+auto connect off
+delay wait[Batch Queue] #475569
+op > wait
+

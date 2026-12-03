@@ -648,4 +648,82 @@ taxi cab > documents docs
             dot
         );
     }
+
+    #[test]
+    fn test_define_bounds_textbox_ports_rotate_and_fleet_composition() {
+        let input = r##"
+define car_frame {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="10" width="56" height="16" rx="4"/>
+    </svg>
+    bounds(x=0, y=0, width=60, height=32)
+    textbox(x=8, y=12, width=44, height=14)
+    ports {
+        n (x=30, y=10)
+        e (x=58, y=18)
+        s (x=30, y=26)
+        w (x=2, y=18)
+    }
+}
+
+define taxi {
+    import car_frame
+    <svg viewBox="0 0 60 32">
+        <rect x="20" y="3" width="20" height="7" rx="2"/>
+    </svg>
+    port n(x=30, y=3)
+}
+
+define rotated_taxi {
+    import taxi
+    rotate(90)
+}
+
+define police_blockage {
+    import taxi(x=0, y=0)
+    import taxi(x=64, y=0, rotate=45)
+    bounds(x=0, y=0, width=124, height=40)
+    textbox(x=0, y=28, width=124, height=12)
+}
+
+rotated_taxi t1[Cab 1] > police_blockage b1[Blockade]
+"##;
+        let canvas = AstBuilder::new().build(input).expect("Failed to parse bounds/textbox/ports/rotate");
+
+        // 1. Last-definition-wins on port `n`: taxi overrides car_frame's (30, 10) -> (30, 3), keeps `e` = (58, 18)
+        let taxi = canvas.type_registry.get_shape("taxi").unwrap();
+        assert_eq!(taxi.ports.get("n").unwrap().y, 3.0);
+        assert_eq!(taxi.ports.get("e").unwrap().x, 58.0);
+        assert_eq!(taxi.bounds.unwrap().width, 60.0);
+        assert_eq!(taxi.textbox.unwrap().x, 8.0);
+
+        // 2. Clockwise 90-degree rotation rotates port `n` (30, 3) around center (30, 16) -> (43, 16)
+        let rot_taxi = canvas.type_registry.get_shape("rotated_taxi").unwrap();
+        assert_eq!(rot_taxi.rotate, Some(90.0));
+        let (px, py) = rot_taxi.resolve_port("n", 0.0, 0.0, 60.0, 32.0).unwrap();
+        assert!((px - 43.0).abs() < 1e-6 && (py - 16.0).abs() < 1e-6, "Expected rotated port (43, 16), got ({}, {})", px, py);
+
+        // 3. Police blockage composes translated + rotated imports and overrides bounds/textbox
+        let blk = canvas.type_registry.get_shape("police_blockage").unwrap();
+        assert_eq!(blk.bounds.unwrap().width, 124.0);
+        if let crate::ast::NodeShapeBody::Svg(ref s) = blk.body {
+            assert!(s.contains("translate(64.00, 0.00)"), "Expected translated import layer: {}", s);
+            assert!(s.contains("rotate(45.00"), "Expected rotated import layer: {}", s);
+        } else {
+            panic!("Expected SVG body for police_blockage");
+        }
+
+        // 4. Layered SVG renders rotate transform and custom textbox/ports cleanly
+        let svg = crate::generators::layered::LayeredGenerator.generate(&canvas);
+        assert!(svg.contains("transform=\"rotate(90.00, 30.00, 16.00)\""), "SVG must emit rotate transform: {}", svg);
+
+        // 5. Roundtrip preserves bounds, textbox, rotate, and ports
+        let rt = crate::generators::diagrammer::DiagrammerGenerator.generate(&canvas);
+        assert!(rt.contains("bounds(x=0, y=0, width=60, height=32)"), "Roundtrip must emit bounds: {}", rt);
+        assert!(rt.contains("textbox(x=8, y=12, width=44, height=14)"), "Roundtrip must emit textbox: {}", rt);
+        assert!(rt.contains("rotate(90)"), "Roundtrip must emit rotate: {}", rt);
+        assert!(rt.contains("ports {"), "Roundtrip must emit ports: {}", rt);
+        let canvas2 = AstBuilder::new().build(&rt).expect("Roundtrip with bounds/textbox/ports/rotate must re-parse");
+        assert_eq!(canvas2.type_registry.get_shape("rotated_taxi").unwrap().rotate, Some(90.0));
+    }
 }

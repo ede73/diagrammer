@@ -106,6 +106,149 @@ pub(crate) fn freeform_bracket_node_id(label: &str) -> String {
     }
 }
 
+fn parse_shape_rect_args(args: &str) -> Option<ShapeRect> {
+    let mut x = None;
+    let mut y = None;
+    let mut w = None;
+    let mut h = None;
+    let mut positional: Vec<f64> = Vec::new();
+
+    for token in args.split(|c: char| c == ',' || c == ';') {
+        let t = token.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=').or_else(|| t.split_once(':')) {
+            if let Ok(num) = v.trim().parse::<f64>() {
+                match k.trim().to_ascii_lowercase().as_str() {
+                    "x" => x = Some(num),
+                    "y" => y = Some(num),
+                    "w" | "width" => w = Some(num),
+                    "h" | "height" => h = Some(num),
+                    _ => {}
+                }
+            }
+        } else if let Ok(num) = t.parse::<f64>() {
+            positional.push(num);
+        }
+    }
+
+    if positional.len() == 4 {
+        Some(ShapeRect {
+            x: x.unwrap_or(positional[0]),
+            y: y.unwrap_or(positional[1]),
+            width: w.unwrap_or(positional[2]),
+            height: h.unwrap_or(positional[3]),
+        })
+    } else if positional.len() == 2 && x.is_none() && y.is_none() && w.is_none() && h.is_none() {
+        Some(ShapeRect {
+            x: 0.0,
+            y: 0.0,
+            width: positional[0],
+            height: positional[1],
+        })
+    } else if w.is_some() && h.is_some() {
+        Some(ShapeRect {
+            x: x.unwrap_or(0.0),
+            y: y.unwrap_or(0.0),
+            width: w.unwrap(),
+            height: h.unwrap(),
+        })
+    } else {
+        None
+    }
+}
+
+fn parse_shape_point_args(args: &str) -> Option<ShapePoint> {
+    let mut x = None;
+    let mut y = None;
+    let mut positional: Vec<f64> = Vec::new();
+
+    for token in args.split(|c: char| c == ',' || c == ';') {
+        let t = token.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=').or_else(|| t.split_once(':')) {
+            if let Ok(num) = v.trim().parse::<f64>() {
+                match k.trim().to_ascii_lowercase().as_str() {
+                    "x" => x = Some(num),
+                    "y" => y = Some(num),
+                    _ => {}
+                }
+            }
+        } else if let Ok(num) = t.parse::<f64>() {
+            positional.push(num);
+        }
+    }
+
+    if let (Some(xv), Some(yv)) = (x, y) {
+        Some(ShapePoint { x: xv, y: yv })
+    } else if positional.len() >= 2 {
+        Some(ShapePoint {
+            x: x.unwrap_or(positional[0]),
+            y: y.unwrap_or(positional[1]),
+        })
+    } else {
+        None
+    }
+}
+
+fn parse_rotate_arg(args: &str) -> Option<f64> {
+    for token in args.split(|c: char| c == ',' || c == ';') {
+        let t = token.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=').or_else(|| t.split_once(':')) {
+            let kl = k.trim().to_ascii_lowercase();
+            if matches!(kl.as_str(), "angle" | "deg" | "degrees" | "rotate" | "r") {
+                if let Ok(num) = v.trim().parse::<f64>() {
+                    return Some(num);
+                }
+            }
+        } else if let Ok(num) = t.parse::<f64>() {
+            return Some(num);
+        }
+    }
+    None
+}
+
+fn parse_import_transform_args(args: &str) -> (f64, f64, f64) {
+    let mut dx = 0.0;
+    let mut dy = 0.0;
+    let mut rot = 0.0;
+    let mut positional: Vec<f64> = Vec::new();
+
+    for token in args.split(|c: char| c == ',' || c == ';') {
+        let t = token.trim();
+        if t.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=').or_else(|| t.split_once(':')) {
+            if let Ok(num) = v.trim().parse::<f64>() {
+                match k.trim().to_ascii_lowercase().as_str() {
+                    "x" | "dx" => dx = num,
+                    "y" | "dy" => dy = num,
+                    "rotate" | "angle" | "deg" | "r" => rot = num,
+                    _ => {}
+                }
+            }
+        } else if let Ok(num) = t.parse::<f64>() {
+            positional.push(num);
+        }
+    }
+
+    if positional.len() >= 2 {
+        dx = positional[0];
+        dy = positional[1];
+    }
+    if positional.len() >= 3 {
+        rot = positional[2];
+    }
+    (dx, dy, rot)
+}
+
 fn extract_svg_viewbox_and_inner(raw_svg: &str) -> (Option<String>, String) {
     let trimmed = raw_svg.trim();
     let lower = trimmed.to_ascii_lowercase();
@@ -1640,7 +1783,11 @@ impl AstBuilder {
         let mut svg_layers: Vec<String> = Vec::new();
         let mut primitives = Vec::new();
         let mut substitute: Option<ShapeSubstitute> = None;
-        let mut imported_names: Vec<String> = Vec::new();
+        let mut bounds: Option<ShapeRect> = None;
+        let mut textbox: Option<ShapeRect> = None;
+        let mut ports: HashMap<String, ShapePoint> = HashMap::new();
+        let mut rotate: Option<f64> = None;
+        let mut imported_specs: Vec<(String, f64, f64, f64)> = Vec::new();
 
         for p in pair.into_inner() {
             match p.as_rule() {
@@ -1673,10 +1820,95 @@ impl AstBuilder {
                     for inner in p.into_inner() {
                         match inner.as_rule() {
                             Rule::define_import_stmt => {
-                                if let Some(imp) = inner.into_inner().find(|x| {
-                                    matches!(x.as_rule(), Rule::SHAPES | Rule::substitute_ident)
-                                }) {
-                                    imported_names.push(imp.as_str().trim().to_string());
+                                let mut imp_name = String::new();
+                                let mut dx = 0.0;
+                                let mut dy = 0.0;
+                                let mut rot = 0.0;
+                                for part in inner.into_inner() {
+                                    match part.as_rule() {
+                                        Rule::SHAPES | Rule::substitute_ident => {
+                                            imp_name = part.as_str().trim().to_string();
+                                        }
+                                        Rule::geom_args => {
+                                            let (tx, ty, tr) = parse_import_transform_args(part.as_str());
+                                            dx = tx;
+                                            dy = ty;
+                                            rot = tr;
+                                        }
+                                        _ => {}
+                                    }
+                                }
+                                if !imp_name.is_empty() {
+                                    imported_specs.push((imp_name, dx, dy, rot));
+                                }
+                            }
+                            Rule::define_bounds_stmt => {
+                                if let Some(a) = inner.into_inner().find(|x| x.as_rule() == Rule::geom_args) {
+                                    if let Some(rect) = parse_shape_rect_args(a.as_str()) {
+                                        bounds = Some(rect);
+                                    }
+                                }
+                            }
+                            Rule::define_textbox_stmt => {
+                                if let Some(a) = inner.into_inner().find(|x| x.as_rule() == Rule::geom_args) {
+                                    if let Some(rect) = parse_shape_rect_args(a.as_str()) {
+                                        textbox = Some(rect);
+                                    }
+                                }
+                            }
+                            Rule::define_rotate_stmt => {
+                                if let Some(a) = inner.into_inner().find(|x| x.as_rule() == Rule::geom_args) {
+                                    if let Some(deg) = parse_rotate_arg(a.as_str()) {
+                                        rotate = Some(deg);
+                                    }
+                                }
+                            }
+                            Rule::define_port_stmt => {
+                                for pe in inner.into_inner() {
+                                    if pe.as_rule() == Rule::port_entry {
+                                        let mut dir = String::new();
+                                        let mut pt = None;
+                                        for part in pe.into_inner() {
+                                            match part.as_rule() {
+                                                Rule::COMPASS_DIR | Rule::substitute_ident => {
+                                                    dir = part.as_str().trim().to_ascii_lowercase();
+                                                }
+                                                Rule::geom_args => {
+                                                    pt = parse_shape_point_args(part.as_str());
+                                                }
+                                                _ => {}
+                                            }
+                                        }
+                                        if !dir.is_empty() {
+                                            if let Some(p_val) = pt {
+                                                ports.insert(dir, p_val);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Rule::define_ports_block => {
+                                for pe in inner.into_inner() {
+                                    if pe.as_rule() == Rule::port_entry {
+                                        let mut dir = String::new();
+                                        let mut pt = None;
+                                        for part in pe.into_inner() {
+                                            match part.as_rule() {
+                                                Rule::COMPASS_DIR | Rule::substitute_ident => {
+                                                    dir = part.as_str().trim().to_ascii_lowercase();
+                                                }
+                                                Rule::geom_args => {
+                                                    pt = parse_shape_point_args(part.as_str());
+                                                }
+                                                _ => {}
+                                            }
+                                        }
+                                        if !dir.is_empty() {
+                                            if let Some(p_val) = pt {
+                                                ports.insert(dir, p_val);
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             Rule::raw_svg => {
@@ -1773,10 +2005,16 @@ impl AstBuilder {
         }
 
         if !name.is_empty() {
-            // Resolve any `import <shape>` statements in order (base layers first, local layers on top)
+            // Resolve any `import <shape>(x=..., y=..., rotate=...)` statements in order
+            // (base layers first, local layers on top; last definition wins for bounds/textbox/rotate/ports)
             let mut imported_svg_layers: Vec<String> = Vec::new();
             let mut imported_primitives: Vec<GeometryPrimitive> = Vec::new();
-            for imp_name in &imported_names {
+            let mut merged_bounds: Option<ShapeRect> = None;
+            let mut merged_textbox: Option<ShapeRect> = None;
+            let mut merged_ports: HashMap<String, ShapePoint> = HashMap::new();
+            let mut merged_rotate: Option<f64> = None;
+
+            for (imp_name, dx, dy, imp_rot) in &imported_specs {
                 if imp_name == &name {
                     continue; // ignore self-import
                 }
@@ -1800,9 +2038,68 @@ impl AstBuilder {
                     if height.is_none() {
                         height = tpl.height;
                     }
+                    let imp_vb = tpl.viewbox_rect();
+                    let imp_cx = imp_vb.x + imp_vb.width / 2.0;
+                    let imp_cy = imp_vb.y + imp_vb.height / 2.0;
+                    let total_rot = tpl.rotate.unwrap_or(0.0) + *imp_rot;
+
                     match tpl.body {
-                        NodeShapeBody::Svg(s) => imported_svg_layers.push(s),
+                        NodeShapeBody::Svg(s) => {
+                            if dx.abs() > 1e-9 || dy.abs() > 1e-9 || total_rot.abs() > 1e-9 {
+                                let (vb, inner) = extract_svg_viewbox_and_inner(&s);
+                                let mut tf_parts = Vec::new();
+                                if dx.abs() > 1e-9 || dy.abs() > 1e-9 {
+                                    tf_parts.push(format!("translate({:.2}, {:.2})", dx, dy));
+                                }
+                                if total_rot.abs() > 1e-9 {
+                                    tf_parts.push(format!(
+                                        "rotate({:.2}, {:.2}, {:.2})",
+                                        total_rot, imp_cx, imp_cy
+                                    ));
+                                }
+                                let wrapped = if let Some(vb_str) = vb {
+                                    format!(
+                                        "<svg viewBox=\"{}\"><g transform=\"{}\">{}</g></svg>",
+                                        vb_str,
+                                        tf_parts.join(" "),
+                                        inner
+                                    )
+                                } else {
+                                    format!(
+                                        "<svg><g transform=\"{}\">{}</g></svg>",
+                                        tf_parts.join(" "),
+                                        inner
+                                    )
+                                };
+                                imported_svg_layers.push(wrapped);
+                            } else {
+                                imported_svg_layers.push(s);
+                            }
+                        }
                         NodeShapeBody::Primitives(ps) => imported_primitives.extend(ps),
+                    }
+                    if let Some(b) = tpl.bounds {
+                        merged_bounds = Some(b);
+                    }
+                    if let Some(tb) = tpl.textbox {
+                        merged_textbox = Some(tb);
+                    }
+                    if let Some(r) = tpl.rotate {
+                        if dx.abs() < 1e-9 && dy.abs() < 1e-9 && imp_rot.abs() < 1e-9 {
+                            merged_rotate = Some(r);
+                        }
+                    }
+                    for (k, pt) in tpl.ports {
+                        let (rx, ry) = NodeShapeTemplate::rotate_point_cw(
+                            pt.x, pt.y, imp_cx, imp_cy, *imp_rot,
+                        );
+                        merged_ports.insert(
+                            k,
+                            ShapePoint {
+                                x: rx + dx,
+                                y: ry + dy,
+                            },
+                        );
                     }
                     if let Some(imp_sub) = tpl.substitute {
                         let sub = substitute.get_or_insert_with(ShapeSubstitute::default);
@@ -1825,6 +2122,30 @@ impl AstBuilder {
                 }
             }
 
+            // Local definitions override imported ones (last definition wins)
+            if bounds.is_some() {
+                merged_bounds = bounds;
+            }
+            if textbox.is_some() {
+                merged_textbox = textbox;
+            }
+            if rotate.is_some() {
+                merged_rotate = rotate;
+            }
+            for (k, pt) in ports {
+                merged_ports.insert(k, pt);
+            }
+
+            // If `bounds` was specified without explicit header width/height, also reflect width/height
+            if let Some(b) = merged_bounds {
+                if width.is_none() {
+                    width = Some(b.width);
+                }
+                if height.is_none() {
+                    height = Some(b.height);
+                }
+            }
+
             imported_svg_layers.extend(svg_layers);
             imported_primitives.extend(primitives);
 
@@ -1844,6 +2165,10 @@ impl AstBuilder {
                 height,
                 body,
                 substitute,
+                bounds: merged_bounds,
+                textbox: merged_textbox,
+                ports: merged_ports,
+                rotate: merged_rotate,
             };
             self.canvas.type_registry.insert_shape(template);
         }

@@ -98,10 +98,12 @@ brew install --cask ede73/tap/diagrammer-desktop
 
 ### 3. Debian / Ubuntu / Raspberry Pi (`ede73/apt-repo`, `arm64` & `amd64`)
 ```bash
-# Add repository (no remote script execution)
-sudo add-apt-repository -y 'deb [trusted=yes] https://ede73.github.io/apt-repo stable main'
-# (or on minimal Debian/Pi OS without add-apt-repository:)
-# echo 'deb [trusted=yes] https://ede73.github.io/apt-repo stable main' | sudo tee /etc/apt/sources.list.d/ede73.list
+# Add GPG-signed repository (static musl binaries — works on Debian Bookworm / Raspberry Pi OS)
+sudo curl -fsSL https://ede73.github.io/apt-repo/ede73-archive-keyring.gpg \
+  -o /usr/share/keyrings/ede73-archive-keyring.gpg
+
+echo 'deb [signed-by=/usr/share/keyrings/ede73-archive-keyring.gpg] https://ede73.github.io/apt-repo stable main' \
+  | sudo tee /etc/apt/sources.list.d/ede73.list
 
 sudo apt update
 sudo apt install diagrammer       # CLI + offline WASM web app (or diagrammer-cli / diagrammer-web)

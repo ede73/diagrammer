@@ -1245,6 +1245,12 @@ impl LayeredGraph {
                 let count = out_idxs.len();
                 for (i, &edge_idx) in out_idxs.iter().enumerate() {
                     let edge = &edges[edge_idx];
+                    let custom_u_port = |dir: &str| {
+                        canvas
+                            .type_registry
+                            .get_shape(&u.shape)
+                            .and_then(|t| t.resolve_port(dir, u.x, u.y, u.width, u.height))
+                    };
                     let exit = if let Some(ref m_id) = edge.from_member {
                         if let Some((idx, _member)) = u.members.iter().enumerate().find(|(_, m)| &m.id == m_id) {
                             let member_y = u.y + 32.0 + 11.0 + (idx as f64) * 22.0;
@@ -1254,7 +1260,7 @@ impl LayeredGraph {
                         }
                     } else if let Some(ref comp) = edge.lcompass {
                         let c = comp.trim_start_matches(':').to_lowercase();
-                        match c.as_str() {
+                        custom_u_port(&c).unwrap_or_else(|| match c.as_str() {
                             "n" => (u.x + u.width / 2.0, u.y),
                             "ne" => (u.x + u.width, u.y),
                             "e" => (u.x + u.width, u.y + u.height / 2.0),
@@ -1264,35 +1270,35 @@ impl LayeredGraph {
                             "w" => (u.x, u.y + u.height / 2.0),
                             "nw" => (u.x, u.y),
                             _ => (u.x + u.width / 2.0, u.y + u.height),
-                        }
+                        })
                     } else if let Some(v) = nodes.get(&edge.to).filter(|v| v.layer == u.layer) {
                         // Same-rank edge: exit directly toward facing side
                         if !is_lr {
                             if u.x <= v.x {
-                                (u.x + u.width, u.y + u.height / 2.0)
+                                custom_u_port("e").unwrap_or((u.x + u.width, u.y + u.height / 2.0))
                             } else {
-                                (u.x, u.y + u.height / 2.0)
+                                custom_u_port("w").unwrap_or((u.x, u.y + u.height / 2.0))
                             }
                         } else if u.y <= v.y {
-                            (u.x + u.width / 2.0, u.y + u.height)
+                            custom_u_port("s").unwrap_or((u.x + u.width / 2.0, u.y + u.height))
                         } else {
-                            (u.x + u.width / 2.0, u.y)
+                            custom_u_port("n").unwrap_or((u.x + u.width / 2.0, u.y))
                         }
                     } else if let Some(v) = nodes.get(&edge.to).filter(|v| v.layer < u.layer) {
                         // Backward / upward edge: exit from NORTH (TD) or WEST (LR) facing target
                         let _ = v;
                         let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
                         if !is_lr {
-                            (u.x + u.width * frac, u.y)
+                            custom_u_port("n").unwrap_or((u.x + u.width * frac, u.y))
                         } else {
-                            (u.x, u.y + u.height * frac)
+                            custom_u_port("w").unwrap_or((u.x, u.y + u.height * frac))
                         }
                     } else if !is_lr {
                         let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
-                        (u.x + u.width * frac, u.y + u.height)
+                        custom_u_port("s").unwrap_or((u.x + u.width * frac, u.y + u.height))
                     } else {
                         let frac = (i as f64 + 1.0) / (count as f64 + 1.0);
-                        (u.x + u.width, u.y + u.height * frac)
+                        custom_u_port("e").unwrap_or((u.x + u.width, u.y + u.height * frac))
                     };
                     exit_ports.insert(edge_idx, exit);
                 }
@@ -1315,6 +1321,12 @@ impl LayeredGraph {
                 let count = in_idxs.len();
                 for (j, &edge_idx) in in_idxs.iter().enumerate() {
                     let edge = &edges[edge_idx];
+                    let custom_v_port = |dir: &str| {
+                        canvas
+                            .type_registry
+                            .get_shape(&v.shape)
+                            .and_then(|t| t.resolve_port(dir, v.x, v.y, v.width, v.height))
+                    };
                     let entry = if let Some(ref m_id) = edge.to_member {
                         if let Some((idx, _member)) = v.members.iter().enumerate().find(|(_, m)| &m.id == m_id) {
                             let member_y = v.y + 32.0 + 11.0 + (idx as f64) * 22.0;
@@ -1324,7 +1336,7 @@ impl LayeredGraph {
                         }
                     } else if let Some(ref comp) = edge.rcompass {
                         let c = comp.trim_start_matches(':').to_lowercase();
-                        match c.as_str() {
+                        custom_v_port(&c).unwrap_or_else(|| match c.as_str() {
                             "n" => (v.x + v.width / 2.0, v.y),
                             "ne" => (v.x + v.width, v.y),
                             "e" => (v.x + v.width, v.y + v.height / 2.0),
@@ -1334,35 +1346,35 @@ impl LayeredGraph {
                             "w" => (v.x, v.y + v.height / 2.0),
                             "nw" => (v.x, v.y),
                             _ => (v.x + v.width / 2.0, v.y),
-                        }
+                        })
                     } else if let Some(u) = nodes.get(&edge.from).filter(|u| u.layer == v.layer) {
                         // Same-rank edge: enter directly on facing side
                         if !is_lr {
                             if u.x <= v.x {
-                                (v.x, v.y + v.height / 2.0)
+                                custom_v_port("w").unwrap_or((v.x, v.y + v.height / 2.0))
                             } else {
-                                (v.x + v.width, v.y + v.height / 2.0)
+                                custom_v_port("e").unwrap_or((v.x + v.width, v.y + v.height / 2.0))
                             }
                         } else if u.y <= v.y {
-                            (v.x + v.width / 2.0, v.y)
+                            custom_v_port("n").unwrap_or((v.x + v.width / 2.0, v.y))
                         } else {
-                            (v.x + v.width / 2.0, v.y + v.height)
+                            custom_v_port("s").unwrap_or((v.x + v.width / 2.0, v.y + v.height))
                         }
                     } else if let Some(u) = nodes.get(&edge.from).filter(|u| u.layer > v.layer) {
                         // Incoming backward / upward edge: enter on SOUTH (TD) or EAST (LR) facing source
                         let _ = u;
                         let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
                         if !is_lr {
-                            (v.x + v.width * frac, v.y + v.height)
+                            custom_v_port("s").unwrap_or((v.x + v.width * frac, v.y + v.height))
                         } else {
-                            (v.x + v.width, v.y + v.height * frac)
+                            custom_v_port("e").unwrap_or((v.x + v.width, v.y + v.height * frac))
                         }
                     } else if !is_lr {
                         let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
-                        (v.x + v.width * frac, v.y)
+                        custom_v_port("n").unwrap_or((v.x + v.width * frac, v.y))
                     } else {
                         let frac = (j as f64 + 1.0) / (count as f64 + 1.0);
-                        (v.x, v.y + v.height * frac)
+                        custom_v_port("w").unwrap_or((v.x, v.y + v.height * frac))
                     };
                     entry_ports.insert(edge_idx, entry);
                 }

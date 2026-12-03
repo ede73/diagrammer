@@ -718,6 +718,22 @@ pub struct ShapeSubstitute {
     pub style: Option<String>,
 }
 
+/// Axis-aligned rectangle in a custom shape's coordinate space (`bounds(...)` / `textbox(...)`)
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ShapeRect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// 2D point in a custom shape's coordinate space (`ports { n (x=30, y=2) }`)
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ShapePoint {
+    pub x: f64,
+    pub y: f64,
+}
+
 /// User-defined node shape template (`define <name>(width=W, height=H) { ... }`)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NodeShapeTemplate {
@@ -729,6 +745,128 @@ pub struct NodeShapeTemplate {
     pub body: NodeShapeBody,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub substitute: Option<ShapeSubstitute>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bounds: Option<ShapeRect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub textbox: Option<ShapeRect>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub ports: HashMap<String, ShapePoint>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotate: Option<f64>,
+}
+
+impl NodeShapeTemplate {
+    /// Returns the effective coordinate viewport for this shape:
+    /// explicit `bounds(...)` if present, otherwise the inline `<svg viewBox="...">`,
+    /// otherwise `(0, 0, width, height)`.
+    pub fn viewbox_rect(&self) -> ShapeRect {
+        if let Some(b) = self.bounds {
+            return b;
+        }
+        if let NodeShapeBody::Svg(ref raw_svg) = self.body {
+            if let Some(vb) = Self::parse_svg_viewbox(raw_svg) {
+                return vb;
+            }
+        }
+        ShapeRect {
+            x: 0.0,
+            y: 0.0,
+            width: self.width.unwrap_or(100.0).max(1.0),
+            height: self.height.unwrap_or(60.0).max(1.0),
+        }
+    }
+
+    fn parse_svg_viewbox(raw_svg: &str) -> Option<ShapeRect> {
+        let lower = raw_svg.to_ascii_lowercase();
+        let vb_idx = lower.find("viewbox")?;
+        let rest = raw_svg[vb_idx + 7..].trim_start();
+        let eq_idx = rest.find('=')?;
+        let after_eq = rest[eq_idx + 1..].trim();
+        let q = after_eq.chars().next()?;
+        if q != '"' && q != '\'' {
+            return None;
+        }
+        let val = &after_eq[1..];
+        let end_q = val.find(q)?;
+        let nums: Vec<f64> = val[..end_q]
+            .split(|c: char| c.is_ascii_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .filter_map(|s| s.parse::<f64>().ok())
+            .collect();
+        if nums.len() == 4 && nums[2] > 0.0 && nums[3] > 0.0 {
+            Some(ShapeRect {
+                x: nums[0],
+                y: nums[1],
+                width: nums[2],
+                height: nums[3],
+            })
+        } else {
+            None
+        }
+    }
+
+    /// Rotates a point `(px, py)` clockwise by `deg` degrees around `(cx, cy)` (SVG Y-down coords).
+    pub fn rotate_point_cw(px: f64, py: f64, cx: f64, cy: f64, deg: f64) -> (f64, f64) {
+        if deg.abs() < 1e-9 {
+            return (px, py);
+        }
+        let rad = deg.to_radians();
+        let cos_a = rad.cos();
+        let sin_a = rad.sin();
+        let dx = px - cx;
+        let dy = py - cy;
+        (cx + dx * cos_a - dy * sin_a, cy + dx * sin_a + dy * cos_a)
+    }
+
+    /// Maps a point in the shape's viewBox coordinate space (applying `rotate` clockwise around
+    /// the viewBox center) into rendered canvas coordinates `(node_x..node_x+node_w, node_y..node_y+node_h)`.
+    pub fn map_shape_point(
+        &self,
+        px: f64,
+        py: f64,
+        node_x: f64,
+        node_y: f64,
+        node_w: f64,
+        node_h: f64,
+    ) -> (f64, f64) {
+        let vb = self.viewbox_rect();
+        let cx = vb.x + vb.width / 2.0;
+        let cy = vb.y + vb.height / 2.0;
+        let deg = self.rotate.unwrap_or(0.0);
+        let (rx, ry) = Self::rotate_point_cw(px, py, cx, cy, deg);
+        let nx = (rx - vb.x) / vb.width.max(1e-6);
+        let ny = (ry - vb.y) / vb.height.max(1e-6);
+        (node_x + nx * node_w, node_y + ny * node_h)
+    }
+
+    /// Resolves a named/compass edge port (e.g. `"n"`, `"e"`, `"s"`, `"w"`, `"ne"`, ...) on this
+    /// shape in rendered canvas coordinates, automatically rotated by `self.rotate`.
+    pub fn resolve_port(
+        &self,
+        dir: &str,
+        node_x: f64,
+        node_y: f64,
+        node_w: f64,
+        node_h: f64,
+    ) -> Option<(f64, f64)> {
+        let key = dir.trim().trim_start_matches(':').to_ascii_lowercase();
+        let pt = self.ports.get(&key)?;
+        Some(self.map_shape_point(pt.x, pt.y, node_x, node_y, node_w, node_h))
+    }
+
+    /// Resolves the center of `textbox(...)` in rendered canvas coordinates (rotated by `self.rotate`).
+    pub fn resolve_textbox_center(
+        &self,
+        node_x: f64,
+        node_y: f64,
+        node_w: f64,
+        node_h: f64,
+    ) -> Option<(f64, f64)> {
+        let tb = self.textbox?;
+        let tcx = tb.x + tb.width / 2.0;
+        let tcy = tb.y + tb.height / 2.0;
+        Some(self.map_shape_point(tcx, tcy, node_x, node_y, node_w, node_h))
+    }
 }
 
 /// Viewport and shape specification for edge arrowheads

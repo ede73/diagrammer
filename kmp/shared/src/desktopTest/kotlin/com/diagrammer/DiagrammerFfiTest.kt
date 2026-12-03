@@ -190,5 +190,82 @@ class DiagrammerFfiTest {
             tmpDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun testRenderDefineCompositionAndFlowchartShapesScreenshot() {
+        val outDir = File("/Users/ede/src/diagrammer/screenshots/desktop").apply { mkdirs() }
+
+        val fleetSource = """
+visualizer layered
+define car_frame {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="10" width="56" height="16" rx="4"/>
+        <circle cx="14" cy="27" r="4" fill="#0f172a"/>
+        <circle cx="46" cy="27" r="4" fill="#0f172a"/>
+    </svg>
+    bounds(x=0, y=0, width=60, height=32)
+    textbox(x=8, y=12, width=44, height=12)
+    ports {
+        n (x=30, y=10)
+        e (x=58, y=18)
+        s (x=30, y=26)
+        w (x=2, y=18)
+    }
+}
+
+define taxi {
+    import car_frame
+    <svg viewBox="0 0 60 32">
+        <rect x="20" y="3" width="20" height="7" rx="2"/>
+    </svg>
+    port n(x=30, y=3)
+}
+
+define rotated_taxi {
+    import taxi
+    rotate(25)
+}
+
+define police_blockage {
+    import taxi(x=0, y=0)
+    import taxi(x=64, y=0, rotate=30)
+    bounds(x=0, y=0, width=124, height=40)
+    textbox(x=0, y=28, width=124, height=12)
+}
+
+taxi t1[Taxi 1] #facc15 > rotated_taxi t2[Turning Cab] #fb923c > police_blockage b1[Blockade] #3b82f6
+""".trimIndent()
+
+        val fleetRes = DiagrammerEngine.render(fleetSource, "layered")
+        assertIs<RenderResult.Success>(fleetRes)
+        val fleetBundle = parseSvgForSkiko(fleetRes.svg)
+        assertNotNull(fleetBundle.dom.root)
+        val surface1 = Surface.makeRasterN32Premul(960, 560)
+        surface1.canvas.clear(0xFF0F172A.toInt())
+        renderSvgBundleToSkiaCanvas(surface1.canvas, fleetBundle, 960f, 560f)
+        File(outDir, "verify_define_fleet.png").writeBytes(
+            surface1.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
+        )
+
+        val flowSource = """
+visualizer flowchart
+documents d[Monthly Reports] #2563eb
+operation op[Manual Review] #7c3aed
+database db[Ledger] #059669
+document doc[Receipt] #0ea5e9
+input inp[User Form] #f59e0b
+""".trimIndent()
+
+        val flowRes = DiagrammerEngine.render(flowSource, "flowchart")
+        assertIs<RenderResult.Success>(flowRes)
+        val flowBundle = parseSvgForSkiko(flowRes.svg)
+        assertNotNull(flowBundle.dom.root)
+        val surface2 = Surface.makeRasterN32Premul(640, 760)
+        surface2.canvas.clear(0xFF0F172A.toInt())
+        renderSvgBundleToSkiaCanvas(surface2.canvas, flowBundle, 640f, 760f)
+        File(outDir, "verify_flowchart_shapes.png").writeBytes(
+            surface2.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
+        )
+    }
 }
 

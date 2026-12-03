@@ -613,6 +613,9 @@ pub enum CstStatement {
     DefineOperator {
         raw: String,
     },
+    Auto {
+        raw: String,
+    },
     Data {
         raw: String,
     },
@@ -695,6 +698,7 @@ impl CstStatement {
             | CstStatement::Debug { .. }
             | CstStatement::DefineShape { .. }
             | CstStatement::DefineOperator { .. }
+            | CstStatement::Auto { .. }
             | CstStatement::Data { .. }
             | CstStatement::Whitespace { .. }
             | CstStatement::Comment { .. } => true,
@@ -876,6 +880,7 @@ impl CstStatement {
             }
             CstStatement::DefineShape { raw }
             | CstStatement::DefineOperator { raw }
+            | CstStatement::Auto { raw }
             | CstStatement::Data { raw } => {
                 out.push_str(raw);
             }
@@ -2270,6 +2275,9 @@ fn parse_statement_into(
             }
             Rule::define_operator_block => {
                 push_stmt(CstStatement::DefineOperator { raw: raw_slice }, root, stack);
+            }
+            Rule::auto_block | Rule::auto_stmt => {
+                push_stmt(CstStatement::Auto { raw: raw_slice }, root, stack);
             }
             Rule::group_start => {
                 let (scoped, name, color, label) = extract_group_header_fields(inner);

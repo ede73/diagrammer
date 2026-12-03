@@ -1,0 +1,53 @@
+visualizer layered
+
+define car_frame {
+    <svg viewBox="0 0 60 32">
+        <rect x="2" y="10" width="56" height="16" rx="4"/>
+        <circle cx="14" cy="27" r="4" fill="#0f172a"/>
+        <circle cx="46" cy="27" r="4" fill="#0f172a"/>
+    </svg>
+    bounds(x=0, y=0, width=60, height=32)
+    textbox(x=8, y=12, width=44, height=12)
+    ports {
+        n (x=30, y=10)
+        e (x=58, y=18)
+        s (x=30, y=26)
+        w (x=2, y=18)
+    }
+    substitute {
+        shape rect
+        theme {
+            color #94a3b8
+            style filled
+        }
+    }
+}
+
+define taxi {
+    import car_frame
+    <svg viewBox="0 0 60 32">
+        <rect x="20" y="3" width="20" height="7" rx="2"/>
+    </svg>
+    port n(x=30, y=3)
+    substitute {
+        text taxi
+        theme {
+            color #facc15
+        }
+    }
+}
+
+define rotated_taxi {
+    import taxi
+    rotate(25)
+}
+
+define police_blockage {
+    import taxi(x=0, y=0)
+    import taxi(x=64, y=0, rotate=30)
+    bounds(x=0, y=0, width=124, height=40)
+    textbox(x=0, y=28, width=124, height=12)
+}
+
+taxi t1[Taxi 1] #facc15 > rotated_taxi t2[Turning Cab] #fb923c > police_blockage b1[Blockade] #3b82f6
+

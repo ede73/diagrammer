@@ -271,8 +271,31 @@ substitute_entry = {
 substitute_block = { SUBSTITUTE_KW ~ "{" ~ substitute_entry* ~ "}" }
 
 IMPORT_KW = @{ ^"import" ~ !(ASCII_ALPHANUMERIC | "_") }
-define_import_stmt = { IMPORT_KW ~ (SHAPES | substitute_ident) ~ ";"? }
-define_statement = { (define_import_stmt | substitute_block | raw_svg | geom_primitive) ~ ";"? }
+BOUNDS_KW = @{ ^"bounds" ~ !(ASCII_ALPHANUMERIC | "_") }
+TEXTBOX_KW = @{ (^"textbox" | ^"textarea") ~ !(ASCII_ALPHANUMERIC | "_") }
+ROTATE_KW = @{ ^"rotate" ~ !(ASCII_ALPHANUMERIC | "_") }
+PORTS_KW = @{ ^"ports" ~ !(ASCII_ALPHANUMERIC | "_") }
+PORT_KW = @{ ^"port" ~ !(ASCII_ALPHANUMERIC | "_") }
+
+define_import_stmt = { IMPORT_KW ~ (SHAPES | substitute_ident) ~ ("(" ~ geom_args ~ ")")? ~ ";"? }
+define_bounds_stmt = { BOUNDS_KW ~ "(" ~ geom_args ~ ")" ~ ";"? }
+define_textbox_stmt = { TEXTBOX_KW ~ "(" ~ geom_args ~ ")" ~ ";"? }
+define_rotate_stmt = { ROTATE_KW ~ "(" ~ geom_args ~ ")" ~ ";"? }
+port_entry = { (COMPASS_DIR | substitute_ident) ~ "(" ~ geom_args ~ ")" ~ ";"? }
+define_port_stmt = { PORT_KW ~ port_entry }
+define_ports_block = { PORTS_KW ~ "{" ~ port_entry* ~ "}" }
+
+define_statement = {
+    (define_import_stmt
+   | define_bounds_stmt
+   | define_textbox_stmt
+   | define_rotate_stmt
+   | define_ports_block
+   | define_port_stmt
+   | substitute_block
+   | raw_svg
+   | geom_primitive) ~ ";"?
+}
 /// @section Custom Definitions
 /// @title Custom Shape Definition
 /// @example define router {\n    rectangle(x=0, y=0, w=60, h=30, rx=6)\n}

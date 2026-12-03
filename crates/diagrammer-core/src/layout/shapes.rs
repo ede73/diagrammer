@@ -60,7 +60,8 @@ pub fn render_svg_node(
     ));
 
     // Render underlying SVG geometric shape (custom template or built-in shape)
-    if let Some(template) = custom_shapes.and_then(|reg| reg.get_shape(shape)) {
+    let custom_template = custom_shapes.and_then(|reg| reg.get_shape(shape));
+    if let Some(template) = custom_template {
         let tw = template.width.unwrap_or(w);
         let th = template.height.unwrap_or(h);
         match &template.body {
@@ -73,6 +74,8 @@ pub fn render_svg_node(
                     h,
                     tw,
                     th,
+                    template.bounds,
+                    template.rotate,
                     fill_color,
                     stroke_color,
                     stroke_width,
@@ -89,6 +92,8 @@ pub fn render_svg_node(
                     h,
                     tw,
                     th,
+                    template.bounds,
+                    template.rotate,
                     fill_color,
                     stroke_color,
                     stroke_width,
@@ -323,25 +328,28 @@ pub fn render_svg_node(
             ));
         }
     } else if shape != "dots" {
+        let (text_cx, text_cy) = custom_template
+            .and_then(|t| t.resolve_textbox_center(x, y, w, h))
+            .unwrap_or((cx, cy));
         if label.contains('\n') {
             let lines: Vec<&str> = label.split('\n').collect();
             let line_h = 18.0;
             let total_h = (lines.len().saturating_sub(1) as f64) * line_h;
-            let first_y = cy - total_h / 2.0;
+            let first_y = text_cy - total_h / 2.0;
             out.push_str(&format!(
                 r##"      <text x="{:.1}" y="{:.1}" class="dl-node-label" fill="{}" style="{}text-anchor: middle; dominant-baseline: central;">"##,
-                cx, first_y, text_color, font_weight
+                text_cx, first_y, text_color, font_weight
             ));
             for (idx, line) in lines.iter().enumerate() {
                 if idx == 0 {
                     out.push_str(&format!(
                         r##"<tspan x="{:.1}" y="{:.1}">{}</tspan>"##,
-                        cx, first_y, escape_xml(line)
+                        text_cx, first_y, escape_xml(line)
                     ));
                 } else {
                     out.push_str(&format!(
                         r##"<tspan x="{:.1}" dy="{:.1}">{}</tspan>"##,
-                        cx, line_h, escape_xml(line)
+                        text_cx, line_h, escape_xml(line)
                     ));
                 }
             }
@@ -350,7 +358,7 @@ pub fn render_svg_node(
             out.push_str(&format!(
                 r##"      <text x="{:.1}" y="{:.1}" class="dl-node-label" fill="{}" style="{}text-anchor: middle; dominant-baseline: central;">{}</text>
 "##,
-                cx, cy, text_color, font_weight, escape_xml(label)
+                text_cx, text_cy, text_color, font_weight, escape_xml(label)
             ));
         }
     }
@@ -366,6 +374,8 @@ fn render_custom_svg_template(
     h: f64,
     tw: f64,
     th: f64,
+    bounds: Option<crate::ast::ShapeRect>,
+    rotate: Option<f64>,
     fill_color: &str,
     stroke_color: &str,
     stroke_width: &str,
@@ -373,7 +383,7 @@ fn render_custom_svg_template(
     out: &mut String,
 ) {
     let trimmed = raw_svg.trim();
-    let (viewbox, inner_content) = if let Some(start_idx) = trimmed.to_lowercase().find("<svg") {
+    let (parsed_vb, inner_content) = if let Some(start_idx) = trimmed.to_lowercase().find("<svg") {
         if let Some(tag_end) = trimmed[start_idx..].find('>') {
             let open_tag = &trimmed[start_idx..start_idx + tag_end];
             let after_open = &trimmed[start_idx + tag_end + 1..];
@@ -411,14 +421,42 @@ fn render_custom_svg_template(
         (format!("0 0 {:.1} {:.1}", tw, th), trimmed)
     };
 
+    let viewbox = if let Some(b) = bounds {
+        format!("{:.1} {:.1} {:.1} {:.1}", b.x, b.y, b.width, b.height)
+    } else {
+        parsed_vb
+    };
+
+    let rot_attr = if let Some(deg) = rotate.filter(|d| d.abs() > 1e-9) {
+        let nums: Vec<f64> = viewbox
+            .split(|c: char| c.is_ascii_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .filter_map(|s| s.parse::<f64>().ok())
+            .collect();
+        let (vcx, vcy) = if nums.len() == 4 {
+            (nums[0] + nums[2] / 2.0, nums[1] + nums[3] / 2.0)
+        } else {
+            (tw / 2.0, th / 2.0)
+        };
+        format!(r#" transform="rotate({:.2}, {:.2}, {:.2})""#, deg, vcx, vcy)
+    } else {
+        String::new()
+    };
+
+    let preserve_ratio = if bounds.is_some() || (tw - w).abs() > 1e-6 || (th - h).abs() > 1e-6 {
+        ""
+    } else {
+        r#" preserveAspectRatio="none""#
+    };
+
     out.push_str(&format!(
-        r##"      <svg x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" viewBox="{}">
-        <g fill="{}" stroke="{}" stroke-width="{}"{}>
+        r##"      <svg x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" viewBox="{}"{}>
+        <g fill="{}" stroke="{}" stroke-width="{}"{}{}>
           {}
         </g>
       </svg>
 "##,
-        x, y, w, h, viewbox, fill_color, stroke_color, stroke_width, dash_attr, inner_content
+        x, y, w, h, viewbox, preserve_ratio, fill_color, stroke_color, stroke_width, dash_attr, rot_attr, inner_content
     ));
 }
 
@@ -430,17 +468,34 @@ fn render_custom_primitives_template(
     h: f64,
     tw: f64,
     th: f64,
+    bounds: Option<crate::ast::ShapeRect>,
+    rotate: Option<f64>,
     fill_color: &str,
     stroke_color: &str,
     stroke_width: &str,
     dash_attr: &str,
     out: &mut String,
 ) {
+    let (vx, vy, vw, vh) = if let Some(b) = bounds {
+        (b.x, b.y, b.width, b.height)
+    } else {
+        (0.0, 0.0, tw, th)
+    };
+    let rot_attr = if let Some(deg) = rotate.filter(|d| d.abs() > 1e-9) {
+        format!(
+            r#" transform="rotate({:.2}, {:.2}, {:.2})""#,
+            deg,
+            vx + vw / 2.0,
+            vy + vh / 2.0
+        )
+    } else {
+        String::new()
+    };
     out.push_str(&format!(
-        r##"      <svg x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" viewBox="0 0 {:.1} {:.1}">
-        <g fill="{}" stroke="{}" stroke-width="{}"{}>
+        r##"      <svg x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" viewBox="{:.1} {:.1} {:.1} {:.1}">
+        <g fill="{}" stroke="{}" stroke-width="{}"{}{}>
 "##,
-        x, y, w, h, tw, th, fill_color, stroke_color, stroke_width, dash_attr
+        x, y, w, h, vx, vy, vw, vh, fill_color, stroke_color, stroke_width, dash_attr, rot_attr
     ));
 
     for prim in primitives {

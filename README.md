@@ -98,13 +98,13 @@ brew install --cask ede73/tap/diagrammer-desktop
 
 ### 3. Debian / Ubuntu / Raspberry Pi (`ede73/apt-repo`, `arm64` & `amd64`)
 ```bash
-# One-time setup
-curl -fsSL https://ede73.github.io/apt-repo/setup.sh | sudo sh
+# Add repository (no remote script execution)
+sudo add-apt-repository -y 'deb [trusted=yes] https://ede73.github.io/apt-repo stable main'
+# (or on minimal Debian/Pi OS without add-apt-repository:)
+# echo 'deb [trusted=yes] https://ede73.github.io/apt-repo stable main' | sudo tee /etc/apt/sources.list.d/ede73.list
 
-# Install CLI only, offline WASM web app, or both
-sudo apt install diagrammer-cli
-sudo apt install diagrammer-web
-sudo apt install diagrammer
+sudo apt update
+sudo apt install diagrammer       # CLI + offline WASM web app (or diagrammer-cli / diagrammer-web)
 ```
 
 ### 4. Cargo (Rust)

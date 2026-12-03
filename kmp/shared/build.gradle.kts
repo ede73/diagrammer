@@ -47,6 +47,15 @@ kotlin {
     }
 }
 
+val appResourcesDir = layout.buildDirectory.dir("app-resources")
+
+val stageRustFfiForPackage by tasks.registering(Copy::class) {
+    from(rootProject.projectDir.resolve("../target/release")) {
+        include("libdiagrammer_ffi.dylib", "libdiagrammer_ffi.so", "diagrammer_ffi.dll")
+    }
+    into(appResourcesDir.map { it.dir("common") })
+}
+
 compose.desktop {
     application {
         mainClass = "com.diagrammer.MainKt"
@@ -54,8 +63,18 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Diagrammer"
             packageVersion = "1.0.0"
+            description = "Pure-Rust multi-layout diagramming IDE"
+            vendor = "Erkka Marjakangas"
+            appResourcesRootDir.set(appResourcesDir)
+            macOS {
+                bundleID = "com.diagrammer.desktop"
+            }
         }
     }
+}
+
+tasks.matching { it.name == "prepareAppResources" }.configureEach {
+    dependsOn(stageRustFfiForPackage)
 }
 
 // Point Desktop JVM & tests directly at the compiled Rust libdiagrammer_ffi dynamic library

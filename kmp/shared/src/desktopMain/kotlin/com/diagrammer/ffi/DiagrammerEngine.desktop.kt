@@ -21,8 +21,9 @@ private object NativeLoader {
             else -> "libdiagrammer_ffi.so"
         }
 
-        // Resolve directly from diagrammer.ffi.dir (../target/release) or fallback to system search
+        // Resolve from bundled app resources, diagrammer.ffi.dir (../target/release), or system search
         val candidateDirs = listOfNotNull(
+            System.getProperty("compose.application.resources.dir"),
             System.getProperty("diagrammer.ffi.dir"),
             File("../target/release").canonicalPath,
             File("../../target/release").canonicalPath,
